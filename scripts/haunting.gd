@@ -294,7 +294,9 @@ func _trail(actor:Vector2,travel:float):
 	if stalking_distance<=0. or cooldown>0. or (game.survival and game.survival.protected):return
 	var cover:float=game.land.sample(game.land.canopy,actor)
 	var away:float=smoothstep(2.,12.,game.land.road(actor))
-	trail_left-=travel*(1.+cover+away)*(1. if game.driving else 2.4)*lerpf(.27,1.3,_darkness())
+	# A remembered gait is easier to follow. Sharing never bypasses shelter.
+	var scent:float=1.+.22*mini(3,game.mercy.shares) if game.mercy else 1.
+	trail_left-=travel*scent*(1.+cover+away)*(1. if game.driving else 2.4)*lerpf(.27,1.3,_darkness())
 	if trail_left>0.:return
 	_appear(actor)
 	if not visitor.visible:

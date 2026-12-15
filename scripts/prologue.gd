@@ -22,6 +22,9 @@ const TEXT=[
 	"You sail back to rescue Mara. A storm tears your boat apart.",
 	"You wake alone on the beach."
 ]
+var choose_route:=false
+var long_return:=true
+var short_button:=Rect2()
 var continue_text:="E    Begin on the beach"
 var elapsed:=0.
 var button:=Rect2()
@@ -35,6 +38,11 @@ func _ready():
 func _input(event:InputEvent):
 	var key:bool=event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_ESCAPE,KEY_P]
 	var click:bool=event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and button.has_point(event.position)
+	var short_key:bool=event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_K
+	var short_click:bool=event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and short_button.has_point(event.position)
+	if choose_route and (short_key or short_click):
+		long_return=false
+		key=true
 	if not key and not click:
 		if event is InputEventKey:get_viewport().set_input_as_handled()
 		return
@@ -61,7 +69,13 @@ func _draw():
 	button=Rect2(a+Vector2(54,629),Vector2(303,56))
 	draw_rect(button,GOLD.lightened(.18) if button.has_point(get_local_mouse_position()) else GOLD)
 	draw_string(font,button.position+Vector2(0,35),continue_text,HORIZONTAL_ALIGNMENT_CENTER,303,19,Color("122328"))
-	draw_string(font,a+Vector2(391,664),"J   Mission journal      P   Replay story",0,-1,17,PAPER)
+	if choose_route:
+		short_button=Rect2(a+Vector2(383,629),Vector2(370,56))
+		draw_rect(short_button,GOLD.lightened(.22) if short_button.has_point(get_local_mouse_position()) else GOLD,false,1.5)
+		draw_string(font,short_button.position+Vector2(0,35),"K    Short investigation",HORIZONTAL_ALIGNMENT_CENTER,370,19,PAPER)
+		draw_string(font,a+Vector2(54,715),"Both routes include the rescue and all three endings.",0,-1,16,PAPER)
+	else:
+		draw_string(font,a+Vector2(391,664),"J   Mission journal      P   Replay story",0,-1,17,PAPER)
 	# A hand-labelled cassette. The small scuffs rotate with the two reels.
 	draw_set_transform(a+Vector2(1061,349),.11)
 	var body:=Rect2(-192,-117,384,234)

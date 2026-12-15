@@ -68,6 +68,14 @@ func _wreck():
 	var tar:=kit.paint("263335",.9)
 	var rust:=kit.paint("b83722",.75)
 	var glass_mat:=kit.paint("ff642d",.4,0.,2.1)
+	for mat:StandardMaterial3D in [teak,tar,enamel,rust]:
+		mat.albedo_texture=preload("res://assets/surface/rough_wood_Diffuse.jpg")
+		mat.uv1_triplanar=true
+		mat.uv1_scale=Vector3.ONE*.63
+	enamel.albedo_color=Color("ffedc9")
+	rust.albedo_color=Color("ff462e")
+	var salt:=kit.paint("95734d",.47,.59)
+	var rope:=kit.paint("7e6042",.96)
 	for i in range(-5,6):
 		var x:=i*.59
 		var width:=1.19-.036*i*i
@@ -76,7 +84,12 @@ func _wreck():
 		for s:float in [-1.,1.]:
 			var angle:=Vector3(.19*s,.115*i*s,.07*i)
 			kit.box(tar,Vector3(x,.26+rise,s*width),Vector3(.72,.6,.11),.02,angle)
-			if i==-2 or (i==1 and s<0.):continue
+			for bolt in 4:
+				kit.cylinder(salt,Vector3(x+(bolt-1.5)*.128,.361+rise,s*(width+.091)),.016,.052,Vector3(PI/2.,0.,0.),8)
+			if i==-2 or (i==1 and s<0.):
+				for j in 7:
+					kit.box(teak,Vector3(x+.074*(j-3),.52+rise,s*width),Vector3(.061,.29+.135*sin(j*4.),.067),0.,Vector3(.21*s,0,-.23))
+				continue
 			kit.box(enamel,Vector3(x,.61+rise,s*(width+.065)),Vector3(.71,.31,.12),.02,angle)
 			kit.box(rust,Vector3(x,.81+rise,s*(width+.12)),Vector3(.7,.076,.13),.02,angle)
 		if i%3==0:kit.box(teak,Vector3(x,.49+rise,0),Vector3(.44,.11,width*2.))
@@ -88,7 +101,23 @@ func _wreck():
 	kit.box(tar,Vector3(-1.7,2.52,.5),Vector3(.062,1.5,.063),0.,Vector3(0,0,.38))
 	kit.cylinder(glass_mat,Vector3(-.59,2.15,.41),.105,.22)
 	kit.ring(rust,Vector3(.94,.78,-1.25),.36,.08,Vector3(PI/2.,0,0))
+	for i in 16:
+		kit.ring(rope,Vector3(1.78+i*.008,.689+i*.017,-.722),.231+.034*sin(i*5.),.025,Vector3(0.,0.,.09))
+	for s:float in [-1.,1.]:
+		for i in 6:
+			kit.box(teak,Vector3(-1.04+.191*i,1.37,-.021),Vector3(.055,.99,.065),0.,Vector3(.13,0,.18))
+		kit.box(tar,Vector3(-.672,1.359+s*.308,0),Vector3(1.942,.084,.071),0.,Vector3(.06,0,-.13))
+		kit.box(salt,Vector3(.94+.34*s,.78,-1.25),Vector3(.2,.061,.196))
 	kit.finish(boat,"Homebound")
+	var nameplate:=Label3D.new()
+	boat.add_child(nameplate)
+	nameplate.text="M.  V E N N     /     0 2 1 6"
+	nameplate.rotation=Vector3(.06,PI,.14)
+	nameplate.position=Vector3(-.59,1.877,-.158)
+	nameplate.pixel_size=.00176
+	nameplate.font_size=44
+	nameplate.modulate=Color("fce4ac")
+	nameplate.visibility_range_end=17.
 	boat.add_child(beacon)
 	beacon.position=Vector3(-.59,2.31,.41)
 	beacon.light_color=Color("ff6039")
@@ -101,6 +130,11 @@ func _wreck():
 	kit.box(rust,Vector3(0,.45,0),Vector3(.87,.11,.55),.02)
 	for s:float in [-1.,1.]:
 		kit.box(enamel,Vector3(.28*s,.27,0),Vector3(.063,.5,.56),.014)
+	for s:float in [-1.,1.]:
+		kit.box(salt,Vector3(s*.28,.35,-.297),Vector3(.108,.116,.046),.008)
+		kit.box(tar,Vector3(s*.28,.35,-.322),Vector3(.028,.055,.012))
+		kit.box(rope,Vector3(s*.145,.536,0),Vector3(.031,.084,.062))
+	kit.box(rope,Vector3(0,.577,0),Vector3(.31,.036,.068),.009)
 	kit.finish(case_node,"Salvage")
 	game.land.obstacle(SHORE,.38,case_node.position.y+.5)
 
@@ -116,7 +150,9 @@ func _prints():
 	kit.finish(spoor,"Salt hoofprints")
 	add_child(hart)
 	hart.build(game.land,false)
-	var mist:=kit.paint("92cebf",.83,0.,.52)
+	var mist:=ShaderMaterial.new()
+	mist.shader=preload("res://shaders/white_hart.gdshader")
+	mist.set_shader_parameter("grain",preload("res://assets/surface/pine_bark_Diffuse.jpg"))
 	for part in hart.get_children():
 		if part is MeshInstance3D:part.material_override=mist
 
@@ -165,6 +201,7 @@ func track():
 	hunt_step+=1
 	_place_hunt()
 	if hunt_step>=trails.size():
+		game.mercy.vigils.hunt_finished=true
 		life.meals+=3
 		glass+=2
 		game.hud.notice("The hart leaves three rations and two dreamglass. It returns at dawn.")
@@ -192,9 +229,16 @@ func craft(key:Key)->String:
 			life.warmth=minf(100.,life.warmth+46.)
 			life.health=minf(100.,life.health+19.)
 			return "Hot broth restores warmth, food and health."
+		KEY_4:
+			if game.mercy.negatives.bound:return "You already have a salt knot."
+			if glass<2:return "You need two dreamglass."
+			glass-=2
+			game.mercy.negatives.bound=true
+			return "The knot will break in your place when the watcher strikes."
 	return ""
 
 func draw_map(hud,center:Vector2,focus:Vector2,scale_map:float,radius:float):
+	if game.mercy and game.mercy.camera_found:game.mercy.negatives.draw_map(hud,center,focus,scale_map,radius)
 	var goals:=[house,chapel,SHORE,next_track()]
 	var labels:=["Mercy House","Chapel","Wreck","Hart"]
 	for i in goals.size():

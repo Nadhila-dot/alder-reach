@@ -2,9 +2,23 @@
 
 **The Empty Place** is a single-player survival horror test built in Godot 4.6.2. Twenty-five years after the fire at Mercy House, Mara Venn sends a recording to the children she saved. Their boat breaks apart in an unnatural storm. You wake alone on Bellwether Island.
 
+## Thirteen Vigils
+
+When you start a new slot, press **E** on the prologue to play the extended campaign, or **K** for the shorter investigation. Both have three endings. Existing saves keep their original route. The choice only appears at first landfall.
+
+The extended route interleaves thirteen night encounters with the investigation. Collect the chapel ledger, listen to the cassette in the kitchen and check both dressers. The bells above the stairs count down as you progress. After the fourth vigil you can go upstairs, after the ninth you can cross into the Unkept, and after the thirteenth you can complete the register.
+
+- **J** shows the next action and **M** marks the destination. Use **N** to read your vigil archive and **A / D** to revisit pages.
+- Press **Z** on foot near a marked clue or night encounter. At a prepared destination during daylight you can spend a ration to call dusk. You can also reach nightfall through normal play. Each night supports one completed vigil. Use your remaining time to prepare the next expedition or press **U** beside a camp with enough fuel to rest until dawn.
+- **V** raises and lowers the mourning camera outdoors after you find it. Stand still and keep a shrine mask centred from 2–12 metres away until the exposure completes. Open **J**, then **V** for the album. Completing the set slows possession in the Unkept. The short route also includes this optional investigation.
+- **The lost roll** is an optional mystery on the long route. After finding the camera, look for pink rings on **M**. Approach on foot, raise the camera with **V** and hold the figure in the centre. **N** then **V** brings up the eight frames. Each pair earns a salt knot or a spare ration if one is already tied. Develop all eight before signing for an extra line in each ending.
+- Use **1, 2, 3** to play the memorial bells. Watch the highlighted keys or listen to the notes. Some melodies must be played backwards. **R** repeats the sequence and **Esc** leaves it for later.
+- Follow the instruction during a face encounter. Keep the figure in sight or turn away, stay within eight metres and let the ring fill. Press **Z** to abandon the attempt. A cord must travel on foot. Getting in the truck breaks it.
+- **C**, then **4** spends two dreamglass on a salt knot. It absorbs one outdoor strike. Sharing a memory in the Unkept also makes your trail easier for the watcher to follow.
+
 ## First trip
 
-Choose **Start**, name your survivor and read the prologue before the island loads. Press **E** to continue. Use **P** to read the story from the title menu or replay it during a saved trip. Reading pauses survival and possession.
+Choose **Start**, name your survivor and choose a route on the prologue. Use **P** to read the story from the title menu or replay it during a saved trip. Reading pauses survival and possession.
 
 Search the red case at the wreck with **E**, then turn inland toward the road. The gold dot marks the 4×4. Follow the diamond to your current objective or press **M** to see the gold ring on the map. Approach a marked object and press **E** when its prompt appears.
 
@@ -192,3 +206,20 @@ The benchmark also accepts `--economy`, `--gi` or the default Full preset. A zer
 Local art review files, when generated, include `previews/trees/index.html`, `previews/trees/new/walk.mp4`, `previews/trees/README.md` and `previews/forest/index.html`. The repository includes selected stills.
 
 [Source assets and licenses](CREDITS.md)
+
+## Recreating the horror assets
+
+Godot uses the committed GLB and WAV files directly. For an editable Blender studio scene and a new GLB, run the following from the project root with Blender 5.3. The optional last path keeps the studio scene outside the Godot import tree.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python art/mercy.py -- ../Bellwether-Atelier.blend
+python3 art/undertone.py
+```
+
+The story checks use isolated saves. Give each run a new temporary directory. Run the Godot editor import first on a fresh checkout. Omit `--baked` when the optional local terrain cache is absent.
+
+```sh
+for test in mercy negatives vigils horror survival; do
+  ALDER_TEST_DIR="$(mktemp -d)" godot --headless --path . --script "res://tests/$test.gd" -- --baked || exit 1
+done
+```

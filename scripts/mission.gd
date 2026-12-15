@@ -29,6 +29,7 @@ static func current(s)->Dictionary:
 		if s.zone==Floor.WEST:
 			return step(RESCUE,"E   Go through the Infirmary door","Stay in the Unkept. X leaves Mara behind.",0)
 		return step(RESCUE,"E   Reach the cot marked TRAVELER","Follow the red thread to your body. X leaves Mara behind.",3)
+	if s.vigils.active:return s.vigils.goal()
 	if not s.indoor:
 		var coast=s.island
 		if not coast.wrecked and not s.ledger and not s.tape and s.life.actor().distance_to(coast.SHORE)<39.:

@@ -1,7 +1,7 @@
 extends Node3D
 # Lens-space blocking for four short encounters. Keep camera control with the player.
 const Echo=preload("res://scripts/echo.gd")
-const Kit=preload("res://scripts/fabrication.gd")
+const Cast=preload("res://scripts/procession.gd")
 enum Kind { MASK, GRIP, DROWNED, FALL }
 const LENGTH=[.73,.93,1.39,1.05]
 const SOUNDS=[
@@ -32,23 +32,10 @@ func _ready():
 	hide()
 
 func _hand(wrist:Node3D,s:float):
-	var kit:=Kit.new()
-	var ash:=kit.paint("7a7e72",.9,0.,.23)
-	var nail:=kit.paint("1c171b")
-	var string:=kit.paint("bf1a12",.76,0.,.5)
-	kit.box(ash,Vector3(0,-.32,0),Vector3(.112,.68,.103),.039)
-	kit.box(ash,Vector3(0,.044,0),Vector3(.165,.198,.079),.034)
-	for i in 3:kit.ring(string,Vector3(0,-.09-i*.021,0),.074,.007,Vector3(i*.05,0,.12))
 	for i in 5:
-		var finger:=Node3D.new()
-		wrist.add_child(finger)
-		finger.position=Vector3(s*(i-1.68)*.04,.12 if i<4 else .018,0)
-		var length:=.115-.017*absf(i-1.4)
-		kit.box(ash,Vector3(0,length*.5,0),Vector3(.03,length,.029),.012)
-		kit.box(ash,Vector3(0,length+.043,.014),Vector3(.024,.099,.028),.009,Vector3(.35,0,0))
-		kit.box(nail,Vector3(0,length+.112,.049),Vector3(.016,.081,.013),.005,Vector3(.87,0,0))
-		kit.finish(finger,"Knuckle")
-	kit.finish(wrist,"Wrist")
+		var x:=(i-1.5)*.04 if i<4 else .069
+		Cast.mount(wrist,"Finger"+str(i),Vector3(s*x,.12 if i<4 else .018,0))
+	Cast.mount(wrist,"Palm")
 
 # Draw without replacement, preferring a site's signature on its first encounter.
 func begin(place:String,rng:RandomNumberGenerator)->float:

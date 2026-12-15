@@ -106,7 +106,12 @@ func damage(amount:float,reason:String):
 		if game.haunting:game.haunting.mute(true)
 
 func struck():
-	if not protected:damage(13. if not night else 26.,"The visitor caught you")
+	if protected:return
+	if game.mercy and game.mercy.negatives.bound:
+		game.mercy.negatives.bound=false
+		game.hud.notice("The salt knot snapped. The watcher missed you.")
+		return
+	damage(13. if not night else 26.,"The visitor caught you")
 
 func advance(dt:float):
 	if dead:return

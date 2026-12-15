@@ -2,6 +2,7 @@ extends Marker3D
 # Shared camp stores and daily supply drops belong to the valley.
 const Kit=preload("res://scripts/fabrication.gd")
 @export var shelter:=false
+@export_range(0,8) var portrait:=0
 var center:Vector2
 var fuel:=0.
 var meals:=0

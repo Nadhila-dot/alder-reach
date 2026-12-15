@@ -10,6 +10,8 @@ const Landmark=preload("res://scripts/landmark.gd")
 @export_range(0.,1.) var darkness:=1.
 @export var ambience:AudioStream
 @export var transmission:String
+@export_enum("None","Hollow Grove","Toll Gate","Last Bell") var negative:int=0
+@export var plate_offset:=Vector3.ZERO
 
 var center:Vector2
 var armed:=true
@@ -19,6 +21,7 @@ var away:=0.
 var bell:MeshInstance3D
 var toll:AudioStreamPlayer3D
 var swing:=0.
+var silhouette:Node3D
 
 func setup(land):
 	for child in get_children():
@@ -27,6 +30,15 @@ func setup(land):
 	global_position=land.at(center)
 	Landmark.new().build(self,land)
 	bell=get_node_or_null("Bell")
+	if landmark=="Cabin":
+		silhouette=Node3D.new()
+		add_child(silhouette)
+		silhouette.position=Vector3(1.29,3.92,2.58)
+		silhouette.rotation.y=PI
+		var props=preload("res://scripts/procession.gd")
+		props.mount(silhouette,"GuestCoat")
+		props.mount(silhouette,"GuestHead",Vector3.UP*.713)
+		silhouette.hide()
 	if bell:
 		toll=AudioStreamPlayer3D.new()
 		add_child(toll)
@@ -59,6 +71,10 @@ func strike(volume:float):
 
 func influence(actor:Vector2,clock:float,dt:float,volume:float)->float:
 	var distance:=actor.distance_to(center)
+	if silhouette:
+		silhouette.visible=distance>8. and distance<31. and sin(clock*.387)>.16
+		silhouette.position.x=1.29+.133*sin(clock*.91)
+		silhouette.rotation.z=.16*sin(clock*.4)
 	if not armed:
 		away=away+dt if distance>radius+2. else 0.
 		if away>=4.:armed=true

@@ -1,5 +1,10 @@
 extends Node3D
 # A second pair of rooms occupies the same remembered floor plan.
+const Cast=preload("res://scripts/procession.gd")
+var fittings:=preload("res://scripts/mercy_fittings.gd").new()
+var slid:=0.
+var presence:=false
+var seal_tags:Array[Node3D]=[]
 const Kit=preload("res://scripts/fabrication.gd")
 const Echo=preload("res://scripts/echo.gd")
 enum Floor { OUTSIDE, KITCHEN, WARD, UNKEPT, WEST }
@@ -13,7 +18,7 @@ var kit:=Kit.new()
 var oak:=kit.paint("92715b",.81)
 var black:=kit.paint("221c1c",.71)
 var stripe:=kit.paint("ac8561",.68)
-var plaster:=kit.paint("716e59",.9)
+var plaster:=ShaderMaterial.new()
 var bone:=kit.paint("e7d3a9",.54,0.,.09)
 var brass:=kit.paint("cc9253",.4,.64)
 var linen:=kit.paint("ddd2bb",.96)
@@ -40,21 +45,36 @@ func build(which:int):
 	env.background_color=Color("0a1216")
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("86adba" if spirit else "afa496")
-	env.ambient_light_energy=.43 if spirit else .52
+	env.ambient_light_energy=.28 if spirit else .31
 	env.fog_enabled=true
-	env.fog_density=.036 if spirit else .008
+	env.fog_density=.039 if spirit else .012
 	env.fog_light_color=Color("273f46" if spirit else "5b4030")
-	oak.albedo_texture=preload("res://assets/surface/rough_wood_Diffuse.jpg")
-	oak.uv1_triplanar=true
-	oak.uv1_scale=Vector3.ONE*.59
+	plaster.shader=preload("res://shaders/tidewall.gdshader")
+	plaster.set_shader_parameter("grain",preload("res://assets/surface/rough_wood_Diffuse.jpg"))
+	plaster.set_shader_parameter("drowned",spirit)
+	for item:StandardMaterial3D in [oak,linen,stripe,black]:
+		item.albedo_texture=preload("res://assets/surface/rough_wood_Diffuse.jpg")
+		item.uv1_triplanar=true
+		item.uv1_scale=Vector3.ONE*(1.71 if item==linen else .58)
+		item.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	linen.albedo_color=Color("cabb9c")
+	oak.albedo_color=Color("b88564")
+	stripe.albedo_color=Color("694634")
 	if spirit:
-		plaster.albedo_color=Color("33525a")
 		stripe.albedo_color=Color("566a65")
 		glow=ice
 	_shell()
+	fittings.furnish(self,spirit,zone in [Floor.WARD,Floor.UNKEPT])
 	_door(1.,["","FRONT DOOR","KITCHEN","LAUNDRY PASSAGE","INFIRMARY"][zone])
 	_door(-1.,["","UPSTAIRS","WEST WING   /   SEALED","WEST WING","FERRY   /   02.16"][zone])
 	kit.finish(self,"Bellwether joinery")
+	if zone==Floor.KITCHEN:
+		for i in 13:
+			var a:=PI*(i+1.)/14.
+			var pin:=Vector3(.98*cos(a),2.22+.54*sin(a),-5.448)
+			var tag:=Cast.mount(self,"Peal",pin)
+			tag.scale=Vector3.ONE*.42
+			seal_tags.append(tag)
 	if zone in [Floor.KITCHEN,Floor.WEST]:
 		_table()
 		_dresser(-1.,true)
@@ -72,9 +92,9 @@ func build(which:int):
 	else:
 		_bed(-1.)
 		_bed(1.)
-		witness=_person(false,Vector3(-4.67,.86,-1.7),0.)
+		witness=_person(false,Vector3(-4.67,1.041,-1.7),0.)
 		witness.rotation=Vector3(PI/2.,PI,0.)
-		figure=_person(true,Vector3(4.67,.86,-1.7),0.)
+		figure=_person(true,Vector3(4.67,1.041,-1.7),0.)
 		figure.visible=spirit
 		if spirit:
 			kit.finish(self,"Cots")
@@ -85,9 +105,9 @@ func build(which:int):
 	_word(["","FOR WHEN YOU COME HOME","WARD   02","WHO IS WATCHING YOU?","WE REMEMBER YOU"][zone],Vector3(0,3.01,-5.73),0.,.0045)
 	if not kit.surfaces.is_empty():kit.finish(self,"Fittings")
 	add_child(bulb)
-	bulb.position=Vector3(.42,2.82,.22)
-	bulb.light_color=Color("91dddf" if spirit else "ffd097")
-	bulb.omni_range=10.
+	bulb.position=Vector3(.23,2.71,.05)
+	bulb.light_color=Color("6dabbb" if spirit else "ffbe79")
+	bulb.omni_range=8.7
 	bulb.omni_attenuation=1.15
 	bulb.light_energy=3.6
 	bulb.shadow_enabled=true
@@ -110,7 +130,7 @@ func _shell():
 			kit.box(oak,Vector3(s*5.45,y,0),Vector3(.18,.14,11.8))
 			kit.box(oak,Vector3(0,y,s*5.8),Vector3(11.,.14,.18))
 		for i in 27:
-			kit.box(stripe,Vector3(s*5.5,2.5,-5.62+.43*i),Vector3(.03,2.7,.048))
+			kit.box(stripe,Vector3(-5.24+i*.403,.58,s*5.812),Vector3(.38,1.,.09))
 			kit.box(oak,Vector3(s*5.49,.58,-5.62+.43*i),Vector3(.09,1.,.387))
 		# Rain behind a sash window, with the curtain drawn to one side.
 		kit.box(black,Vector3(s*5.38,2.19,2.64),Vector3(.12,2.28,2.26))
@@ -119,16 +139,10 @@ func _shell():
 				kit.box(kit.paint("456376",.43,0.,.4),Vector3(s*5.29,1.52+row*.67,1.99+col*.65),Vector3(.03,.6,.59))
 		for i in 9:
 			kit.box(linen,Vector3(s*(5.18+.055*(i%2)),2.03,1.5+.087*i),Vector3(.14,2.85,.1))
-		for i in 4:
-			var x:=s*(1.65+i*.97)
-			kit.box(oak,Vector3(x,2.04,-5.76),Vector3(.8,1.19,.081))
-			kit.box(linen,Vector3(x,2.04,-5.7),Vector3(.68,1.07,.04))
-			kit.cylinder(black,Vector3(x,2.19,-5.66),.18,.04,Vector3(PI/2.,0,0))
-			kit.box(black,Vector3(x,1.77,-5.66),Vector3(.48,.39,.05),.02)
 	for z in [-4.,-2.,0.,2.,4.]:kit.box(oak,Vector3(0,3.91,z),Vector3(11.2,.21,.19))
 	kit.cylinder(black,Vector3(0,3.68,0),.018,.68)
-	kit.cylinder(brass,Vector3(0,3.33,0),.41,.12)
-	kit.cylinder(glow,Vector3(0,3.22,0),.17,.14)
+	kit.cylinder(brass,Vector3(0,3.33,0),.19,.12)
+	kit.cylinder(glow,Vector3(0,3.23,0),.117,.12)
 	# Do not batch the congregation with the wallpaper.
 	kit.finish(self,"House")
 	kit.box(black,Vector3(0,1.58,5.68),Vector3(10.68,.116,.08))
@@ -171,9 +185,8 @@ func _table():
 		kit.cylinder(bone,Vector3(s*.53,1.047,-.4),.075,.19)
 		kit.cylinder(black,Vector3(s*.53,1.145,-.4),.068,.008)
 	# Brass spools, a cassette and a register still open at the binding.
-	kit.box(black,Vector3(0,1.,-.15),Vector3(.31,.09,.22),.021)
+	Cast.mount(self,"Recorder",Vector3(0,.967,-.15),-.12)
 	for s:float in [-1.,1.]:
-		kit.cylinder(brass,Vector3(s*.076,1.051,-.15),.04,.015)
 		kit.box(bone,Vector3(s*.122,1.,.39),Vector3(.239,.076,.34),.01,Vector3(0,0,-s*.065))
 		for i in 6:kit.box(black,Vector3(s*.122,1.046,.29+i*.035),Vector3(.126,.006,.004))
 	kit.finish(self,"Homecoming")
@@ -209,9 +222,7 @@ func _dresser(s:float,camera:bool):
 		kit.box(stripe,Vector3(x-.55*s,.21+i*.32,-1.7),Vector3(.04,.26,2.05))
 		kit.box(brass,Vector3(x-.59*s,.21+i*.32,-1.7),Vector3(.08,.05,.27))
 	if camera:
-		kit.box(black,Vector3(x,1.26,-1.7),Vector3(.28,.37,.48),.019)
-		kit.cylinder(brass,Vector3(x+.18,1.25,-1.7),.115,.22,Vector3(0,0,PI/2.))
-		kit.cylinder(ice,Vector3(x+.3,1.25,-1.7),.079,.025,Vector3(0,0,PI/2.))
+		Cast.mount(self,"Camera",Vector3(x,1.07,-1.7),-PI/2.)
 	else:
 		for i in 6:kit.box(bone,Vector3(x,1.09+i*.019,-1.7),Vector3(.54,.018,.41),0.,Vector3(0,i*.08,0))
 		kit.cylinder(brass,Vector3(x,1.2,-1.),.13,.26)
@@ -220,7 +231,7 @@ func _dresser(s:float,camera:bool):
 func _person(second:bool,where:Vector3,yaw:float)->Echo:
 	var actor:=Echo.new()
 	add_child(actor)
-	actor.build(second)
+	actor.build(second,second and zone in [Floor.WARD,Floor.UNKEPT])
 	actor.position=where
 	actor.rotation.y=yaw
 	actor.pose(false,false,0.,0.)
@@ -236,22 +247,44 @@ func animate(story,dt:float):
 	var t:float=story.time
 	var alert:bool=story.possession>=.58
 	var spirit:=zone>=Floor.UNKEPT
-	bulb.light_energy=(2.3 if spirit else 3.6)+(.46 if spirit else .09)*sin(t*3.1)
+	fittings.animate(story,t)
+	for i in seal_tags.size():
+		var tag:=seal_tags[i]
+		tag.visible=story.vigils.enabled and i>=story.vigils.chapter
+		if tag.visible:tag.rotation.z=.11*sin(t*1.3+i)
+	bulb.light_energy=(2.32 if spirit else 2.66)+(.4 if spirit else .12)*sin(t*3.1)
+	bulb.light_energy*=1.-.86*sin(PI*story.startle/.9)
 	eyes.visible=spirit and (alert or story.carrying)
 	if plate:
-		plate.position.x=-.14*smoothstep(0.,1.2,story.in_room) if story.tape else 0.
+		# The tape panel pauses time. Start the slide when the panel closes.
+		slid=move_toward(slid,1. if story.tape else 0.,dt*.79)
+		plate.position.z=.39*smoothstep(0.,1.,slid)
+		plate.position.x=-.12*slid
+		if not spirit and story.tape and slid>=1.:
+			var to_chair:Vector2=Vector2(1.42,0)-story.pos
+			var gaze:=Vector2(-sin(story.game.view_yaw),-cos(story.game.view_yaw))
+			if not presence and gaze.dot(to_chair.normalized())<-.35:
+				presence=true
+				story._cue(preload("res://assets/sound/haunts/knuckle.wav"),.64)
 		chair.position.x=-minf(.27,.066*story.shares)
-		figure.visible=(story.confession or story.shares>0 or spirit) and story.ending!=3 and not story.departing
+		figure.visible=(presence or story.confession or story.shares>0 or spirit) and story.ending!=3 and not story.departing
 		figure.position.x=1.42+chair.position.x
 		figure.pose(true,alert or story.shares>0,t,dt)
+		# The torso stays at the place setting. Only the neck follows you.
+		var focus:float=atan2(1.42-story.pos.x,-story.pos.y)-PI/2.
+		figure.head.rotation.y=lerp_angle(figure.head.rotation.y,focus,.96)
+		figure.head.rotation.z=.13+.29*sin(t*.58) if alert else -.09
 		if story.departing:bulb.light_energy=6.2
 		figure.torso.scale.y=1.+(.62 if alert else .04)*smoothstep(.4,1.,sin(t*2.))
 		if witness:
 			witness.visible=not story.carrying and not story.rescued
 			witness.pose(false,false,t,dt)
+			witness.rotation.y=atan2(3.71-story.pos.x,-2.15-story.pos.y)
 	else:
 		witness.pose(false,false,t,dt)
 		witness.torso.position.y=0.
+		witness.pack.hide()
+		witness.head.rotation.y=.3*sin(t*.34) if story.confession else .08
 		witness.visible=not story.rescued
 		# Both halves of the ward show the same unattended bed.
 		figure.visible=story.spirit
@@ -261,9 +294,10 @@ func animate(story,dt:float):
 		# Rotate only the upper body around the hips. The legs stay on the bed.
 		figure.torso.rotation.x=PI/2.*(1.-awake)
 		figure.torso.position.y=0.
+		figure.pack.hide()
 		figure.rotation.y=PI
 		for leg in figure.legs:leg.rotation.x=PI/2.*awake
-		figure.head.rotation.y=1.4 if alert else .1
+		figure.head.rotation.y=-1.53 if alert else .1
 		thread.show()
 		thread.position=figure.position+Vector3.UP*.28
 		var hand:=Vector3(story.pos.x,1.16,story.pos.y)

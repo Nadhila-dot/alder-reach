@@ -41,6 +41,8 @@ position = Vector3(-91, 0, 46)
 rotation = Vector3(0, 1.95, 0)
 script = ExtResource("3")
 landmark = "Circle"
+negative = 1
+plate_offset = Vector3(0, 0, -1.97)
 transmission = "ELI|I watched our boat split in two. Who was waving from the beach?"
 encounter = "Hunt"
 radius = 28.0
@@ -67,6 +69,8 @@ position = Vector3(3, 0, -108)
 rotation = Vector3(0, 2.97, 0)
 script = ExtResource("3")
 landmark = "Gate"
+negative = 2
+plate_offset = Vector3(1.84, 0, 0.31)
 transmission = "ELI|Mara sounds different on the second tape. Listen to the last line."
 encounter = "Hunt"
 radius = 27.0
@@ -78,6 +82,8 @@ position = Vector3(45, 0, -109)
 rotation = Vector3(0, 2.85, 0)
 script = ExtResource("3")
 landmark = "Belfry"
+negative = 3
+plate_offset = Vector3(-1.42, 0, 1.32)
 transmission = "MARA|He knocked from inside a cupboard. My son was still at sea."
 encounter = "Ambush"
 radius = 23.0
@@ -139,6 +145,7 @@ script = ExtResource("outpost")
 position = Vector3(-55, 0, 13)
 rotation = Vector3(0, -2.03, 0)
 script = ExtResource("outpost")
+portrait = 1
 
 [node name="Supply04" type="Marker3D" parent="Survival"]
 position = Vector3(-82, 0, 37)
@@ -149,11 +156,13 @@ script = ExtResource("outpost")
 position = Vector3(-133, 0, 41)
 rotation = Vector3(0, 0.46, 0)
 script = ExtResource("outpost")
+portrait = 2
 
 [node name="Supply06" type="Marker3D" parent="Survival"]
 position = Vector3(-149, 0, -51)
 rotation = Vector3(0, 1.57, 0)
 script = ExtResource("outpost")
+portrait = 3
 
 [node name="Supply07" type="Marker3D" parent="Survival"]
 position = Vector3(-10, 0, -118)
@@ -164,16 +173,19 @@ script = ExtResource("outpost")
 position = Vector3(69, 0, -104)
 rotation = Vector3(0, 2.36, 0)
 script = ExtResource("outpost")
+portrait = 4
 
 [node name="Supply09" type="Marker3D" parent="Survival"]
 position = Vector3(102, 0, -53)
 rotation = Vector3(0, -1.82, 0)
 script = ExtResource("outpost")
+portrait = 5
 
 [node name="Supply10" type="Marker3D" parent="Survival"]
 position = Vector3(102, 0, 63)
 rotation = Vector3(0, 1.25, 0)
 script = ExtResource("outpost")
+portrait = 6
 
 [node name="Supply11" type="Marker3D" parent="Survival"]
 position = Vector3(57, 0, 128)
@@ -184,11 +196,13 @@ script = ExtResource("outpost")
 position = Vector3(1, 0, 137)
 rotation = Vector3(0, -2.68, 0)
 script = ExtResource("outpost")
+portrait = 7
 
 [node name="Supply13" type="Marker3D" parent="Survival"]
 position = Vector3(-46, 0, 125)
 rotation = Vector3(0, -0.59, 0)
 script = ExtResource("outpost")
+portrait = 8
 
 [node name="Bellwether" type="Node3D" parent="."]
 script = ExtResource("island")

@@ -7,6 +7,7 @@ const INK=Color(.035,.054,.059,.9)
 const LEFT=HORIZONTAL_ALIGNMENT_LEFT
 const RIGHT=HORIZONTAL_ALIGNMENT_RIGHT
 
+const Book=preload("res://scripts/casebook.gd")
 const Mission=preload("res://scripts/mission.gd")
 
 static func notes(s):
@@ -25,12 +26,14 @@ static func notes(s):
 		[s.mark,"Kitchen   /   Decide whether to take the keeper’s mark","The register recognizes your hand."]
 	]
 	var body:=[next.task,next.tip,""]
+	if s.vigils.enabled and not s.ending:
+		body[2]="%d / 13   Vigils     ·     N   Archive     ·     U   Rest beside a stocked fire"%s.vigils.chapter
 	if not s.ending:
 		for row in tasks:body.append(("✓     "+row[2]) if row[0] else ("·      "+row[1]))
 	else:
 		body.append("Your decision is saved. The story has ended for this slot.")
 	body.append("")
-	body.append("P   Replay the opening story     /     J   Close journal")
+	body.append("P   Replay the opening story     /     J   Close journal"+("     /     V   Ferry negatives" if s.camera_found else ""))
 	s._card("notes","Mission journal",body)
 
 static func _marker(hud,p:Vector2,color:Color):
@@ -92,15 +95,22 @@ static func draw(s,hud):
 	var ink:=Rect2(size.x-506,24,480,148)
 	hud.draw_rect(ink,INK)
 	hud.draw_rect(Rect2(ink.position,Vector2(480,2)),tint)
+	if s.vigils.active:Book.bell(hud,ink.position+Vector2(449,36),tint)
 	var x:float=ink.position.x+17.
-	hud.label(next.phase,Vector2(x,52),15,tint,LEFT)
+	var phase_size:=15
+	while phase_size>11 and hud.font.get_string_size(next.phase,LEFT,-1,phase_size).x>(289. if s.spirit else 407.):phase_size-=1
+	hud.label(next.phase,Vector2(x,52),phase_size,tint,LEFT)
 	if s.spirit:hud.label("NAMES   %d / 2"%(int(s.nell)+int(s.kit)),Vector2(size.x-44,52),15,PAPER,RIGHT)
 	hud.label(s.NAMES[s.zone],Vector2(x,78),16,Color("b5c4bf"),LEFT)
-	hud.label(next.task,Vector2(x,112),20,PAPER,LEFT)
+	var font_size:=20
+	while font_size>14 and hud.font.get_string_size(next.task,LEFT,-1,font_size).x>445.:font_size-=1
+	hud.label(next.task,Vector2(x,112),font_size,PAPER,LEFT)
 	var hint:="J   Mission journal    M   Map    C   Craft    P   Story"
+	if s.camera_found:hint="J   Journal    M   Map    C   Craft    V   Camera"
 	if s.indoor:hint="J   Mission journal      C   Craft      B   Eat"
 	if s.spirit:hint="J   Journal      T   Share      X   Recall"
 	if s.carrying:hint="E   Rescue at cot      T   Share      X   Leave Mara"
+	if s.vigils.active and not s.indoor:hint="J   Next step    N   Archive    M   Map    U   Rest"
 	if s.game.driving:hint="Stop and press F to get out     /     M   Map     J   Journal"
 	hud.label(hint,Vector2(x,146),15,Color("bdc5ba"),LEFT)
 	waypoint(s,hud,next,tint)
@@ -133,25 +143,19 @@ static func _panel(s,hud,c:Vector2):
 	var show_next:bool=s.panel in ["ledger","tape","paper","photo","confession","ward","anchor","original","awake","depart","extract"]
 	var height:float=182.+(54. if show_next else 0.)+s.lines.size()*30.+s.options.size()*45.
 	var box:=Rect2(c-Vector2(479,height*.5),Vector2(958,height))
-	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(.006,.012,.016,.65))
-	hud.draw_rect(box,Color("101b1e"),true)
-	hud.draw_rect(box,Color("74634b"),false,1.)
-	hud.draw_rect(Rect2(box.position,Vector2(4,height)),GOLD)
-	var p:=box.position+Vector2(43,38)
-	hud.label("M E R C Y   H O U S E      /      B E L L W E T H E R",p,14,GOLD,LEFT)
-	hud.label("S O L O",p+Vector2(865,0),14,MINT,RIGHT)
-	hud.label(s.title,p+Vector2(0,50),34,PAPER,LEFT)
-	p.y+=92
+	Book.page(s,hud,box)
+	var p:=box.position+Vector2(43,137)
 	for line in s.lines:
 		var px:=19
 		while px>14 and hud.font.get_string_size(line,LEFT,-1,px).x>863.:px-=1
 		var color:=MINT if line.begins_with("✓") else PAPER
-		if s.panel=="notes" and line==s.lines[0]:color=GOLD
+		if s.panel in ["notes","archive"] and line==s.lines[0]:color=GOLD
 		hud.label(line,p,px,color,LEFT)
 		p.y+=30.
 	p.y+=8.
 	for i in s.options.size():
-		hud.draw_rect(Rect2(p-Vector2(0,25),Vector2(870,36)),Color("203133"))
+		hud.draw_rect(Rect2(p-Vector2(0,25),Vector2(870,36)),Color("1c3032"))
+		hud.draw_rect(Rect2(p-Vector2(0,25),Vector2(43,36)),Color("483725"))
 		hud.label(str(i+1),p+Vector2(14,0),18,GOLD,LEFT)
 		hud.label(s.options[i],p+Vector2(52,0),18,PAPER,LEFT)
 		p.y+=45
@@ -160,6 +164,7 @@ static func _panel(s,hud,c:Vector2):
 		hud.draw_rect(Rect2(p-Vector2(0,23),Vector2(870,41)),Color("203133"))
 		hud.label("NEXT     /     "+next.task,p+Vector2(14,4),18,GOLD,LEFT)
 	var foot:="E    Close" if s.options.is_empty() else "1 – %d    Choose       /       Esc    Back"%s.options.size()
+	if s.panel=="archive":foot="A    Previous page     /     D    Next page     /     J    Close"
 	if show_next:foot="E    Close this page, then follow the next step"
 	if s.panel=="arrival":foot="E    Start exploring"
 	hud.label(foot,box.end-Vector2(42,21),15,GOLD,RIGHT)

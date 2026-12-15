@@ -19,8 +19,11 @@ func _ready() -> void:
 	if GameState.slot>=0 and not GameState.save.has_section_key("trip","here"):
 		$UI/Controller/Footer.hide()
 		intro=Prologue.new()
+		intro.choose_route=true
+		intro.continue_text="E    Thirteen vigils"
 		$UI/Controller.add_child(intro)
 		await intro.finished
+		GameState.save.set_value("trip","long_return",intro.long_return)
 		intro=null
 		$UI/Controller/Footer.show()
 	GameState.loading_world = true

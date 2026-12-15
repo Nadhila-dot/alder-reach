@@ -44,7 +44,7 @@ func load_world(fresh:=false):
 		check(intro.HAND.get_string_size("The last children of Mercy House",0,-1,60).x<755.,"Prologue title fits")
 		var action:=InputEventKey.new()
 		action.pressed=true
-		action.physical_keycode=KEY_E
+		action.physical_keycode=KEY_K # Exercise the original short route.
 		intro._input(action)
 	var end:=Time.get_ticks_msec()+30000
 	while Time.get_ticks_msec()<end and (not current_scene or current_scene.name!="AlderReach"):

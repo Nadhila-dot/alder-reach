@@ -22,6 +22,8 @@ var game
 var life
 var island:Bellwether
 var rooms:Dictionary={}
+var vigils:=preload("res://scripts/vigils.gd").new()
+var negatives:=preload("res://scripts/negatives.gd").new()
 var zone:=Floor.OUTSIDE
 var pos:=Vector2.ZERO
 var time:=0.
@@ -57,6 +59,7 @@ var player:="Wren"
 var sound:=AudioStreamPlayer.new()
 var double:Rooms.Echo
 var shadow_side:=1.
+var apparition:=-1
 var indoor:bool:
 	get:return zone!=Floor.OUTSIDE
 var spirit:bool:
@@ -72,6 +75,7 @@ func setup(world,coast:Bellwether,data:Dictionary):
 	game=world
 	island=coast
 	life=game.survival
+	negatives.setup(self,data)
 	add_child(sound)
 	if game.session:player=game.session.player_name
 	for field in EVIDENCE:set(field,data.get(field,false)==true)
@@ -79,7 +83,10 @@ func setup(world,coast:Bellwether,data:Dictionary):
 	ending=clampi(data.get("ending",0),0,3)
 	# Fresh menu games land on the beach. Direct scene loads keep the road
 	# start used for terrain authoring and pre-existing driving benchmarks.
-	if game.session and data.is_empty() and not game.session.save.has_section_key("trip","here"):
+	var fresh:bool=game.session!=null and data.is_empty() and not game.session.save.has_section_key("trip","here")
+	vigils.setup(self,data.get("vigils",{}),fresh)
+	negatives.roll.setup(self,data)
+	if fresh:
 		island.landfall()
 		_opening()
 		return
@@ -96,7 +103,9 @@ func setup(world,coast:Bellwether,data:Dictionary):
 		camera()
 
 func snapshot()->Dictionary:
-	var data:={"zone":zone,"pos":pos,"outside":before_yaw,"possession":possession,
+	# Discard stale room coordinates once the world camera has taken over.
+	var data:={"roll":negatives.roll.frames.duplicate(),"vigils":vigils.snapshot(),"plates":negatives.seen.duplicate(),"bound":negatives.bound,
+		"zone":zone,"pos":pos if indoor else Vector2.ZERO,"outside":before_yaw if indoor else 0.,"possession":possession,
 		"warded":warded,"carrying":carrying,"shares":shares,"ending":ending,"island":island.snapshot()}
 	for field in EVIDENCE:data[field]=get(field)
 	return data
@@ -110,7 +119,8 @@ func _opening():
 		"M    Follow the gold ring on the map. J shows what to do next.",
 		"",
 		"Before dark, collect two logs from the wreck and crates.",
-		"Use E twice at a camp to keep the fire burning through the night."
+		"Use E twice at a camp to keep the fire burning through the night.",
+		"N   Vigil archive. The first vigil begins after you collect the kitchen evidence." if vigils.enabled else "J   Review your investigation at any time."
 	])
 	_cue(preload("res://assets/sound/haunts/storm.wav"))
 
@@ -143,6 +153,9 @@ func _cue(stream:AudioStream,pitch:=1.):
 	sound.play()
 
 func _change(dest:int,where:=Vector2(0,4.),yaw:=0.):
+	vigils.cancel()
+	negatives.roll.close()
+	negatives.lower()
 	if indoor:rooms[zone].hide()
 	elif dest:
 		before_yaw=game.view_yaw
@@ -200,10 +213,21 @@ func camera():
 			# A second face leans in from the edge of the player's vision.
 			var progress:=1.-startle/.9
 			var close:=smoothstep(.0,.35,progress)*(1.-smoothstep(.6,1.,progress))
-			double.pose(false,true,time,0.)
+			double.pose(false,apparition!=1,time,0.)
 			double.head.rotation=Vector3(.1,0.,-.24*shadow_side)
-			double.transform=game.camera.transform*Transform3D(Basis(Vector3.UP,PI),
-				Vector3(shadow_side*lerpf(1.3,.075,close),-1.58,-lerpf(1.24,.44,close)))
+			var offset:=Vector3(shadow_side*lerpf(1.3,.075,close),0.,-lerpf(1.24,.44,close))
+			var roll:=0.
+			if apparition==1:
+				# A reflection looks down from the surface of the drowned room.
+				roll=PI+.08*sin(7.*progress)
+				offset=Vector3(.05,lerpf(.96,.036,close),-.53)
+			elif apparition==2:
+				# Something is dragged sideways across the red thread.
+				roll=shadow_side*1.18
+				offset=Vector3(shadow_side*(progress-.5)*1.52,lerpf(-.64,-.04,close),-.51)
+			var facing:=Basis(Vector3.UP,PI).rotated(Vector3.BACK,roll)
+			var head_at:=double.torso.transform*double.head.position
+			double.transform=game.camera.transform*Transform3D(facing,offset-facing*head_at)
 
 func _spot()->int:
 	for index in SITES.size():
@@ -233,16 +257,25 @@ func prompt()->String:
 func input(event:InputEvent)->bool:
 	if not event is InputEventKey or not event.pressed or event.echo:return locked
 	var key:Key=event.physical_keycode
+	if vigils.input(key):return true
 	if key==KEY_P and panel in ["","notes"] and hold<=0.:
 		_replay()
+		return true
+	if key==KEY_V and panel=="notes" and camera_found:
+		negatives.album(self)
 		return true
 	if panel!="":
 		if key in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_J,KEY_C]:
 			panel=""
-		elif key in [KEY_1,KEY_2,KEY_3]:
+		elif key in [KEY_1,KEY_2,KEY_3,KEY_4]:
 			_answer(key)
 		return true
 	if hold>0.:return key!=KEY_ESCAPE
+	if key==KEY_V:
+		negatives.toggle(self)
+		return true
+	if negatives.raised and key in [KEY_J,KEY_C,KEY_M,KEY_F,KEY_H,KEY_R,KEY_E]:
+		negatives.lower()
 	if key==KEY_C:
 		_craft("")
 		return true
@@ -295,7 +328,8 @@ func _craft(message:String):
 		message
 	],["Echo Bow     /     "+("Bound" if island.bow else "2 dreamglass   ·   Follow spirit tracks"),
 		"Body ward     /     1 dreamglass   ·   Slows possession for one trip",
-		"Hot broth     /     1 ration and 1 wood   ·   Eat immediately"])
+		"Hot broth     /     1 ration and 1 wood   ·   Eat immediately",
+		"Salt knot     /     "+("Tied to your wrist" if negatives.bound else "2 dreamglass   ·   Stops one outdoor strike")])
 
 func _use(i:int):
 	if departing and zone==Floor.KITCHEN:
@@ -316,7 +350,9 @@ func _use(i:int):
 			match i:
 				0:_change(Floor.OUTSIDE)
 				1:
-					if tape:_change(Floor.WARD)
+					if vigils.enabled and vigils.chapter<4:
+						game.hud.notice("Four bells seal the upstairs door. J shows the next step.")
+					elif tape:_change(Floor.WARD)
 					else:game.hud.notice("Play the cassette on the table first")
 				2:
 					camera_found=true
@@ -327,7 +363,10 @@ func _use(i:int):
 						"In the second, her coat is empty. The thread is still taut.",
 						"",
 						"Scratched beneath the lens    /    N. VALE   ·   NIGHT NURSE",
-						"A breath fogs the glass from the inside."
+						"A breath fogs the glass from the inside.",
+						"",
+						"M marks three shrines. Press V outdoors and hold a mask in frame.",
+						"Open J, then V to see your negatives. Each discovery gives one dreamglass."
 					])
 				3:
 					transcript=true
@@ -354,7 +393,7 @@ func _use(i:int):
 						"",
 						"“I kept thinking that if there were enough of you, it wouldn’t be so heavy.”",
 						"",
-						"Mara wants a new keeper. To try to free her, use the other cot.",
+						"Mara needs a new keeper. The empty cot is the only way to reach her.",
 						"The Unkept is a spirit copy of this house. Your body stays on the cot."
 					])
 				3:
@@ -368,6 +407,8 @@ func _use(i:int):
 							"T   Accept Mara’s help. Each time, the Relative learns more.",
 							"X   Recall early. You leave unanchored travelers behind."
 						])
+					elif vigils.enabled and vigils.chapter<9:
+						game.hud.notice("The second seal needs nine vigils. Follow the gold marker.")
 					else:_project()
 		Floor.UNKEPT:
 			match i:
@@ -413,9 +454,12 @@ func _table(replay:=false):
 			"“If someone knocks, ask who they are.”",
 			"“If they sound frightened, let them in.”" if shares else "The tape clicks off.",
 			"",
-			"A second line appears under your name. Your street. Your front door.",
-			"Upstairs, a child asks whether Wren still sleeps with the light on."
+			"Under your name, the ink is still spreading. It spells the address you moved to last winter.",
+			"Upstairs, a child asks whether %s still sleeps with the light on."%player
 		])
+	elif vigils.enabled and not vigils.complete:
+		_card("sealed","The register is bound",["The thread has thirteen knots. Each night you can loosen one.",
+			"%d of 13 vigils complete. N opens the archive."%vigils.chapter,"",Mission.current(self).task,Mission.current(self).tip])
 	elif not mark:
 		_card("mark","The keeper’s mark",[
 			"Mara can let go only if a living witness takes her place.",
@@ -472,7 +516,7 @@ func _answer(key:Key):
 			if choice==1:
 				possession=maxf(0.,possession-.37/(1.+.38*shares))
 				shares+=1
-				var line:String=["“Wren. Shall I leave the light on?”","“%s, I tied the thread just as you like it.”"%player,
+				var line:String=["“%s. Shall I leave the light on?”"%player,"“%s, I tied the thread just as you like it.”"%player,
 					"“%s. I can see your front door from here.”"%player][mini(2,shares-1)]
 				_cue(preload("res://assets/sound/haunts/borrowed.wav"),.88)
 				_card("echo","A second breath on the receiver",[line,"","The pressure eases. Another stroke appears beneath Mara’s name.",
@@ -532,6 +576,7 @@ func _afterword():
 		"You and Mara carry the register outside. Eli is waiting on the beach.",
 		"Morning fills the kitchen. The extra chair is empty."]
 	]
+	if negatives.roll.complete:endings[ending].append(negatives.roll.CODA[ending])
 	_card("end",ENDINGS[ending],endings[ending]+["","E   Continue exploring. The story is complete for this save."])
 
 func _project():
@@ -549,7 +594,7 @@ func _share():
 		return
 	_card("share","Mara   /   Nursery receiver",[
 		"“Give me some of it. I can still hold on.”",
-		"The Relative will keep another memory. Each transfer buys less time."
+		"Every memory makes you easier to track outside. Each transfer buys less time."
 	],["Accept Mara’s help","Keep hold of your memories"])
 
 func _recall(at_cot:bool):
@@ -578,10 +623,17 @@ func _startle():
 		double.build(true)
 		double.hide()
 	shadow_side=-shadow_side
+	apparition=(apparition+1)%3
 	startle=.9
-	_cue(preload("res://assets/sound/haunts/borrowed.wav"),1.17)
+	match apparition:
+		0:_cue(preload("res://assets/sound/haunts/borrowed.wav"),1.17)
+		1:_cue(preload("res://assets/sound/haunts/splintered_choir.wav"),.86)
+		2:_cue(preload("res://assets/sound/haunts/inward.wav"),1.43)
 
 func retry():
+	vigils.cancel()
+	negatives.roll.close()
+	negatives.lower()
 	hold=0.
 	binding=""
 	startle=0.
@@ -600,10 +652,13 @@ func advance(dt:float):
 	in_room+=dt
 	startle=maxf(0.,startle-dt)
 	island.advance(dt)
+	negatives.advance(self,dt)
+	if panel=="":vigils.advance(dt)
 	if not indoor:return
 	if spirit:
 		var prev:=possession
-		possession+=dt/(100. if warded else 58.)*(1.25 if carrying else 1.)
+		var reprieve:=.77 if negatives.seen.size()==3 else 1.
+		possession+=dt*reprieve/(100. if warded else 58.)*(1.25 if carrying else 1.)
 		if prev<.58 and possession>=.58:
 			borrowed=true
 			_startle()
@@ -628,7 +683,12 @@ func advance(dt:float):
 	radio.update(dt,.46+possession*.54 if spirit else .11,false,game.haunting._volume(),game.session!=null and game.session.music_muted)
 
 func draw(hud):
+	if panel=="memorial":
+		vigils.box.draw(hud)
+		return
 	Journal.draw(self,hud)
+	if vigils.enabled:vigils.draw(hud)
+	if not indoor and panel=="" and not hud.large and not life.dead:negatives.draw(hud)
 
 func _exit_tree():
 	sound.stop()
