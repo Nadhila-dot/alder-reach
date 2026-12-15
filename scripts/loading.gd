@@ -1,0 +1,76 @@
+extends Node2D
+
+const WORLD = "res://valley.tscn"
+const LAND = "res://baked/valley.res"
+@onready var subtitle: Label = $UI/Controller/Footer/Stage
+@onready var bar: ProgressBar = $UI/Controller/Footer/Progress
+@onready var percent: Label = $UI/Controller/Footer/Percent
+var failed := false
+
+func _progress(value: float, stage: String) -> void:
+	bar.value = maxf(bar.value, value)
+	percent.text = "%d%%" % int(bar.value)
+	subtitle.text = stage
+
+func _ready() -> void:
+	GameState.loading_world = true
+	$UI.layer = 120
+	GameState.music.stop()
+	await RenderingServer.frame_post_draw
+	var paths := [WORLD]
+	if ResourceLoader.exists(LAND):
+		paths.append(LAND)
+	for path in paths:
+		if ResourceLoader.load_threaded_request(path) != OK:
+			_error()
+			return
+	var cache: Resource
+	var scene: PackedScene
+	# Reserve the last 60% for constructing the world on the main thread.
+	for path in paths:
+		var progress := []
+		while true:
+			var status := ResourceLoader.load_threaded_get_status(path, progress)
+			if status == ResourceLoader.THREAD_LOAD_LOADED:
+				break
+			if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_error()
+				return
+			if path == WORLD:
+				_progress(15 * progress[0], "Preparing the valley")
+			else:
+				_progress(15 + 25 * progress[0], "Reading terrain")
+			await get_tree().process_frame
+		if path == WORLD:
+			scene = ResourceLoader.load_threaded_get(WORLD)
+		else:
+			cache = ResourceLoader.load_threaded_get(LAND)
+	_progress(40, "Crossing the river")
+	await RenderingServer.frame_post_draw
+	var game = scene.instantiate()
+	game.report_loading = _progress
+	game.loaded_land = cache
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	get_tree().root.add_child(game)
+	await game.world_ready
+	scene = null
+	cache = null
+	GameState.loading_world = false
+	if GameState.closing:
+		return
+	_progress(100, "Alder Lake")
+	await $UI/Controller/Background.show_camp().finished
+	await get_tree().create_timer(0.85).timeout
+	await create_tween().tween_property($UI/Controller, "modulate:a", 0.0, 0.55).finished
+	get_tree().current_scene = game
+	game.process_mode = Node.PROCESS_MODE_INHERIT
+	queue_free()
+
+func _error() -> void:
+	GameState.loading_world = false
+	failed = true
+	subtitle.text = "Load failed   ·   Esc to return"
+
+func _input(event: InputEvent) -> void:
+	if failed and event.is_action_pressed("ui_cancel"):
+		get_tree().call_deferred("change_scene_to_file", "res://main_menu.tscn")

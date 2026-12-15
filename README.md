@@ -1,0 +1,141 @@
+# Alder Reach
+
+A small, original Godot 4.6.2 exploration game. Start on the western side of Alder Lake, looking down the road toward the first fork. The right fork follows the water to North Crossing. The left fork climbs through High Pines before joining the lakeside road again.
+
+![Alder Reach in Godot, looking up the forest road toward the ridge](previews/trees/after/ridge.jpg)
+
+## Start from a fresh clone
+
+1. Install Godot 4.6.2 and clone the project.
+
+   ```sh
+   git clone https://github.com/Nadhila-dot/alder-reach.git
+   cd alder-reach
+   ```
+
+2. Import `project.godot` in Godot and let the editor finish importing the assets.
+3. Press **F5**, start a trip and choose a save slot. The first trip generates the valley locally. To cache it for faster starts, follow [Development](#development).
+
+Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play forest ambience unless an optional local track is installed.
+
+To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
+
+## Exploring the valley
+
+- The first meadow is just past the starting bend. Look left at the fork for a stag in the grass. It turns its head and stays in the clearing.
+- Follow the left road uphill to see the snowy divide above High Pines. The two branches rejoin before the bridge.
+- Follow the right road to see the sun through the cottonwoods along the lake. The wet wheel tracks and puddles continue through the forest.
+- At North Crossing, drive over the timber deck, park just beyond the far rails and get out. Turn left toward the falls and follow the bank upstream. A low gravel shelf looks back across the rapids towards the bridge and peaks.
+
+## Play
+
+After a local macOS export, open **release/Alder Reach.app** on Apple Silicon. Start a trip or load one of three slots. The loading screen requests the scene and any baked terrain in the background, then reports progress as Godot builds the playable world. Directly running valley.tscn in the editor regenerates the land unless you pass `-- --baked`.
+
+Settings persist across sessions. The game saves every minute, when returning to the menu and on a normal exit. F3 cycles Golden hour, Midday, Overcast and Sunset.
+
+Adaptive is the default on most machines. The 3D renderer uses a pixel budget and leaves the HUD and menus at display resolution. At 16∶9, Adaptive starts at 720p and Full at 810p. Both lower the budget after sustained slow frames and raise it after longer periods of spare capacity. Full can move between 720p and 1080p. Adaptive has one additional step down to 612p. At other aspect ratios, the same budget is distributed across the visible area. Smaller windows never render above native resolution.
+
+Performance caps the scene at 720p and simplifies detail on foot. Low spec caps it at 612p with lighter materials, shadows and bilinear scaling. The other presets use spatial FSR when the scale falls below 89% in Forward+. Cinematic caps the scene at 1080p and enables TAA, four-cascade SDFGI, screen-space reflections and extra effects. It has the highest GPU cost.
+
+| Input | Action |
+| --- | --- |
+| W A S D or arrows | Drive or walk. Hold S to reverse |
+| Space | Brake |
+| F | Step out when stopped or get in near the car |
+| Shift | Run on foot |
+| Mouse | Look around |
+| Scroll | Adjust chase camera distance |
+| M | Expand the map |
+| H | Hide or restore the display |
+| R | Return with the car to the nearest road |
+| F2 | Toggle Performance for this session and suspend Adaptive |
+| F3 | Cycle lighting and remember the choice |
+| F11 | Toggle full screen |
+| Esc | Pause, release the pointer, or resume |
+| Backspace while paused | Save and return to the menu |
+| Q while paused | Save and quit |
+
+The main loop runs about 760 m and the upper road about 313 m. The playable square spans 402 m per side. The more distant mountains form the skyline. Deep water and steep terrain limit travel. This is free exploration with simplified handling and first-person walking.
+
+## Forest detail
+
+Drive about 12 m from the start, stop, press **F**, and walk back uphill on the left side of the road. Turn toward the parked car from under the first low oak to see the [backlit leaves](previews/forest/current/leaves.jpg). Walk up to the trunk to inspect the [bark and vines](previews/forest/current/roots.jpg). The uphill road has mixed-age conifers, fern colonies and exposed rock. See the [clearing](previews/forest/current/glade.jpg) and [forest floor](previews/forest/current/bracken.jpg).
+
+Driving uses textured branch clusters with separate shadow geometry. It stops individual leaf selection, wind springs and drawing for the close foliage layer. The chase camera still checks woody branches and nearby rocks. The smallest herbs and curled ground litter are streamed in the detailed walking mode. Nearby patches use instanced geometry and unload outside a wider boundary. Large trees, terrain and collision stay resident.
+
+On foot, the renderer selects individual leaves and fir needles near the camera. The following distances are measured in metres.
+
+| Feature | Full detail on foot | Performance on foot |
+| --- | --- | --- |
+| Curved leaves and needles | Blend into clusters by 5.8 m | Blend by 4.55 m |
+| Fine bark relief | Fade from 3.7 to 9.5 m | Same |
+| Climbing vines | Fade from 5 to 11 m | Same |
+| Extra sprays of foliage | Fade from 7 to 14 m | Off |
+| Close rock relief and moss fibres | Fade from 4 to 16 m | Same |
+| Fir branches to distant crown | 33–45 m | 29–39 m |
+| Broadleaf branches to distant crown | 36–48 m | 31–41 m |
+
+Driving uses the shorter transition distances. Each crown uses eight projections of its own detailed mesh. The shader blends neighbouring views as the camera moves. A two-channel normal map supplies light direction and the shader adds a warm response on backlit tips. Each tree retains its branch spine through the handoff. The renderer drops individual meshes when the whole crown is outside the view and movement margin. Ground materials and grass share a shade map derived from the positions of trees, stones and shrubs. Low woody growth follows slope contours, with gaps and colour changes driven by moisture and exposure.
+
+Only some stones can grow moss. A stable hash of each stone's position gives it about a 7.8% chance on dry slopes and up to 18% near water. Surface orientation and local variation restrict the growth to patches. Grass and small plants use a soil mask that excludes rock footprints, exposed slopes and the bridge.
+
+The leaf solver checks local tree groups after about 38 cm of camera movement, a 5 degree turn, a field of view change or a resize. It reuses six broadleaf batches and two fir batches. Fir shoots keep a single pattern at every distance so entire layers of needles cannot swap at a cell boundary. Four damped springs control wind response and each leaf bends around its stem. F2 also reduces distant geometry and lighting costs. To launch in that profile, pass `-- --economy` to the executable.
+
+Regenerate the twig textures and coverage mipmaps with `bun tools/cottonwood.ts` and `bun tools/fir.ts` after changing the generator. It uses ImageMagick and Godot. Set `GODOT` to the executable path if it is unavailable on the command line. After changes to tree geometry or cluster textures, regenerate the two crown textures with `godot --windowed --resolution 128x72 --disable-render-loop --script res://tools/crowns.gd`. This needs a graphical device.
+
+The sky uses a static cloud field. Lighting presets change the colour, coverage and sun direction. To regenerate the field, run `godot --headless --script res://tools/sky_map.gd -- /path/to/kloofendal_38d_partly_cloudy_puresky_4k.hdr` with the [4K HDR panorama](https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky).
+
+## Development
+
+The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
+
+After changing the terrain, road, or placement logic, regenerate the export cache with the bake script. From the project directory, with the Godot executable available as `godot`, use the following commands as needed.
+
+```sh
+godot --headless --import
+godot --headless --script res://tools/bake.gd
+godot --headless --script res://tests/traversal.gd -- --baked
+godot --headless --script res://tests/foliage.gd -- --baked
+mkdir -p release
+godot --headless --export-release macOS "release/Alder Reach.app"
+```
+
+Omit `-- --baked` when testing live generation. The traversal test exercises movement, braking, steering, reversing, entering and exiting the car, recovery, and samples the centerlines of both roads. It also checks walking routes to the upstream shelf, lower riverbank, pool and west ridge. The last two views have foreground clearance checks. The terrain captures show those positions first. Run `tests/views.gd` with the graphical renderer for in-engine captures. Set `ALDER_VIEWS` to an existing folder to choose where the JPEGs are saved.
+
+The foliage test checks camera clearance, reuse, wind stability and the F2 geometry reduction across 271 views. It also checks that distant shoots disappear, entering the car clears all batches, and stepping out restores them. Its timing numbers cover CPU selection only. Use the following for full-scene captures in the graphical renderer. Set `ALDER_VIEWS` to an existing directory first. Add `--economy` after `--leaves` for the same views in performance mode.
+
+```sh
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --terrain
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --trees
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --leaves
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --oak
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --sunlit
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --bend
+godot --script res://tests/views.gd --fixed-fps 30 -- --baked --broadleaf
+```
+
+For a live frame timing check, run the two commands below separately with a graphical display. Each run uses a 1920 × 1080 viewport, warms up for 65 frames, then times 240 frames of the same drive. The simulation advances at 1/80 s per frame. The reported frame rate comes from elapsed wall time. Other running games and GPU load affect these measurements.
+
+```sh
+godot --script res://tests/frame_time.gd --disable-render-loop --disable-vsync --windowed --resolution 128x72 -- --baked --manual
+godot --script res://tests/frame_time.gd --disable-render-loop --disable-vsync --windowed --resolution 128x72 -- --baked --manual --adaptive --live-budget
+```
+
+To capture the tour, set `ALDER_MOVIE` to an empty output directory and run the graphical engine with `--script res://tests/tour.gd --fixed-fps 24 -- --baked`. It saves numbered 1280 × 720 JPEGs. The tour starts with a camera orbit, visits eight locations and uses the gameplay controllers within each shot. The fixed recording rate does not measure live frame rate.
+
+## Render checks
+
+Run these in the project directory with Godot on PATH or set `GODOT` to its executable for Bun. Use a fresh output directory. The renderer needs a display. The menu tests require separate, empty temporary folders.
+
+```sh
+bun tools/benchmark.ts "$(mktemp -d)" --forest --manual
+bun tools/benchmark.ts "$(mktemp -d)" --timing-only --adaptive --vulkan
+ALDER_TEST_DIR="$(mktemp -d)" godot --audio-driver Dummy --resolution 1280x720 --script res://tests/menus.gd
+ALDER_TEST_DIR="$(mktemp -d)" godot --audio-driver Dummy --resolution 800x450 --script res://tests/quit_loading.gd
+```
+
+The benchmark also accepts `--economy`, `--gi` or the default Full preset. A zero in the GPU timing column means that the renderer did not supply a timestamp.
+
+Local art review files, when generated, include `previews/trees/index.html`, `previews/trees/new/walk.mp4`, `previews/trees/README.md` and `previews/forest/index.html`. The repository includes selected stills.
+
+[Source assets and licenses](CREDITS.md)

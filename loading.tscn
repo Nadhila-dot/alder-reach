@@ -1,0 +1,86 @@
+[gd_scene format=3 uid="uid://bs8jcdmquddnl"]
+[ext_resource type="Script" path="res://scripts/menu_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://backgrounds/crossing.png" id="vista"]
+[ext_resource type="Texture2D" path="res://backgrounds/camp.png" id="camp"]
+[ext_resource type="Script" path="res://scripts/loading.gd" id="1_loading"]
+[ext_resource type="FontFile" path="res://fonts/JimNightshade-Regular.ttf" id="2_font"]
+[ext_resource type="Texture2D" path="res://backgrounds/Load Screen.png" id="3_bg"]
+
+[sub_resource type="Theme" id="Theme_loading"]
+default_font = ExtResource("2_font")
+default_font_size = 48
+Label/colors/font_color = Color(1, 0.932, 0.8, 1)
+Label/colors/font_outline_color = Color(0, 0, 0, 0.9)
+Label/constants/outline_size = 4
+Label/font_sizes/font_size = 88
+Label/fonts/font = ExtResource("2_font")
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(0.83, 0.73, 0.55, 0.26)
+
+[sub_resource type="StyleBoxFlat" id="gold"]
+bg_color = Color(1, 0.74, 0.39, 1)
+
+[node name="Loading" type="Node2D"]
+script = ExtResource("1_loading")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Controller" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="UI/Controller"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_bg")
+expand_mode = 1
+stretch_mode = 0
+script = ExtResource("art")
+landscape = ExtResource("vista")
+campsite = ExtResource("camp")
+
+[node name="Footer" type="Control" parent="UI/Controller"]
+anchor_left = 0.06
+anchor_right = 0.94
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -136.0
+offset_bottom = -60.0
+theme = SubResource("Theme_loading")
+
+[node name="Title" type="Label" parent="UI/Controller/Footer"]
+theme_override_font_sizes/font_size = 60
+text = "Alder Reach"
+
+[node name="Stage" type="Label" parent="UI/Controller/Footer"]
+anchor_right = 1.0
+offset_right = -96.0
+offset_top = 20.0
+theme_override_font_sizes/font_size = 38
+horizontal_alignment = 2
+text = "Preparing the valley"
+
+[node name="Percent" type="Label" parent="UI/Controller/Footer"]
+anchor_right = 1.0
+offset_top = 20.0
+theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(1, 0.78, 0.48, 1)
+horizontal_alignment = 2
+text = "0%"
+
+[node name="Progress" type="ProgressBar" parent="UI/Controller/Footer"]
+anchor_right = 1.0
+offset_top = 76.0
+offset_bottom = 80.0
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("gold")
+show_percentage = false

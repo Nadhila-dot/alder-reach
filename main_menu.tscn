@@ -1,0 +1,239 @@
+[gd_scene format=3 uid="uid://cppr7ogxralx1"]
+[ext_resource type="Script" path="res://scripts/menu_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://backgrounds/reach.png" id="vista"]
+
+[ext_resource type="Script" path="res://main_menu.gd" id="1_06t4h"]
+[ext_resource type="FontFile" path="res://fonts/JimNightshade-Regular.ttf" id="2_7vrkn"]
+[ext_resource type="Texture2D" path="res://backgrounds/Load Screen.png" id="2_fu7sn"]
+[ext_resource type="Script" path="res://scripts/button_manager.gd" id="3_glbon"]
+[ext_resource type="Texture2D" path="res://bg-items/picker.png" id="5_picker"]
+[ext_resource type="Texture2D" path="res://bg-items/flower.png" id="6_flower"]
+[ext_resource type="Texture2D" path="res://bg-items/tree.png" id="7_tree"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_button"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
+
+[sub_resource type="Theme" id="Theme_menu"]
+default_font = ExtResource("2_7vrkn")
+default_font_size = 48
+Button/colors/font_color = Color(0.94, 0.89, 0.79, 0.95)
+Button/colors/font_disabled_color = Color(0.82, 0.82, 0.82, 0.35)
+Button/colors/font_focus_color = Color(1, 0.81, 0.53, 1)
+Button/colors/font_hover_color = Color(1, 0.81, 0.53, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.81, 0.53, 1)
+Button/colors/font_outline_color = Color(0, 0, 0, 0.9)
+Button/colors/font_pressed_color = Color(1, 0.81, 0.53, 1)
+Button/constants/outline_size = 3
+Button/font_sizes/font_size = 52
+Button/fonts/font = ExtResource("2_7vrkn")
+Button/styles/disabled = SubResource("StyleBoxEmpty_button")
+Button/styles/focus = SubResource("StyleBoxEmpty_focus")
+Button/styles/hover = SubResource("StyleBoxEmpty_button")
+Button/styles/normal = SubResource("StyleBoxEmpty_button")
+Button/styles/pressed = SubResource("StyleBoxEmpty_button")
+Label/colors/font_color = Color(1, 0.932, 0.8, 1)
+Label/colors/font_outline_color = Color(0, 0, 0, 0.9)
+Label/constants/outline_size = 4
+Label/font_sizes/font_size = 136
+Label/fonts/font = ExtResource("2_7vrkn")
+
+[sub_resource type="Theme" id="Theme_menu_small"]
+default_font = ExtResource("2_7vrkn")
+default_font_size = 42
+Button/colors/font_color = Color(0.94, 0.89, 0.79, 0.95)
+Button/colors/font_focus_color = Color(1, 0.81, 0.53, 1)
+Button/colors/font_hover_color = Color(1, 0.81, 0.53, 1)
+Button/colors/font_outline_color = Color(0, 0, 0, 0.9)
+Button/constants/outline_size = 3
+Button/font_sizes/font_size = 48
+Button/fonts/font = ExtResource("2_7vrkn")
+Button/styles/focus = SubResource("StyleBoxEmpty_focus")
+Button/styles/hover = SubResource("StyleBoxEmpty_button")
+Button/styles/normal = SubResource("StyleBoxEmpty_button")
+Button/styles/pressed = SubResource("StyleBoxEmpty_button")
+
+[node name="MainMenu" type="Node2D" unique_id=620210963]
+script = ExtResource("1_06t4h")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=629357518]
+
+[node name="Controller" type="Control" parent="UI" unique_id=280825860]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="UI/Controller" unique_id=628833987]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_fu7sn")
+expand_mode = 1
+stretch_mode = 0
+script = ExtResource("art")
+landscape = ExtResource("vista")
+
+
+[node name="TreeCluster" type="Control" parent="UI/Controller" unique_id=1622441884]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TreeStart" type="TextureRect" parent="UI/Controller/TreeCluster" unique_id=1254049845]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -252.0
+offset_right = 256.0
+offset_bottom = -36.0
+mouse_filter = 2
+texture = ExtResource("7_tree")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeLoad" type="TextureRect" parent="UI/Controller/TreeCluster" unique_id=126013299]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 90.0
+offset_top = -242.0
+offset_right = 310.0
+offset_bottom = -28.0
+mouse_filter = 2
+texture = ExtResource("7_tree")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeSettings" type="TextureRect" parent="UI/Controller/TreeCluster" unique_id=142229731]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -226.0
+offset_right = 212.0
+offset_bottom = -22.0
+mouse_filter = 2
+texture = ExtResource("7_tree")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SafeArea" type="MarginContainer" parent="UI/Controller" unique_id=1422393463]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 36
+
+[node name="Center" type="CenterContainer" parent="UI/Controller/SafeArea" unique_id=1061595510]
+layout_mode = 2
+
+[node name="MenuStack" type="VBoxContainer" parent="UI/Controller/SafeArea/Center" unique_id=1263823896]
+custom_minimum_size = Vector2(640, 430)
+layout_mode = 2
+theme_override_constants/separation = -2
+alignment = 1
+
+[node name="TitleGroup" type="Control" parent="UI/Controller/SafeArea/Center/MenuStack" unique_id=270800822]
+custom_minimum_size = Vector2(640, 208)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/Controller/SafeArea/Center/MenuStack/TitleGroup" unique_id=188987590]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 108.0
+grow_horizontal = 2
+theme = SubResource("Theme_menu")
+text = "Alder Reach"
+horizontal_alignment = 1
+
+[node name="TitleFlower" type="TextureRect" parent="UI/Controller/SafeArea/Center/MenuStack/TitleGroup" unique_id=741275003]
+modulate = Color(1, 0.75, 0.42, 1)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -155.0
+offset_top = 113.0
+offset_right = 155.0
+offset_bottom = 215.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("6_flower")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MenuArea" type="Control" parent="UI/Controller/SafeArea/Center/MenuStack" unique_id=1218082885]
+custom_minimum_size = Vector2(640, 297)
+layout_mode = 2
+script = ExtResource("3_glbon")
+
+[node name="MainMenuPicker" type="TextureRect" parent="UI/Controller/SafeArea/Center/MenuStack/MenuArea" unique_id=1282730763]
+modulate = Color(1, 0.75, 0.42, 1)
+custom_minimum_size = Vector2(455, 118)
+layout_mode = 0
+offset_right = 455.0
+offset_bottom = 118.0
+mouse_filter = 2
+texture = ExtResource("5_picker")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ButtonsVBox" type="VBoxContainer" parent="UI/Controller/SafeArea/Center/MenuStack/MenuArea" unique_id=815995867]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -145.0
+offset_top = -2.0
+offset_right = 145.0
+offset_bottom = 230.0
+grow_horizontal = 2
+theme_override_constants/separation = -6
+
+[node name="Start" type="Button" parent="UI/Controller/SafeArea/Center/MenuStack/MenuArea/ButtonsVBox" unique_id=1331911389]
+custom_minimum_size = Vector2(290, 62)
+layout_mode = 2
+theme = SubResource("Theme_menu")
+text = "Start"
+flat = true
+
+[node name="Load" type="Button" parent="UI/Controller/SafeArea/Center/MenuStack/MenuArea/ButtonsVBox" unique_id=125753149]
+custom_minimum_size = Vector2(290, 62)
+layout_mode = 2
+theme = SubResource("Theme_menu")
+text = "Load"
+flat = true
+
+[node name="Settings" type="Button" parent="UI/Controller/SafeArea/Center/MenuStack/MenuArea/ButtonsVBox" unique_id=373103462]
+custom_minimum_size = Vector2(290, 62)
+layout_mode = 2
+theme = SubResource("Theme_menu_small")
+text = "Settings"
+flat = true
+
+[node name="Exit" type="Button" parent="UI/Controller/SafeArea/Center/MenuStack/MenuArea/ButtonsVBox" unique_id=1402416084]
+custom_minimum_size = Vector2(290, 62)
+layout_mode = 2
+theme = SubResource("Theme_menu")
+text = "Exit"
+flat = true

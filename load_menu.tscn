@@ -1,0 +1,432 @@
+[gd_scene format=3 uid="uid://10kbhdto3tss"]
+[ext_resource type="Script" path="res://scripts/menu_art.gd" id="art"]
+[ext_resource type="Texture2D" path="res://backgrounds/reach.png" id="vista"]
+
+[ext_resource type="Script" path="res://scripts/load_menu.gd" id="1_load"]
+[ext_resource type="FontFile" path="res://fonts/JimNightshade-Regular.ttf" id="2_font"]
+[ext_resource type="Texture2D" path="res://backgrounds/Load Screen.png" id="3_bg"]
+[ext_resource type="Texture2D" path="res://bg-items/flower.png" id="4_flower"]
+[ext_resource type="Texture2D" path="res://bg-items/picker.png" id="5_picker"]
+[ext_resource type="Texture2D" path="res://bg-items/tree.png" id="6_tree"]
+[ext_resource type="Script" path="res://icons/lucide_icon_button.gd" id="7_icon_button"]
+
+[sub_resource type="Theme" id="Theme_load"]
+default_font = ExtResource("2_font")
+default_font_size = 48
+Label/colors/font_color = Color(1, 0.932, 0.8, 1)
+Label/colors/font_outline_color = Color(0, 0, 0, 0.9)
+Label/constants/outline_size = 4
+Label/font_sizes/font_size = 88
+Label/fonts/font = ExtResource("2_font")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0, 0, 0, 0.18)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.82, 0.82, 0.82, 0.5)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_icon"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_hover"]
+bg_color = Color(1, 1, 1, 0.1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.55)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="Theme" id="Theme_icon_button"]
+Button/styles/focus = SubResource("StyleBoxFlat_icon_focus")
+Button/styles/hover = SubResource("StyleBoxFlat_icon_hover")
+Button/styles/normal = SubResource("StyleBoxEmpty_icon")
+Button/styles/pressed = SubResource("StyleBoxFlat_icon_hover")
+
+[node name="LoadMenu" type="Node2D" unique_id=490791274]
+script = ExtResource("1_load")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=525590926]
+
+[node name="Controller" type="Control" parent="UI" unique_id=749679713]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="UI/Controller" unique_id=996190013]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_bg")
+expand_mode = 1
+stretch_mode = 0
+script = ExtResource("art")
+landscape = ExtResource("vista")
+wide_menu = true
+
+[node name="TreeCluster" type="Control" parent="UI/Controller" unique_id=975985831]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TreeA" type="TextureRect" parent="UI/Controller/TreeCluster" unique_id=943879372]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -252.0
+offset_right = 256.0
+offset_bottom = -36.0
+mouse_filter = 2
+texture = ExtResource("6_tree")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeB" type="TextureRect" parent="UI/Controller/TreeCluster" unique_id=1930567278]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 90.0
+offset_top = -242.0
+offset_right = 310.0
+offset_bottom = -28.0
+mouse_filter = 2
+texture = ExtResource("6_tree")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TreeC" type="TextureRect" parent="UI/Controller/TreeCluster" unique_id=369928443]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = -226.0
+offset_right = 212.0
+offset_bottom = -22.0
+mouse_filter = 2
+texture = ExtResource("6_tree")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SafeArea" type="MarginContainer" parent="UI/Controller" unique_id=594220775]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 36
+
+[node name="Center" type="CenterContainer" parent="UI/Controller/SafeArea" unique_id=1188740111]
+layout_mode = 2
+
+[node name="LoadStack" type="VBoxContainer" parent="UI/Controller/SafeArea/Center" unique_id=972064212]
+custom_minimum_size = Vector2(760, 560)
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="TitleGroup" type="Control" parent="UI/Controller/SafeArea/Center/LoadStack" unique_id=1877785592]
+custom_minimum_size = Vector2(760, 200)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/TitleGroup" unique_id=1977105125]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 88.0
+grow_horizontal = 2
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 72
+text = "Alder Reach"
+horizontal_alignment = 1
+
+[node name="TitleFlower" type="TextureRect" parent="UI/Controller/SafeArea/Center/LoadStack/TitleGroup" unique_id=968203918]
+modulate = Color(1, 0.75, 0.42, 1)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -70.0
+offset_top = 42.0
+offset_right = 70.0
+offset_bottom = 182.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("4_flower")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Subtitle" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/TitleGroup" unique_id=196774245]
+modulate = Color(1, 1, 1, 0.9)
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 150.0
+offset_bottom = 195.0
+grow_horizontal = 2
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 40
+text = "Load a Save"
+horizontal_alignment = 1
+
+[node name="SlotsArea" type="Control" parent="UI/Controller/SafeArea/Center/LoadStack" unique_id=1120817926]
+custom_minimum_size = Vector2(760, 330)
+layout_mode = 2
+
+[node name="Card0" type="Panel" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=1004759045]
+layout_mode = 0
+offset_left = 75.0
+offset_right = 245.0
+offset_bottom = 200.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Delete" type="Button" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea/Card0"]
+layout_mode = 0
+offset_left = 126.0
+offset_top = 8.0
+offset_right = 166.0
+offset_bottom = 48.0
+focus_mode = 0
+theme = SubResource("Theme_icon_button")
+tooltip_text = "Delete save"
+flat = true
+script = ExtResource("7_icon_button")
+icon_name = &"trash-2"
+icon_size = 20
+icon_color = Color(0.95, 0.95, 0.95, 0.78)
+
+[node name="Card1" type="Panel" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=2089347736]
+layout_mode = 0
+offset_left = 295.0
+offset_right = 465.0
+offset_bottom = 200.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Delete" type="Button" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea/Card1"]
+layout_mode = 0
+offset_left = 126.0
+offset_top = 8.0
+offset_right = 166.0
+offset_bottom = 48.0
+focus_mode = 0
+theme = SubResource("Theme_icon_button")
+tooltip_text = "Delete save"
+flat = true
+script = ExtResource("7_icon_button")
+icon_name = &"trash-2"
+icon_size = 20
+icon_color = Color(0.95, 0.95, 0.95, 0.78)
+
+[node name="Card2" type="Panel" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=1202871484]
+layout_mode = 0
+offset_left = 515.0
+offset_right = 685.0
+offset_bottom = 200.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="Delete" type="Button" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea/Card2"]
+layout_mode = 0
+offset_left = 126.0
+offset_top = 8.0
+offset_right = 166.0
+offset_bottom = 48.0
+focus_mode = 0
+theme = SubResource("Theme_icon_button")
+tooltip_text = "Delete save"
+flat = true
+script = ExtResource("7_icon_button")
+icon_name = &"trash-2"
+icon_size = 20
+icon_color = Color(0.95, 0.95, 0.95, 0.78)
+
+[node name="SlotPicker" type="TextureRect" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=185312908]
+modulate = Color(1, 0.75, 0.42, 1)
+custom_minimum_size = Vector2(200, 160)
+layout_mode = 0
+offset_top = 32.0
+offset_right = 200.0
+offset_bottom = 192.0
+mouse_filter = 2
+texture = ExtResource("5_picker")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name0" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=1372121334]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 222.0
+offset_right = 270.0
+offset_bottom = 270.0
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 40
+text = "Empty"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Date0" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=2099155064]
+modulate = Color(1, 1, 1, 0.55)
+layout_mode = 0
+offset_left = 50.0
+offset_top = 258.0
+offset_right = 270.0
+offset_bottom = 286.0
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Name1" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=2039484057]
+layout_mode = 0
+offset_left = 270.0
+offset_top = 222.0
+offset_right = 490.0
+offset_bottom = 270.0
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 40
+text = "Empty"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Date1" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=1539503657]
+modulate = Color(1, 1, 1, 0.55)
+layout_mode = 0
+offset_left = 270.0
+offset_top = 258.0
+offset_right = 490.0
+offset_bottom = 286.0
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Name2" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=1761747157]
+layout_mode = 0
+offset_left = 490.0
+offset_top = 222.0
+offset_right = 710.0
+offset_bottom = 270.0
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 40
+text = "Empty"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Date2" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack/SlotsArea" unique_id=305197922]
+modulate = Color(1, 1, 1, 0.55)
+layout_mode = 0
+offset_left = 490.0
+offset_top = 258.0
+offset_right = 710.0
+offset_bottom = 286.0
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="UI/Controller/SafeArea/Center/LoadStack" unique_id=29651354]
+visible = false
+modulate = Color(1, 1, 1, 0.5)
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 26
+text = "← →  choose    Enter  load    Del  erase    Esc  back"
+horizontal_alignment = 1
+
+[node name="DeleteConfirm" type="Control" parent="UI/Controller"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Shade" type="ColorRect" parent="UI/Controller/DeleteConfirm"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0, 0, 0, 0.68)
+
+[node name="Center" type="CenterContainer" parent="UI/Controller/DeleteConfirm"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stack" type="VBoxContainer" parent="UI/Controller/DeleteConfirm/Center"]
+custom_minimum_size = Vector2(440, 180)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="UI/Controller/DeleteConfirm/Center/Stack"]
+layout_mode = 2
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 48
+text = "Delete this save?"
+horizontal_alignment = 1
+
+[node name="SaveName" type="Label" parent="UI/Controller/DeleteConfirm/Center/Stack"]
+modulate = Color(1, 1, 1, 0.65)
+layout_mode = 2
+theme = SubResource("Theme_load")
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+
+[node name="Actions" type="HBoxContainer" parent="UI/Controller/DeleteConfirm/Center/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="Cancel" type="Button" parent="UI/Controller/DeleteConfirm/Center/Stack/Actions"]
+layout_mode = 2
+theme = SubResource("Theme_icon_button")
+tooltip_text = "Cancel"
+flat = true
+script = ExtResource("7_icon_button")
+icon_name = &"x"
+icon_size = 28
+
+[node name="Confirm" type="Button" parent="UI/Controller/DeleteConfirm/Center/Stack/Actions"]
+layout_mode = 2
+theme = SubResource("Theme_icon_button")
+tooltip_text = "Delete permanently"
+flat = true
+script = ExtResource("7_icon_button")
+icon_name = &"trash-2"
+icon_size = 28
+icon_color = Color(1, 0.45, 0.45, 1)
