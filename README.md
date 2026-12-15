@@ -20,6 +20,14 @@ Godot includes everything needed to play with the tracked assets. The Blender ge
 
 To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
 
+## The Night Keeper
+
+This valley contains sudden sounds, close-up jump scares and pursuit. The red marks on the full map show haunted places. The gold dot leads to the next keeper’s lamp. You can encounter the visitor in the car or on foot, even if you skip the lamps.
+
+Listen for a bell at the first fork. The uphill road leads to a circle of carved faces in High Pines. Take the lake road to follow Mara’s four letters past the boarded house and across North Crossing. Stop near each lamp to inspect it. The journal saves with your trip, and reading a page pauses the encounter.
+
+The fog lifts as you move away from a site. The visitor can’t follow you beyond its boundary. If the footsteps speed up behind you, try turning around.
+
 ## Exploring the valley
 
 - The first meadow is just past the starting bend. Look left at the fork for a stag in the grass. It turns its head and stays in the clearing.
@@ -41,6 +49,9 @@ Performance caps the scene at 720p and simplifies detail on foot. Low spec caps 
 | --- | --- |
 | W A S D or arrows | Drive or walk. Hold S to reverse |
 | Space | Brake |
+| E | Inspect a nearby lamp while stopped, or close the journal |
+| J | Reopen or close the journal |
+| A / D or left / right | Browse collected pages while reading |
 | F | Step out when stopped or get in near the car |
 | Shift | Run on foot |
 | Mouse | Look around |
@@ -91,6 +102,10 @@ The sky uses a static cloud field. Lighting presets change the colour, coverage 
 
 The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
 
+Edit the markers under `Haunts` in `valley.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
+
+The scene order of keeper page markers defines the journal order. Use `{driver}` in a note for the saved driver name. Keep existing pages in order to preserve progress in older saves. Sites and journal pages load separately from the terrain cache.
+
 After changing the terrain, road, or placement logic, regenerate the export cache with the bake script. From the project directory, with the Godot executable available as `godot`, use the following commands as needed.
 
 ```sh
@@ -98,6 +113,7 @@ godot --headless --import
 godot --headless --script res://tools/bake.gd
 godot --headless --script res://tests/traversal.gd -- --baked
 godot --headless --script res://tests/foliage.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/horror.gd -- --baked
 mkdir -p release
 godot --headless --export-release macOS "release/Alder Reach.app"
 ```

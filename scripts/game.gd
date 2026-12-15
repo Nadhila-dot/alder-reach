@@ -4,6 +4,7 @@ const Forest=preload("res://scripts/forest.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
 const Crossing=preload("res://scripts/crossing.gd")
 const Wagon=preload("res://scripts/wagon.gd")
+const Haunting=preload("res://scripts/haunting.gd")
 const Hud=preload("res://scripts/hud.gd")
 const SPAWN=Vector2(-61,95)
 var sound:=preload("res://scripts/soundscape.gd").new()
@@ -42,6 +43,8 @@ var headroom:=0.
 var resolution_step:=2
 const HEIGHTS:=[612,720,810,900,1080]
 var autosave:=0.
+var haunting:Haunting
+var clues:=0
 
 func _ready():
 	var start:=Time.get_ticks_msec()
@@ -105,6 +108,9 @@ func _ready():
 	update_camera(1.)
 	if session:
 		sky.weather(session.weather)
+	haunting=get_node_or_null("Haunts")
+	if haunting:haunting.setup(self)
+	if session:
 		await RenderingServer.frame_post_draw
 		report_loading=Callable()
 		world_ready.emit()
@@ -140,10 +146,16 @@ func forward(angle:float) -> Vector2:
 
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
+	if haunting and haunting.reading:
+		if event is InputEventKey and event.pressed and not event.echo:
+			haunting.journal_key(event.physical_keycode)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_ESCAPE:
 				_pause(not paused)
+			KEY_E,KEY_J:
+				if haunting and not paused:haunting.interact(event.physical_keycode==KEY_J)
 			KEY_H:
 				hud.visible=not hud.visible
 			KEY_M:
@@ -199,6 +211,7 @@ func _pause(value:bool):
 		photo.save_jpg(session.path(session.slot)+".jpg",.88)
 	paused=value
 	sound.mute(value)
+	if haunting:haunting.mute(value)
 	if paused:hud.visible=true
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 
@@ -252,14 +265,14 @@ func recover():
 	update_camera(1.)
 
 func _physics_process(dt:float):
-	if paused:return
+	if paused or (haunting and haunting.reading):return
 	if driving:
 		_drive(dt)
 		align_car(dt)
 	else:_walk(dt)
 
 func _process(dt:float):
-	if paused:return
+	if paused or (haunting and haunting.reading):return
 	if session:
 		autosave+=dt
 		if autosave>=60.:
@@ -269,6 +282,7 @@ func _process(dt:float):
 		_track_frame_time(dt)
 	sound.update(self,dt)
 	update_camera(dt)
+	if haunting:haunting.advance(dt)
 
 # Limit resolution changes to sustained misses. Leave the forest and its
 # shadow volumes untouched when the load changes on a turn or at a clearing.
