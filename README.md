@@ -55,7 +55,9 @@ Performance caps the scene at 720p and simplifies detail on foot. Low spec caps 
 | Backspace while paused | Save and return to the menu |
 | Q while paused | Save and quit |
 
-The main loop runs about 760 m and the upper road about 313 m. The playable square spans 402 m per side. The more distant mountains form the skyline. Deep water and steep terrain limit travel. This is free exploration with simplified handling and first-person walking.
+The main loop runs about 760 m and the upper road about 313 m. The playable square spans 426 m per side. The gold line on both maps marks the valley edge. If you reach it head-on, reverse or hold **W** and steer with **A** or **D** to turn away.
+
+Drive off either road to explore. The 4×4 rolls over low rocks and fallen logs up to 62 cm high. Aim straight up a steep bank and hold **W**. The speedometer shows **4L** when low range engages automatically. On the steepest climbs the truck crawls at about 9 km/h. Low range also works in reverse and on descents. Trees, tall boulders, deep water and sheer faces still block the way. Press **R** to return to the nearest road.
 
 ## Forest detail
 

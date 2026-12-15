@@ -16,6 +16,105 @@ func press(key:Key,down:bool):
 	Input.parse_input_event(e)
 	Input.flush_buffered_events()
 
+func offroad_trip(game):
+	# Leave the road just beyond spawn, crossing the rocks on the
+	# lakeside shoulder. Use the actual input, tires and suspension.
+	var trail:PackedVector3Array=game.land.trails[0]
+	var start:=Vector2(trail[1].x,trail[1].z)
+	var along:=trail[2]-trail[1]
+	game.here=start
+	game.yaw=atan2(along.z,-along.x)
+	game.align_car(1.)
+	press(KEY_W,true)
+	for i in 240:
+		game._physics_process(1./60.)
+		if game.here.distance_to(start)>=19. or game.speed<=0.:break
+	press(KEY_W,false)
+	check(game.here.distance_to(start)>=19.,"Cross the rocky shoulder")
+	press(KEY_SPACE,true)
+	for i in 50:game._physics_process(1./60.)
+	press(KEY_SPACE,false)
+	check(game.speed==0. and game.land.road(game.here)>15.,"Park off road")
+	game.switch_mode()
+	check(not game.driving,"Get out to explore")
+	game.switch_mode()
+	check(game.driving,"Re-enter off road")
+	press(KEY_S,true)
+	for i in 300:
+		game._physics_process(1./60.)
+		if game.here.distance_to(start)<.17:break
+	press(KEY_S,false)
+	check(game.here.distance_to(start)<.17,"Reverse back across rocks")
+	game.recover()
+
+func steep_climb(game):
+	# The north face rises over 18 metres in six horizontal metres.
+	# Start from rest with either end of the truck facing uphill.
+	for reverse in [false,true]:
+		game.here=Vector2(0.,-181.)
+		game.yaw=PI if reverse else 0.
+		game.speed=0.
+		game.align_car(1.)
+		var base:float=game.car.position.y
+		var throttle:=KEY_S if reverse else KEY_W
+		press(throttle,true)
+		for i in 600:
+			game._physics_process(1./60.)
+			if game.here.y<=-187. or game.speed==0.:break
+		press(throttle,false)
+		check(game.car.position.y>base+17.,"Keep climbing the north face")
+		check(game.low_range>.95 and absf(game.speed)>1. and absf(game.speed)<3.,"Crawl on steep terrain")
+		check(game.car.transform.is_finite(),"Steep suspension")
+	game.recover()
+	check(game.low_range==0.,"Normal gearing on recovery")
+
+func obstacle_clearance(game):
+	# Isolate the obstacle height from the surrounding forest.
+	var natural:Dictionary=game.land.cells
+	game.land.cells={}
+	game.here=game.SPAWN
+	game.yaw=0.
+	game.align_car(1.)
+	var tire:Node3D=game.car.tires[0]
+	var initial:=tire.global_position.y
+	var rock:=Vector2(tire.global_position.x,tire.global_position.z)
+	var ground:float=game.land.height(rock)
+	game.land.obstacle(rock,.68,ground+.46)
+	check(game.can_drive(game.here,0.),"Small rock blocks truck")
+	check(not game.land.clear(rock,.31,ground+.22),"Walking collision changed")
+	game.align_car(1.)
+	check(tire.global_position.y>initial+.25,"Wheel must ride up over rock")
+	game.land.obstacle(rock,1.,ground+1.15)
+	check(not game.can_drive(game.here,0.),"Boulder collision")
+	game.land.cells=natural
+	for p in [Vector2(-67.2,97.),Vector2(22.,-116.6),Vector2(13.,0.),Vector2(game.land.LIMIT+1.,0.)]:
+		game.here=p
+		check(not game.can_drive(p,0.),"Drove through trunk, rail, lake or boundary at %s"%p)
+	game.recover()
+
+func valley_edge(game):
+	# The eastern crest used to stop the truck in open terrain.
+	game.here=Vector2(201.,141.1)
+	game.yaw=-PI*.5
+	game.align_car(1.)
+	press(KEY_W,true)
+	for i in 180:game._physics_process(1./60.)
+	press(KEY_W,false)
+	check(game.here.x>203.,"Cross the eastern crest")
+	game.recover()
+	game.here=Vector2(game.land.LIMIT,8.)
+	game.yaw=-PI*.5
+	game.align_car(1.)
+	press(KEY_W,true)
+	for i in 10:game._physics_process(1./60.)
+	check(game.here.x<=game.land.LIMIT and game.speed==0.,"Stop at the marked edge")
+	press(KEY_A,true)
+	for i in 161:game._physics_process(1./60.)
+	press(KEY_W,false)
+	press(KEY_A,false)
+	check(game.here.x<game.land.LIMIT-1.,"Steer away from a head-on boundary stop")
+	game.recover()
+
 # Find a route from the point back to dry road, respecting bank grade and tree collisions.
 func path_to_road(game,start:Vector2,spacing:=.12) -> bool:
 	if not game.can_walk(start):return false
@@ -81,6 +180,10 @@ func run():
 	check(game.driving,"Moving exit lock")
 	game.recover()
 	check(game.speed==0 and game.here.distance_to(game.SPAWN)<.1,"Return to road")
+	offroad_trip(game)
+	steep_climb(game)
+	obstacle_clearance(game)
+	valley_edge(game)
 	for trail in game.land.trails:
 		var length:=0.
 		var samples:=0
@@ -107,7 +210,7 @@ func run():
 				samples+=1
 		print("Route %.1f m, %d samples, %d blocked, max grade error %.3f m"%[length,samples,blocked,grade])
 	check(not game.can_walk(Vector2(13,0)),"Lake bed is off limits")
-	check(not game.can_walk(Vector2(-202,0)),"Map boundary")
+	check(not game.can_walk(Vector2(-game.land.LIMIT-1.,0)),"Map boundary")
 	check(path_to_road(game,game.land.SHELF_END),"Upstream shelf reachable on foot")
 	check(path_to_road(game,Vector2(14.,-96.)),"Below the falls reachable on foot")
 	# Walking positions estimated from the two minimaps. Exercise both

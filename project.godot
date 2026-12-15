@@ -53,8 +53,12 @@ daylight={
 "value": Vector4(0.452, 0.28, -0.847, 1)
 }
 axle_right={
-"type": "vec2",
-"value": Vector2(1, 0)
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+axle_back={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
 }
 driving_target={
 "type": "vec4",

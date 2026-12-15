@@ -1,4 +1,5 @@
 extends Control
+const Land=preload("res://scripts/land.gd")
 const INK=Color("162124")
 const PAPER=Color("fff2d2")
 const GOLD=Color("edb85b")
@@ -54,6 +55,17 @@ func marker(pos:Vector2,rotation_value:float):
 	poly.append(poly[0])
 	draw_polyline(poly,INK,1.65,true)
 
+func draw_limits(circle:PackedVector2Array,origin:Vector2,extent:float):
+	var border:=PackedVector2Array([
+		origin+Vector2(-extent,-extent),origin+Vector2(extent,-extent),
+		origin+Vector2(extent,extent),origin+Vector2(-extent,extent)])
+	for outside in Geometry2D.clip_polygons(circle,border):
+		draw_colored_polygon(outside,Color(.04,.07,.07,.56))
+	border.append(border[0])
+	for line in Geometry2D.intersect_polyline_with_polygon(border,circle):
+		draw_polyline(line,INK,3.,true)
+		draw_polyline(line,GOLD,1.5,true)
+
 func _draw():
 	if not is_instance_valid(game) or not map:return
 	var actor:Vector2=game.here if game.driving else game.walker
@@ -77,6 +89,8 @@ func _draw():
 		pts.append(center+q)
 		tex.append((focus+q/scale_map)/512.+Vector2(.5,.5))
 	draw_colored_polygon(pts,Color(.69,.63,.53,.81),tex,map)
+	if Land.edge_distance(focus)*scale_map<radius:
+		draw_limits(pts,center-focus*scale_map,Land.LIMIT*scale_map)
 	draw_arc(center,radius,0.,TAU,96,PAPER*.84,1.5,true)
 	for n in 24:
 		var dir:=Vector2.from_angle(n*TAU/24.)
@@ -97,10 +111,15 @@ func _draw():
 		var at:=size-Vector2(49,58)
 		label("%02d"%roundi(absf(game.speed)*3.6),at-Vector2(59,0),43,PAPER,HORIZONTAL_ALIGNMENT_RIGHT)
 		label("KM/H",at,15,PAPER,HORIZONTAL_ALIGNMENT_RIGHT)
-		label("R" if game.speed<-.1 else "D",at-Vector2(25,22),16,GOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+		var gear:="R" if game.speed<-.1 else "D"
+		if game.low_range>.5:gear="R 4L" if game.speed<-.1 else "4L"
+		label(gear,at-Vector2(25,22),16,GOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	if timer>0:label(message,Vector2(middle.x,size.y-53),18)
 	elif not game.driving and game.walker.distance_to(game.here)<3.9:
 		label("F    Drive",Vector2(middle.x,size.y-53),18)
+	elif not game.paused and not large and Land.edge_distance(actor)<6.:
+		var hint:="Turn or reverse" if game.driving else "Turn back"
+		label("Valley edge    ·    "+hint+"    ·    R    Return to road",Vector2(middle.x,size.y-53),18,GOLD)
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.022,.04,.043,.79))
 		label("A L D E R    R E A C H",middle-Vector2(0,119),27)

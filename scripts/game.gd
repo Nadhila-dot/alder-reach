@@ -21,6 +21,7 @@ var walker:=Vector2.ZERO
 var yaw:=0.
 var speed:=0.
 var steer:=0.
+var low_range:=0.
 var view_yaw:=-.2137
 var pitch:=-.213
 var orbit_delay:=0.
@@ -242,6 +243,7 @@ func recover():
 				yaw=atan2(-direction.x,-direction.z)
 	driving=true
 	speed=0.
+	low_range=0.
 	steer=0.
 	view_yaw=yaw
 	pitch=-.213
@@ -292,7 +294,15 @@ func _drive(dt:float):
 	var brake:=Input.is_physical_key_pressed(KEY_SPACE)
 	var offroad:=smoothstep(2.95,5.5,land.road(here))
 	var stopping:=power*speed<0
-	var limit:=lerpf(25.,9.,offroad) if power>=0 else 7.
+	# Look to both axles before moving. Shift down at the foot of the
+	# climb, even in reverse or when starting from rest on the face.
+	var axle:=forward(yaw)*Wagon.AXLE
+	var center:=land.height(here)
+	var rise:=maxf(absf(land.height(here+axle)-center),absf(land.height(here-axle)-center))
+	var grade:=rise/Wagon.AXLE
+	low_range=smoothstep(.35,1.7,grade)
+	var high:=lerpf(25.,12.,offroad) if power>=0 else 7.
+	var limit:=lerpf(high,Wagon.CRAWL_SPEED,low_range)
 	steer=move_toward(steer,turn,dt*(4.8 if turn==0 else 3.4))
 	var traction:=16. if stopping else 7.65
 	if power==0:traction=lerpf(3.44,6.04,offroad)
@@ -300,47 +310,99 @@ func _drive(dt:float):
 		speed=move_toward(speed,0.,dt*19.)
 	else:
 		speed=move_toward(speed,power*limit,dt*traction)
-	var next_yaw:=yaw-steer*dt*clampf(speed*.29,-1.42,1.42)*(1.0-.017*absf(speed))
-	var dest:=here+forward(next_yaw)*speed*dt
+	# Limit momentum on entry, then project surface speed onto the map.
+	var cap:=lerpf(25.,Wagon.CRAWL_SPEED,low_range)
+	var edge:=Land.edge_distance(here)
+	if edge<6. and Land.edge_distance(here+forward(yaw)*signf(speed))<edge:
+		cap=minf(cap,lerpf(Wagon.CRAWL_SPEED,12.,smoothstep(0.,6.,edge)))
+	speed=clampf(speed,-cap,cap)
+	var travel:=speed/sqrt(1.+grade*grade)
+	var max_turn:=lerpf(1.42,2.05,offroad)
+	var turn_rate:=clampf(speed*lerpf(.29,.38,offroad),-max_turn,max_turn)
+	var next_yaw:=yaw-steer*dt*turn_rate*(1.0-.017*absf(speed))
+	var dest:=here+forward(next_yaw)*travel*dt
+	if Land.edge_distance(dest)<0.:
+		# Keep motion along the edge. A head-on stop otherwise zeroes
+		# speed every tick and leaves the driver unable to steer away.
+		var step:=dest.distance_to(here)
+		dest=dest.clampf(-Land.LIMIT,Land.LIMIT)
+		if power!=0. and turn!=0. and not brake:
+			next_yaw=yaw-steer*dt*signf(speed)*1.1
+		speed*=dest.distance_to(here)/maxf(.00001,step)
 	if can_drive(dest,next_yaw):
 		here=dest
 		yaw=next_yaw
-	elif can_drive(dest,yaw):
+	elif next_yaw!=yaw and can_drive(dest,yaw):
 		here=dest
 	else:
 		speed=0.
 	car.animate(speed,steer,brake or stopping,not Land.BRIDGE.has_point(here),dt)
 
 func can_drive(p:Vector2,angle:float) -> bool:
-	if absf(p.x)>Land.LIMIT or absf(p.y)>Land.LIMIT:return false
+	if Land.edge_distance(p)<0.:return false
 	var center:=land.height(p)
-	if center<.14 or absf(center-land.height(here))>.52:return false
-	for l in [-1.22,0.,1.22]:
-		var q:Vector2=p+forward(angle)*l
+	if center<.14:return false
+	var nose:=forward(angle)
+	var side:=nose.orthogonal()*Wagon.TRACK
+	for sign_z:float in [-1.,1.]:
+		var q:=p+nose*sign_z*Wagon.AXLE
 		var h:=land.height(q)
-		if h<.12 or absf(h-center)>.86 or not land.clear(q,1.0,h+.15):return false
+		# Judge the terrain in metres, independent of speed and tick rate.
+		var grade:=absf(h-center)/Wagon.AXLE
+		if h<.12 or grade>Wagon.MAX_GRADE:return false
+		var bank:=absf(land.height(q+side)-land.height(q-side))/(2.*Wagon.TRACK)
+		if bank>1.7*sqrt(1.+grade*grade):return false
+	# Keep the full length of the vehicle clear of trunks and boulders.
+	for o in land.drive_obstacles(p,Wagon.AXLE+Wagon.HALF_WIDTH):
+		if o.w<=Wagon.STEP_HEIGHT:continue
+		var delta:=Vector2(o.x,o.y)-p
+		var closest:=nose*clampf(delta.dot(nose),-Wagon.AXLE,Wagon.AXLE)
+		var gap:=o.z+Wagon.HALF_WIDTH
+		if delta.distance_squared_to(closest)<gap*gap:return false
 	return true
+
+# Overlapping rocks and the chain of cylinders along a fallen log form
+# a single rounded surface. Never add their heights together.
+func _contact(p:Vector2,obstacles:Array[Vector4])->float:
+	var lift:=0.
+	for o in obstacles:
+		if o.w>Wagon.STEP_HEIGHT:continue
+		var reach:=o.z+Wagon.RADIUS
+		var dist:=p.distance_to(Vector2(o.x,o.y))
+		lift=maxf(lift,o.w*(1.-smoothstep(0.,reach,dist)))
+	return land.height(p)+lift
 
 func align_car(dt:float):
 	var nose:=forward(yaw)
 	var right:=Vector2(-nose.y,nose.x)
-	var a:=land.height(here+nose*Wagon.AXLE-right*Wagon.TRACK)
-	var b:=land.height(here+nose*Wagon.AXLE+right*Wagon.TRACK)
-	var c:=land.height(here-nose*Wagon.AXLE-right*Wagon.TRACK)
-	var d:=land.height(here-nose*Wagon.AXLE+right*Wagon.TRACK)
-	var grade:=atan((a+b-c-d)/(4*Wagon.AXLE))
-	var lean:=atan((b+d-a-c)/(4*Wagon.TRACK))
+	var obstacles:=land.drive_obstacles(here,Wagon.AXLE+Wagon.HALF_WIDTH)
+	# The wheelbase projects to a shorter span on steep ground. Sampling
+	# the flat span at a break in slope can lift the truck metres too early.
+	var axle:=nose*Wagon.AXLE
+	var incline:=(land.height(here+axle)-land.height(here-axle))/(2.*Wagon.AXLE)
+	var run:=Wagon.AXLE/sqrt(1.+incline*incline)
+	var a:=_contact(here+nose*run-right*Wagon.TRACK,obstacles)
+	var b:=_contact(here+nose*run+right*Wagon.TRACK,obstacles)
+	var c:=_contact(here-nose*run-right*Wagon.TRACK,obstacles)
+	var d:=_contact(here-nose*run+right*Wagon.TRACK,obstacles)
+	var grade:=atan((a+b-c-d)/(4*run))
+	var lean:=atan((b+d-a-c)*cos(grade)/(4*Wagon.TRACK))
 	var t:=1.-exp(-17.*dt)
-	car.position=Vector3(here.x,lerpf(car.position.y,(a+b+c+d)*.25,t),here.y)
+	# Let the skid plate ride a crest between the axles. Limit spring
+	# lag so a fast change in elevation can't bury or launch the truck.
+	var target:=maxf((a+b+c+d)*.25,_contact(here,obstacles)-.32)
+	var sprung:=clampf(lerpf(car.position.y,target,t),target-.11,target+.15)
+	car.position=Vector3(here.x,sprung,here.y)
 	car.rotation=Vector3(lerp_angle(car.rotation.x,grade,t),yaw,lerp_angle(car.rotation.z,lean,t))
-	# Wheel travel compensates for uneven contact beneath the sprung body.
+	# Sample at the tread in the tilted car's frame, independent of the
+	# previous wheel extension, so parking on a hillside stays stable.
 	for tire in car.tires:
-		var q:=Vector2(tire.global_position.x,tire.global_position.z)
-		var diff:=land.height(q)+Wagon.RADIUS-tire.global_position.y
-		tire.position.y=clampf(tire.position.y+diff,.208,.594)
+		var foot:=car.to_global(Vector3(tire.position.x,0.,tire.position.z))
+		var diff:=_contact(Vector2(foot.x,foot.z),obstacles)-foot.y
+		tire.position.y=clampf(Wagon.RADIUS+diff*car.basis.y.y,.208,.594)
 
 func can_walk(p:Vector2) -> bool:
-	if absf(p.x)>Land.LIMIT or absf(p.y)>Land.LIMIT:return false
+	if Land.edge_distance(p)<0.:return false
 	var h:=land.height(p)
 	if h<-.22 or land.steep(p,1.05) or not land.clear(p,.31,h+.22):return false
 	var foot:=Vector3(p.x,h+.14,p.y)
@@ -372,8 +434,15 @@ func update_camera(dt:float):
 		if absf(speed)>.28 and orbit_delay<=0.:
 			view_yaw=lerp_angle(view_yaw,yaw,1.-exp(-dt*5.5))
 			pitch=lerpf(pitch,-.213,1.-exp(-dt*2.3))
-		var pivot:=car.position+Vector3.UP*1.72
-		var aim_pitch:=pitch+.55*car.rotation.x*cos(view_yaw-yaw)
+		# On steep grades, orbit around the roof instead of a point far
+		# above the hood. On descents carry the boom up the bank behind us.
+		var up:=car.basis.y
+		var steep:=1.-smoothstep(.34,.85,up.y)
+		var pivot:=car.position+Vector3.UP.lerp(up,steep)*1.72
+		var orbit:=Basis(Vector3.UP,view_yaw)
+		var surface_pitch:=atan2(up.dot(orbit.z),up.y)
+		var follow:=surface_pitch*(.55 if surface_pitch>0. else .95)
+		var aim_pitch:=clampf(pitch+lerpf(.55*car.rotation.x*cos(view_yaw-yaw),follow,steep),-1.48,1.1)
 		var back:=Basis.from_euler(Vector3(aim_pitch,view_yaw,0)).z
 		var reach:=zoom+absf(speed)*.034
 		var last:=pivot
@@ -396,15 +465,16 @@ func update_camera(dt:float):
 			lifted.y=lerpf(maxf(pivot.y+3.8,eye.y),eye.y,smoothstep(2.1,3.35,reach))
 			if not forest.soil.intersects(eye,lifted):eye=lifted
 		camera.position=eye
-		camera.look_at(pivot+Vector3.UP*1.2-Basis(Vector3.UP,view_yaw).x*.26)
+		camera.look_at(pivot+Vector3.UP*lerpf(1.2,.48,steep)-orbit.x*.26)
 		camera.fov=lerpf(camera.fov,60.+absf(speed)*.32,1.-exp(-dt*4.))
 	else:
 		eye=land.at(walker)+Vector3.UP*(1.655+sin(stride*2.)*.025*minf(1.,walking_speed))
 		camera.position=eye
 		camera.rotation=Vector3(pitch,view_yaw,0)
 		camera.fov=60.
-	var target:=car.position+Vector3.UP*1.4
-	RenderingServer.global_shader_parameter_set("axle_right",Vector2(cos(yaw),-sin(yaw)))
+	var target:=car.position+car.basis.y*1.4
+	RenderingServer.global_shader_parameter_set("axle_right",car.basis.x)
+	RenderingServer.global_shader_parameter_set("axle_back",car.basis.z)
 	RenderingServer.global_shader_parameter_set("driving_target",Vector4(target.x,target.y,target.z,1. if driving else 0.))
 	if sky.mode_changed(economy,driving):
 		sky.configure(economy,driving)

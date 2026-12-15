@@ -34,6 +34,7 @@ func update(game,dt:float):
 	var rate:=1.-exp(-dt*5.)
 	var gear:=floorf(moving/8.)
 	var rpm:=.79+.108*moving-.43*gear
+	rpm+=.32*game.low_range*smoothstep(.1,1.6,moving)
 	motor.pitch_scale=lerpf(motor.pitch_scale,rpm,rate)
 	motor.volume_db=lerpf(motor.volume_db,(-23.+minf(9.,moving)) if game.driving else -63.,rate)
 	air.volume_db=lerpf(air.volume_db,-18.+moving*.25 if game.driving else -12.,rate)

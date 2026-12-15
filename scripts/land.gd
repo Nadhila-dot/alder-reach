@@ -23,7 +23,10 @@ const RINGS = 108
 const CENTRE = HALF + RINGS
 const N = CENTRE * 2 + 1
 const BRIDGE = Rect2(6,-117,32,6)
-const LIMIT = 201.0
+# The dense height field ends at 216 m. Keep the bumpers and wheel
+# probes inside it, clear of the coarse mountain and skyline meshes.
+const LIMIT = HALF * STEP - 3.0
+
 var trails: Array[PackedVector3Array] = []
 var heights := PackedFloat32Array()
 var distances := PackedFloat32Array()
@@ -34,6 +37,9 @@ var shade_map:ImageTexture
 var cells := {}
 var noise := FastNoiseLite.new()
 var crags := FastNoiseLite.new()
+
+static func edge_distance(p:Vector2)->float:
+	return LIMIT-maxf(absf(p.x),absf(p.y))
 
 func _init(cache:Resource=null):
 	if cache:
@@ -477,6 +483,22 @@ func clear(p:Vector2,radius:float,y:float) -> bool:
 				if y<o.w and p.distance_squared_to(Vector2(o.x,o.y)) < (o.z+radius)*(o.z+radius):
 					return false
 	return true
+
+# One neighbourhood query for all four tires. Return each obstacle's
+# rise above its own footing, independent of the direction of approach.
+func drive_obstacles(p:Vector2,radius:float)->Array[Vector4]:
+	var found:Array[Vector4]=[]
+	var cell:=Vector2i((p/6).floor())
+	for i in range(cell.x-1,cell.x+2):
+		for j in range(cell.y-1,cell.y+2):
+			var bucket=cells.get(Vector2i(i,j))
+			if bucket==null:continue
+			for o:Vector4 in bucket:
+				var base:=Vector2(o.x,o.y)
+				var reach:=o.z+radius
+				if p.distance_squared_to(base)<reach*reach:
+					found.append(Vector4(o.x,o.y,o.z,o.w-height(base)))
+	return found
 
 # A conservative height mesh for Godot's software occlusion buffer.
 # Each shared vertex is below the minimum of all adjacent source cells,

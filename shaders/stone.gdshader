@@ -1,6 +1,7 @@
 shader_type spatial;
 #include "res://shaders/fractal.gdshaderinc"
 #include "res://shaders/distance.gdshaderinc"
+#include "res://shaders/chassis_shadow.gdshaderinc"
 varying float vanish;
 uniform sampler2D grain_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D fracture : hint_normal, filter_linear_mipmap_anisotropic;
@@ -12,7 +13,6 @@ varying vec3 p;
 varying vec3 axis;
 varying float wet_site;
 varying float height_on_rock;
-global uniform vec4 driving_target;
 void vertex(){
 	// Match the small stone batches in Forest. Sink the last few pixels
 	// gradually so the tile cutoff is invisible.
@@ -92,7 +92,7 @@ void fragment(){
 	}
 	float contact=smoothstep(-.13,.51,height_on_rock);
 	AO=.58+.42*contact;
-	ALBEDO=mineral*mix(.61,1.,contact)*mix(1.,.52,1.-smoothstep(.0,.59,p.y));
+	ALBEDO=mineral*mix(.61,1.,contact)*mix(1.,.52,1.-smoothstep(.0,.59,p.y))*chassis_light(p);
 	NORMAL_MAP=relief;
 	NORMAL_MAP_DEPTH=1.16;
 	ROUGHNESS=.91-.21*damp-.29*seep;
