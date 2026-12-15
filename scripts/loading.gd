@@ -6,6 +6,8 @@ const LAND = "res://baked/bellwether.res"
 @onready var bar: ProgressBar = $UI/Controller/Footer/Progress
 @onready var percent: Label = $UI/Controller/Footer/Percent
 var failed := false
+const Prologue=preload("res://scripts/prologue.gd")
+var intro:Prologue
 
 func _progress(value: float, stage: String) -> void:
 	bar.value = maxf(bar.value, value)
@@ -13,8 +15,15 @@ func _progress(value: float, stage: String) -> void:
 	subtitle.text = stage
 
 func _ready() -> void:
-	GameState.loading_world = true
 	$UI.layer = 120
+	if GameState.slot>=0 and not GameState.save.has_section_key("trip","here"):
+		$UI/Controller/Footer.hide()
+		intro=Prologue.new()
+		$UI/Controller.add_child(intro)
+		await intro.finished
+		intro=null
+		$UI/Controller/Footer.show()
+	GameState.loading_world = true
 	GameState.music.stop()
 	await RenderingServer.frame_post_draw
 	var paths := [WORLD]
@@ -45,7 +54,7 @@ func _ready() -> void:
 			scene = ResourceLoader.load_threaded_get(WORLD)
 		else:
 			cache = ResourceLoader.load_threaded_get(LAND)
-	_progress(40, "Crossing the river")
+	_progress(40, "Approaching the island")
 	await RenderingServer.frame_post_draw
 	var game = scene.instantiate()
 	game.report_loading = _progress

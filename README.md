@@ -4,11 +4,15 @@
 
 ## First trip
 
-Choose **Start** and give your survivor a name. **E** closes the recording. Search the red case at the wreck with **E**, then turn north toward the road. The gold dot marks the 4×4. Press **M** for the island map. The chapel and Mercy House are on the west side of the lake.
+Choose **Start**, name your survivor and read the prologue before the island loads. Press **E** to continue. Use **P** to read the story from the title menu or replay it during a saved trip. Reading pauses survival and possession.
+
+Search the red case at the wreck with **E**, then turn inland toward the road. The gold dot marks the 4×4. Follow the diamond to your current objective or press **M** to see the gold ring on the map. Approach a marked object and press **E** when its prompt appears.
+
+Open **J** for the next action and a breakdown of your evidence. The journal checks each identity separately. If you hear the original recording before you have everything, the page lists only what you still need. You can return for missed clues without losing the names you restored.
 
 - **C** opens the field kit. The three dreamglass from the wreck cover an Echo Bow and one body ward. The bound bow lets you track a white hart. Find the blue prints north of the boat, follow them on foot with **E**, and finish the spirit hunt for food and more glass. A new trail appears at dawn. Hot broth spends a log and a ration to restore warmth, food and health.
-- **J** opens the case notes. Follow the trail or explore freely. Search the chapel register and inspect the kitchen table, camera and signed transcript. Use the far door to reach the infirmary. The first use of the traveler’s cot establishes shelter. A second use projects into the Unkept.
-- A crafted ward automatically slows possession for one crossing. **T** offers to share a burden with Mara. Accepting relieves pressure but gives the Relative another memory. **X** recalls you instantly and leaves a traveler behind. To rescue someone, return to your cot in the Unkept and use **E**.
+- Follow the trail or explore freely. Search the chapel register and inspect the kitchen table, camera and signed transcript. Use the far door to reach the infirmary. The first use of the traveler’s cot establishes shelter. A second use projects into the Unkept.
+- A crafted ward automatically slows possession for one crossing. **T** offers to share a burden with Mara. Accepting relieves pressure but gives the Relative another memory. **X** recalls you and leaves a traveler behind. If Mara is with you, the game asks you to confirm first. To rescue someone, return to your cot in the Unkept and use **E**.
 - The register requires a deliberate choice and confirmation. There are three endings. Each save keeps its decision and allows free exploration afterward. Start another slot to try a different choice.
 
 The solo test uses a separate save directory under `Alder Reach/Mercy House`. It includes the kitchen, infirmary, and two remembered rooms. Co-op, additional village interiors and a larger campaign remain future work. The outdoors contains sudden sounds, pursuit and close-up scares. Story panels pause the simulation. Speech is presented in text with original synthesized sound cues.
@@ -70,7 +74,8 @@ Performance caps the scene at 720p and simplifies detail on foot. Low spec caps 
 | W A S D or arrows | Drive or walk. Hold S to reverse |
 | Space | Brake |
 | E | Interact on foot, use a door, take supplies, stoke a fire or close a reading |
-| C / J | Field kit / case notes |
+| C / J | Field kit / mission journal |
+| P | Read or replay the prologue |
 | 1, 2, 3 | Craft or choose a numbered response |
 | T / X | Offer to share a burden / recall from the Unkept |
 | B | Eat a ration from your pack or the nearby pantry |

@@ -60,6 +60,13 @@ func run():
 	await shot("start")
 	current_scene.name_field.text="Road Trip"
 	current_scene._confirm()
+	await shot("prologue")
+	check(current_scene.intro!=null,"Opening before loading")
+	var begin:=InputEventMouseButton.new()
+	begin.button_index=MOUSE_BUTTON_LEFT
+	begin.position=current_scene.intro.button.get_center()
+	begin.pressed=true
+	current_scene.intro._input(begin)
 	await shot("load")
 	if not await wait_for_game():return
 	await shot("arrival")

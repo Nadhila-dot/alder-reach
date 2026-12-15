@@ -109,6 +109,7 @@ func _draw():
 		draw_circle(center+offset,4.5,GOLD)
 	if game.survival:game.survival.draw_map(self,center,focus,scale_map,radius)
 	if game.island:game.island.draw_map(self,center,focus,scale_map,radius)
+	if game.mercy:game.mercy.Journal.map_target(game.mercy,self,center,focus,scale_map,radius)
 	marker(center+(actor-focus)*scale_map,rotation_value)
 	if large:
 		label("B E L L W E T H E R    I S L A N D",center-Vector2(0,radius+23.),22)
@@ -138,5 +139,5 @@ func _draw():
 		label("W A S D    Move or drive       •       Mouse    Look around",middle-Vector2(0,46),19)
 		label("F    Enter or exit       •       Space    Brake       •       Shift    Run",middle,19)
 		label("R    Return to road       •       M    Map       •       H    Hide displays",middle+Vector2(0,46),19)
-		if game.survival:label("E   Interact    •    G   Store food    •    B   Eat    •    C   Craft    •    J   Notes    •    T   Share    •    X   Recall",middle+Vector2(0,87),17)
+		if game.survival:label("E   Interact    •    G   Store food    •    B   Eat    •    C   Craft    •    J   Journal    •    P   Story    •    T   Share    •    X   Recall",middle+Vector2(0,87),17)
 		label("F2   Graphics    •    F3   Sky    •    Backspace   Save & menu    •    Esc   Resume    •    Q   Quit",middle+Vector2(0,129),17,GOLD)

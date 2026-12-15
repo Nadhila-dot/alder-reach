@@ -4,6 +4,8 @@ extends Node3D
 const Rooms=preload("res://scripts/mercy_rooms.gd")
 const Floor=Rooms.Floor
 const Bellwether=preload("res://scripts/bellwether.gd")
+const Prologue=preload("res://scripts/prologue.gd")
+const Mission=preload("res://scripts/mission.gd")
 const Journal=preload("res://scripts/mercy_journal.gd")
 const NAMES=["Bellwether Island","Mercy House   /   Kitchen","Upstairs   /   Infirmary","The Unkept   /   Ward","The Unkept   /   West wing"]
 const ENDINGS=["","There Is Room","Someone Keeps Watch","Everyone Accounted For"]
@@ -100,18 +102,29 @@ func snapshot()->Dictionary:
 	return data
 
 func _opening():
-	_card("arrival","The Empty Place",[
-		"Twenty-five years after the fire, the same tape reached all of us.",
-		"Mara Venn stood beside a photograph of us as adults.",
-		"“Come back to Bellwether. Last night it found your front door.”",
+	_card("arrival","South beach   /   Find Mara",[
+		"Your friends are missing. Search the red case in front of you for supplies.",
 		"",
-		"The sea climbed straight up. Our boat split before it hit the rocks.",
-		"I woke to someone counting us on the beach. I was alone.",
+		"W A S D    Move       /       Mouse    Look around",
+		"Walk up to a marked object and press E to interact.",
+		"M    Follow the gold ring on the map. J shows what to do next.",
 		"",
-		"E   Search the wreck. Turn inland for the truck and the road north.",
-		"M   Map      C   Craft      J   Case notes      B   Eat"
+		"Before dark, collect two logs from the wreck and crates.",
+		"Use E twice at a camp to keep the fire burning through the night."
 	])
 	_cue(preload("res://assets/sound/haunts/storm.wav"))
+
+func _replay():
+	var journal_open:=panel=="notes"
+	panel="prologue"
+	game.hud.large=false
+	game.hud.show()
+	var intro:=Prologue.new()
+	intro.continue_text="E    Return to your journal" if journal_open else "E    Return to the game"
+	game.hud.add_child(intro)
+	await intro.finished
+	panel=""
+	if journal_open:Journal.notes(self)
 
 func _card(id:String,heading:String,body:Array,choices:Array=[]):
 	panel=id
@@ -202,7 +215,17 @@ func prompt()->String:
 	if not indoor:return island.target()
 	var i:=_spot()
 	if i<0:return ""
-	if departing and zone==Floor.KITCHEN and i==0:return "Carry the register out"
+	if departing:return "Carry the register out" if i==0 else ""
+	if zone==Floor.WEST:
+		if i==2 and nell:return "Nurse already restored"
+		if i==3 and kit:return "Ferry victim already restored"
+		if i==4:
+			if carrying:return "Mara is with you. Find the Infirmary door."
+			if rescued:return "Mara is safe"
+			if record and Mission.missing(self).is_empty():return "Take Mara’s hand"
+			return "Play the original recording"
+	if zone==Floor.UNKEPT and i==3 and carrying:return "Return with Mara"
+	if zone==Floor.WARD and i==2 and confession:return "Replay Mara’s confession"
 	if zone==Floor.WARD and i==3 and prepared:return "Project into the Unkept"
 	if zone==Floor.KITCHEN and i==4 and confession:return "Household register"
 	return ACTIONS[zone][i]
@@ -210,6 +233,9 @@ func prompt()->String:
 func input(event:InputEvent)->bool:
 	if not event is InputEventKey or not event.pressed or event.echo:return locked
 	var key:Key=event.physical_keycode
+	if key==KEY_P and panel in ["","notes"] and hold<=0.:
+		_replay()
+		return true
 	if panel!="":
 		if key in [KEY_ESCAPE,KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_J,KEY_C]:
 			panel=""
@@ -227,7 +253,12 @@ func input(event:InputEvent)->bool:
 		_share()
 		return true
 	if spirit and key==KEY_X:
-		_recall(false)
+		if carrying:
+			_card("abandon","Leave Mara behind?",[
+				"Recalling now saves you, but Mara stays in the Unkept.",
+				"To rescue her, use the Infirmary door and press E beside the TRAVELER cot."
+			],["Stay with Mara","Recall without Mara"])
+		else:_recall(false)
 		return true
 	if key==KEY_E and not game.driving:
 		if indoor:
@@ -244,7 +275,8 @@ func input(event:InputEvent)->bool:
 					"“I heard him knock from the linen cupboard. I opened it.”",
 					"",
 					"Below that, every family has signed the same response.",
-					"“We remember you. There is room.”"
+					"“We remember you. There is room.”",
+					"The families said this to invite their dead relatives back to dinner."
 				])
 			"Salvage the wreck":island.salvage()
 			"":return false
@@ -322,7 +354,8 @@ func _use(i:int):
 						"",
 						"“I kept thinking that if there were enough of you, it wouldn’t be so heavy.”",
 						"",
-						"She wants you to take her mark. The register is downstairs."
+						"Mara wants a new keeper. To try to free her, use the other cot.",
+						"The Unkept is a spirit copy of this house. Your body stays on the cot."
 					])
 				3:
 					if not prepared:
@@ -388,7 +421,7 @@ func _table(replay:=false):
 			"Mara can let go only if a living witness takes her place.",
 			"Accepting the mark gives you the final word. The welcome stays unfinished.",
 			"You can keep investigating after taking the mark."
-		],["Take the mark willingly","Leave the register open","Replay the cassette"])
+		],["Take the mark willingly","Keep investigating","Replay the cassette"])
 	else:
 		_card("final","The Homecoming",[
 			"Mara’s voice on the tape says, “Write Robin in. Bring everyone home.”",
@@ -397,18 +430,21 @@ func _table(replay:=false):
 			"",
 			"Each response requires a second confirmation."
 		],["Enter Robin and finish the welcome","Volunteer to keep the house in Mara’s place",
-			"Close the household and carry everyone out" if full_rite else "Counter-rite   /   J   Review missing evidence"])
+			"Close the household and carry everyone out" if full_rite else "Counter-rite locked   /   Press 3 to see what’s missing"])
 
 func _homecoming():
 	record=true
-	if not nell or not kit or not confession:
+	var needs:=Mission.missing(self)
+	if not needs.is_empty():
 		_card("original","West wing   /   Original wax cylinder",[
 			"“We remember you. There is room.”",
 			"The same voice answers every grieving parent.",
 			"Behind the final knock, Mara whispers, “I never said to let them in.”",
 			"",
-			"Restore both names and hear Mara’s confession before leading her back."
-		])
+			"The families said this to welcome the dead. Listening to the tape is safe.",
+			"",
+			"Still needed to rescue Mara"
+		]+needs)
 	elif not rescued and not carrying:
 		carrying=true
 		possession=minf(.84,maxf(.61,possession))
@@ -418,7 +454,7 @@ func _homecoming():
 			"“That’s not my son.” The cupboard door opens a crack.",
 			"The register is suddenly heavy. Downstairs, your own voice asks for water.",
 			"",
-			"Go back through the infirmary door. Reach your cot and press E.",
+			"Go through the INFIRMARY door. Press E at the cot marked TRAVELER.",
 			"T   Share the burden if you need time. X   Leaves Mara behind."
 		])
 	else:game.hud.notice("Bring the register to your body." if carrying else "Mara is awake.")
@@ -429,6 +465,8 @@ func _answer(key:Key):
 	var old:=panel
 	panel=""
 	match old:
+		"abandon":
+			if choice==2:_recall(false)
 		"craft":_craft(island.craft(key))
 		"share":
 			if choice==1:
@@ -447,7 +485,7 @@ func _answer(key:Key):
 			else:
 				possession+=.23
 				_startle()
-				game.hud.notice("The signature slides off the paper. That history belongs to someone else.")
+				game.hud.notice("Wrong identity. Press E to try again. J shows your evidence.")
 		"mark":
 			if choice==1:
 				mark=true
@@ -494,7 +532,7 @@ func _afterword():
 		"You and Mara carry the register outside. Eli is waiting on the beach.",
 		"Morning fills the kitchen. The extra chair is empty."]
 	]
-	_card("end",ENDINGS[ending],endings[ending]+["","E   Return to the island sandbox. Your ending is recorded."])
+	_card("end",ENDINGS[ending],endings[ending]+["","E   Continue exploring. The story is complete for this save."])
 
 func _project():
 	warded=island.wards>0
@@ -503,7 +541,7 @@ func _project():
 	carrying=false
 	_change(Floor.UNKEPT,Vector2(2.9,-1.7),-PI/2.)
 	_cue(preload("res://assets/sound/haunts/borrowed.wav"))
-	game.hud.notice("The cot is occupied. Follow the west wing door.")
+	game.hud.notice("Your body is still on the cot. The red thread leads back to it.")
 
 func _share():
 	if possession<.08:
@@ -529,7 +567,7 @@ func _recall(at_cot:bool):
 		_card("awake","Two pulses",[
 			"Mara coughs up salt water. Across the ward, Nell turns the key.",
 			"“I heard him all those years. I knew my boy was dead.”",
-			"Go downstairs. Check the signed transcript before you take the mark."
+			"Use the KITCHEN door. The household register is on the dinner table."
 		])
 	else:game.hud.notice("Recalled. Verified names are safe. Unanchored travelers stay behind.")
 
@@ -584,7 +622,7 @@ func advance(dt:float):
 				binding=""
 				possession=maxf(0.,possession-.13)
 				_card("anchor","Two witnesses",["Nell Vale breathes again." if nurse else "Kit is named among the dead. The cupboard falls silent.",
-					"Mara signs beneath your hand. The entry will hold."])
+					"Mara signs beneath your hand. You won’t need to restore this name again."])
 	rooms[zone].animate(self,dt)
 	var radio=game.haunting.radio
 	radio.update(dt,.46+possession*.54 if spirit else .11,false,game.haunting._volume(),game.session!=null and game.session.music_muted)
