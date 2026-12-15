@@ -3,7 +3,7 @@ extends Node
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
 const LOW_SPEC:=4
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
-const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom"]
+const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues"]
 var directory:="user://"
 var pending_new_slot:=-1
 var slot:=-1
