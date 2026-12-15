@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+uniform float eerie=0.;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D surface : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap;
@@ -138,6 +139,10 @@ void fragment(){
 	col*=1.-.67*shadow;
 	col+=inlet*(1.-shadow)*smoothstep(.76,.88,normal.x*.49+normal.y*.79+lace*.12)
 		*vec3(.32,.214,.105)*(.15+.86*foam);
-	ALBEDO=mix(col,vec3(.44,.46,.51),1.-exp(-length(VERTEX)*.00145));
+	vec3 lake_color=mix(col,vec3(.44,.46,.51),1.-exp(-length(VERTEX)*.00145));
+	if(eerie>0.){
+		lake_color=mix(lake_color,mix(col*vec3(.17,.25,.34),vec3(.062,.107,.146),1.-exp(-length(VERTEX)*.025)),eerie);
+	}
+	ALBEDO=lake_color;
 	ALPHA=clamp(1.-exp(-depth*.88)+.08+fresnel+foam,.13,1.);
 }

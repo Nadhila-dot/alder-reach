@@ -18,7 +18,7 @@ func _initialize():
 	data.set_meta("terrain",land.mesh_data())
 	data.set_meta("atlas",preload("res://scripts/hud.gd").draw_atlas(land))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://baked"))
-	var error:=ResourceSaver.save(data,"res://baked/valley.res",ResourceSaver.FLAG_COMPRESS)
+	var error:=ResourceSaver.save(data,"res://baked/bellwether.res",ResourceSaver.FLAG_COMPRESS)
 	crossing.free()
 	forest.free()
 	print("Landscape cache ",error_string(error))

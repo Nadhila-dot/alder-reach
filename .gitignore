@@ -2,6 +2,7 @@
 .DS_Store
 release/
 baked/valley.res
+baked/bellwether.res
 
 # Local settings, signing material and recovery files
 .env
