@@ -13,6 +13,8 @@ var forward_plus:=RenderingServer.get_current_rendering_method()=="forward_plus"
 var low_spec:=false
 var indirect:="--gi" in OS.get_cmdline_user_args()
 var hour:=0
+var eerie:=false
+var water:=ShaderMaterial.new()
 var direction:=SUN.normalized()
 const DIRECTIONS=[SUN,Vector3(.45,1.,-.23),Vector3(.45,1.,-.23),Vector3(.76,.135,-.62)]
 
@@ -32,7 +34,27 @@ func weather(mode:int):
 	env.tonemap_exposure=[.96,.86,.97,.97][mode]
 	env.volumetric_fog_albedo=Color(["ffe4c8","eff6ff","c3d2de","ffd3b5"][mode])
 	for light in canopy_lights:light.visible=mode==0 and current_mode==0 and env.sdfgi_enabled
-	correction.set_shader_parameter("shafts",not cloudy)
+	correction.set_shader_parameter("shafts",not cloudy and not eerie)
+	# Recompute both variants when leaving the car, changing quality or cycling skies.
+	var close_up:=indirect and current_mode==0
+	env.fog_density=.00091 if close_up else .00153
+	env.fog_sky_affect=.085 if current_mode in [1,3] else .06
+	env.fog_sun_scatter=.035
+	env.fog_light_energy=.59
+	sky_mat.set_shader_parameter("eerie",eerie)
+	water.set_shader_parameter("eerie",eerie)
+	if eerie:
+		sun.light_energy*=.17
+		sun.light_color=Color("afc9e8")
+		env.ambient_light_energy*=.64
+		env.fog_light_color=Color("789bb2")
+		env.fog_light_energy=.33
+		env.fog_density=.034 if cloudy else .025
+		env.fog_sky_affect=.66
+		env.fog_sun_scatter=0.
+		env.volumetric_fog_albedo=Color("668498")
+		for light in canopy_lights:light.visible=false
+		RenderingServer.global_shader_parameter_set("daylight",Vector4(direction.x,direction.y,direction.z,.045))
 
 var current_mode:=-1
 func mode_changed(economy:bool,car:bool)->bool:
@@ -63,9 +85,6 @@ func configure(economy:bool,car:bool):
 		get_viewport().use_taa=indirect and not economy
 		get_viewport().screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED if indirect and not economy else Viewport.SCREEN_SPACE_AA_FXAA
 	env.glow_enabled=close_up
-	env.fog_density=.00153 if not close_up else .00091
-	env.fog_sky_affect=.085 if economy else .06
-	env.fog_sun_scatter=.035
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if economy or cruise else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance=25. if low_spec else (30. if economy else (34. if cruise else 41.))
 	sun.directional_shadow_blend_splits=indirect and not economy
@@ -173,7 +192,6 @@ func _ready():
 		_sunbreak(Vector3(32.,15.,-105.),Vector3(15.,2.,-110.),15.,2.45)
 	var lake := MeshInstance3D.new()
 	var surface := _river_grid()
-	var water := ShaderMaterial.new()
 	water.shader = preload("res://shaders/lake.gdshader")
 	water.set_shader_parameter("ripples",preload("res://assets/surface/grass_ground_nor_gl.jpg"))
 	lake.mesh = surface

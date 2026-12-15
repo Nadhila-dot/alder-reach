@@ -163,8 +163,20 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="MenuArea" type="Control" parent="UI/Controller/SafeArea/Center/SettingsStack" unique_id=476959452]
-custom_minimum_size = Vector2(640, 275)
+custom_minimum_size = Vector2(640, 364)
 layout_mode = 2
+
+[node name="HorrorHint" type="Label" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea"]
+layout_mode = 0
+offset_top = 330.0
+offset_right = 640.0
+offset_bottom = 362.0
+theme_override_colors/font_color = Color(1, 0.86, 0.63, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SettingsPicker" type="TextureRect" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea" unique_id=575726509]
 modulate = Color(1, 0.75, 0.42, 1)
@@ -215,6 +227,13 @@ custom_minimum_size = Vector2(370, 62)
 layout_mode = 2
 theme = SubResource("Theme_settings")
 text = "Weather"
+flat = true
+
+[node name="Horror" type="Button" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox"]
+custom_minimum_size = Vector2(370, 62)
+layout_mode = 2
+theme = SubResource("Theme_settings")
+text = "Horror   Off"
 flat = true
 
 [node name="Back" type="Button" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox" unique_id=757364559]

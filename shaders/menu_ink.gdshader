@@ -7,6 +7,7 @@ uniform float aspect;
 uniform float dissolve = 0.0;
 uniform float shade_end = 0.52;
 uniform bool loading = false;
+uniform bool eerie = false;
 
 void fragment() {
 	vec3 paper = texture(TEXTURE, UV).rgb;
@@ -32,5 +33,12 @@ void fragment() {
 	vec2 edge = min(UV, 1.0 - UV) * vec2(aspect, 1.0);
 	float rim = smoothstep(0.028, 0.105, min(edge.x, edge.y) + grain * 0.12);
 	vec3 ink = paper * vec3(0.55, 0.54, 0.48);
+	if (eerie) {
+		float value = dot(paint, vec3(.24, .66, .10));
+		float mist = smoothstep(.4, .8, UV.y + .06 * sin(12. * UV.x + TIME * .35));
+		paint = mix(paint * vec3(.29,.44,.63), vec3(.31,.50,.61) * value, .62);
+		paint += vec3(.035,.074,.093) * mist * (1. - dissolve);
+		ink *= vec3(.48,.79,.99);
+	}
 	COLOR = vec4(mix(paper, mix(ink, paint, visibility), rim), COLOR.a);
 }

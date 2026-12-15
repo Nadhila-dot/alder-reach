@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+uniform bool eerie=false;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D surface : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D ripples : hint_normal, filter_linear_mipmap;
@@ -139,5 +140,8 @@ void fragment(){
 	col+=inlet*(1.-shadow)*smoothstep(.76,.88,normal.x*.49+normal.y*.79+lace*.12)
 		*vec3(.32,.214,.105)*(.15+.86*foam);
 	ALBEDO=mix(col,vec3(.44,.46,.51),1.-exp(-length(VERTEX)*.00145));
+	if(eerie){
+		ALBEDO=mix(col*vec3(.17,.25,.34),vec3(.062,.107,.146),1.-exp(-length(VERTEX)*.025));
+	}
 	ALPHA=clamp(1.-exp(-depth*.88)+.08+fresnel+foam,.13,1.);
 }

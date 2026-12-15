@@ -59,6 +59,19 @@ The main loop runs about 760 m and the upper road about 313 m. The playable squa
 
 Drive off either road to explore. The 4×4 rolls over low rocks and fallen logs up to 62 cm high. Aim straight up a steep bank and hold **W**. The speedometer shows **4L** when low range engages automatically. On the steepest climbs the truck crawls at about 9 km/h. Low range also works in reverse and on descents. Trees, tall boulders, deep water and sheer faces still block the way. Press **R** to return to the nearest road.
 
+### Optional horror modes
+
+Choose **Settings → Horror** or press **N** while exploring. **Shift + N** cycles backwards. The game starts with horror off and remembers your choice across trips. Switch back to **Off** to restore the current sky and normal forest sounds.
+
+| Mode | What happens |
+| --- | --- |
+| Eerie | Fog rolls in. Headlights or a hand torch light your way. Listen for a second pair of footsteps and watch the treeline. |
+| Hunted | The masked figure follows you. It moves faster when your back is turned. Escape in the 4×4 or risk a brief jump scare with sound. |
+| Mystery | Follow the keeper’s lamps from the fork to North Crossing. The figure keeps its distance. |
+| All | Investigate the mystery while the creature hunts you. Includes jump scares. |
+
+In **Mystery** or **All**, follow the gold marker. Stop by a lit lamp and press **E** to inspect it from the car or on foot. **J** opens the journal, **A/D** turn pages and **Esc** closes it. Reading pauses movement and the hunt. Each trip saves its own clues. Changing modes preserves your progress.
+
 ## Forest detail
 
 Drive about 12 m from the start, stop, press **F**, and walk back uphill on the left side of the road. Turn toward the parked car from under the first low oak to see the [backlit leaves](previews/forest/current/leaves.jpg). Walk up to the trunk to inspect the [bark and vines](previews/forest/current/roots.jpg). The uphill road has mixed-age conifers, fern colonies and exposed rock. See the [clearing](previews/forest/current/glade.jpg) and [forest floor](previews/forest/current/bracken.jpg).
@@ -98,6 +111,7 @@ godot --headless --import
 godot --headless --script res://tools/bake.gd
 godot --headless --script res://tests/traversal.gd -- --baked
 godot --headless --script res://tests/foliage.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/horror.gd -- --baked
 mkdir -p release
 godot --headless --export-release macOS "release/Alder Reach.app"
 ```

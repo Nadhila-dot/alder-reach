@@ -1,5 +1,6 @@
 shader_type sky;
 
+uniform bool eerie=false;
 uniform float cover=0.;
 uniform vec3 sun=vec3(.5,.38,-.77);
 uniform sampler2D vault : filter_linear_mipmap, repeat_enable;
@@ -28,4 +29,10 @@ void sky(){
 	high+=dusk*vec3(.54,.18,.065)*haze;
 	vec3 overcast=vec3(.65,.75,.9)*(.62+.51*layer.g+.35*opacity+.07*h);
 	COLOR=mix(vec3(.092,.087,.07),mix(high,overcast,cover),smoothstep(-.17,.01,d.y));
+	if(eerie){
+		vec3 night=mix(vec3(.009,.020,.045),vec3(.08,.13,.18),haze);
+		float moon=1.6*smoothstep(.99978,.99988,mu)+.15*pow(mu,128.);
+		night+=vec3(.69,.84,1.)*moon*(1.-opacity*.96)*(1.-cover);
+		COLOR=mix(night,vec3(.064,.093,.132)*(.54+layer.g),.67*opacity+.26*cover);
+	}
 }

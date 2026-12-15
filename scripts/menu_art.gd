@@ -8,6 +8,7 @@ var ink := ShaderMaterial.new()
 func _ready() -> void:
 	ink.shader = preload("res://shaders/menu_ink.gdshader")
 	ink.set_shader_parameter("landscape", landscape)
+	ink.set_shader_parameter("eerie", GameState.horror != 0)
 	ink.set_shader_parameter("loading", campsite != null)
 	if campsite:
 		ink.set_shader_parameter("camp", campsite)

@@ -3,13 +3,14 @@ extends Node
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
 const LOW_SPEC:=4
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
-const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom"]
+const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues"]
 var directory:="user://"
 var pending_new_slot:=-1
 var slot:=-1
 var player_name:=""
 var quality:=0
 var weather:=0
+var horror:=0
 var music_muted:=false
 var volume:=.55
 var music:=AudioStreamPlayer.new()
@@ -30,6 +31,7 @@ func _ready():
 	if file.load(directory.path_join("preferences.cfg"))==OK:
 		quality=clampi(file.get_value("video","quality",quality),0,QUALITY.size()-1)
 		weather=clampi(file.get_value("video","weather",0),0,3)
+		horror=clampi(file.get_value("play","horror",0),0,preload("res://scripts/haunting.gd").MODES.size()-1)
 		music_muted=file.get_value("audio","muted",false)
 		volume=clampf(file.get_value("audio","volume",.55),0.,1.)
 
@@ -66,6 +68,7 @@ func save_settings():
 	var file:=ConfigFile.new()
 	file.set_value("video","quality",quality)
 	file.set_value("video","weather",weather)
+	file.set_value("play","horror",horror)
 	file.set_value("audio","muted",music_muted)
 	file.set_value("audio","volume",volume)
 	if file.save(directory.path_join("preferences.cfg"))!=OK:push_error("Cannot save preferences")
