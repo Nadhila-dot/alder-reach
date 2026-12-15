@@ -35,7 +35,7 @@ Button/styles/pressed = SubResource("StyleBoxEmpty_button")
 Label/colors/font_color = Color(1, 0.932, 0.8, 1)
 Label/colors/font_outline_color = Color(0, 0, 0, 0.9)
 Label/constants/outline_size = 4
-Label/font_sizes/font_size = 136
+Label/font_sizes/font_size = 114
 Label/fonts/font = ExtResource("2_7vrkn")
 
 [sub_resource type="Theme" id="Theme_menu_small"]
@@ -163,7 +163,7 @@ anchor_right = 1.0
 offset_bottom = 108.0
 grow_horizontal = 2
 theme = SubResource("Theme_menu")
-text = "Alder Reach"
+text = "The Empty Place"
 horizontal_alignment = 1
 
 [node name="TitleFlower" type="TextureRect" parent="UI/Controller/SafeArea/Center/MenuStack/TitleGroup" unique_id=741275003]

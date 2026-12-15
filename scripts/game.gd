@@ -4,6 +4,8 @@ const Forest=preload("res://scripts/forest.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
 const Crossing=preload("res://scripts/crossing.gd")
 const Wagon=preload("res://scripts/wagon.gd")
+const Haunting=preload("res://scripts/haunting.gd")
+const Survival=preload("res://scripts/survival.gd")
 const Hud=preload("res://scripts/hud.gd")
 const SPAWN=Vector2(-61,95)
 var sound:=preload("res://scripts/soundscape.gd").new()
@@ -42,6 +44,14 @@ var headroom:=0.
 var resolution_step:=2
 const HEIGHTS:=[612,720,810,900,1080]
 var autosave:=0.
+var haunting:Haunting
+var survival:Survival
+var survival_data:={}
+var mercy_data:={}
+const Mercy=preload("res://scripts/mercy.gd")
+const Island=preload("res://scripts/bellwether.gd")
+var mercy:Mercy
+var island:Island
 
 func _ready():
 	var start:=Time.get_ticks_msec()
@@ -65,7 +75,7 @@ func _ready():
 		RenderingServer.directional_shadow_atlas_set_size(1024 if low_spec else 2048,true)
 		get_viewport().size_changed.connect(_scale_scene)
 		_scale_scene()
-	const BAKED="res://baked/valley.res"
+	const BAKED="res://baked/bellwether.res"
 	if not cache and (not OS.has_feature("editor") or "--baked" in OS.get_cmdline_user_args()) and ResourceLoader.exists(BAKED):
 		cache=ResourceLoader.load(BAKED)
 	land=Land.new(cache)
@@ -105,6 +115,19 @@ func _ready():
 	update_camera(1.)
 	if session:
 		sky.weather(session.weather)
+	survival=get_node_or_null("Survival")
+	if survival:survival.setup(self)
+	haunting=get_node_or_null("Haunts")
+	if haunting:haunting.setup(self)
+	island=get_node_or_null("Bellwether")
+	mercy=get_node_or_null("Mercy")
+	if island and mercy:
+		island.setup(self,mercy_data.get("island",{}))
+		mercy.setup(self,island,mercy_data)
+	if survival and survival.dead:
+		sound.mute(true)
+		if haunting:haunting.mute(true)
+	if session:
 		await RenderingServer.frame_post_draw
 		report_loading=Callable()
 		world_ready.emit()
@@ -140,8 +163,20 @@ func forward(angle:float) -> Vector2:
 
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
+	if survival and survival.dead:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER]:survival.retry()
+			elif event.physical_keycode==KEY_ESCAPE and session:
+				if session.checkpoint(self):
+					session=null
+					get_tree().call_deferred("change_scene_to_file","res://main_menu.tscn")
+				else:hud.notice("Save failed")
+		return
+	if mercy and not paused and mercy.input(event):return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
+			KEY_E,KEY_G,KEY_B:
+				if survival and not paused:survival.interact(event.physical_keycode)
 			KEY_ESCAPE:
 				_pause(not paused)
 			KEY_H:
@@ -198,7 +233,9 @@ func _pause(value:bool):
 		photo.resize(640,360,Image.INTERPOLATE_BILINEAR)
 		photo.save_jpg(session.path(session.slot)+".jpg",.88)
 	paused=value
-	sound.mute(value)
+	sound.mute(value or (mercy and mercy.indoor))
+	if mercy:mercy.sound.stream_paused=value
+	if haunting:haunting.mute(value)
 	if paused:hud.visible=true
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 
@@ -252,14 +289,24 @@ func recover():
 	update_camera(1.)
 
 func _physics_process(dt:float):
-	if paused:return
+	if paused or (survival and survival.dead) or (mercy and mercy.locked):return
+	if mercy and mercy.indoor:
+		mercy.walk(dt)
+		return
 	if driving:
 		_drive(dt)
 		align_car(dt)
 	else:_walk(dt)
 
 func _process(dt:float):
-	if paused:return
+	if paused or (mercy and mercy.panel!=""):return
+	if survival:
+		if survival.dead:return
+		survival.advance(dt)
+		if survival.dead:return
+	if mercy:
+		mercy.advance(dt)
+		if survival.dead:return
 	if session:
 		autosave+=dt
 		if autosave>=60.:
@@ -267,8 +314,12 @@ func _process(dt:float):
 			if not session.checkpoint(self):hud.notice("Save failed")
 	if not inspecting and not economy and not sky.indirect:
 		_track_frame_time(dt)
+	if mercy and mercy.indoor:
+		mercy.camera()
+		return
 	sound.update(self,dt)
 	update_camera(dt)
+	if haunting:haunting.advance(dt)
 
 # Limit resolution changes to sustained misses. Leave the forest and its
 # shadow volumes untouched when the load changes on a turn or at a clearing.
@@ -428,6 +479,9 @@ func _walk(dt:float):
 	stride+=walking_speed*dt*2.07
 
 func update_camera(dt:float):
+	if mercy and mercy.indoor:
+		mercy.camera()
+		return
 	var eye:Vector3
 	if driving:
 		orbit_delay-=dt

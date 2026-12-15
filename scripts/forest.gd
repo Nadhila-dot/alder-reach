@@ -40,6 +40,7 @@ func scatter(map:Land):
 	_talus()
 	Woodland.new().plant(self)
 	Margins.new().prepare(self)
+	preload("res://scripts/coast.gd").shape(land,groups)
 
 # Conform planted objects and their collision tops together. Keep the
 # standing-wave stones at water level when the channel bed moves.

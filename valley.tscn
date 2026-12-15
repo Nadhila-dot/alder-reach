@@ -1,6 +1,206 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/haunting.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/haunt_site.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/missing.gd" id="missing"]
+[ext_resource type="Script" path="res://scripts/knocking_clock.gd" id="clock"]
+[ext_resource type="AudioStream" path="res://assets/sound/haunts/choir.wav" id="choir"]
+[ext_resource type="AudioStream" path="res://assets/sound/haunts/hollow_drums.wav" id="drums"]
+[ext_resource type="AudioStream" path="res://assets/sound/haunts/behind_the_door.wav" id="knocks"]
+[ext_resource type="AudioStream" path="res://assets/sound/haunts/chains.wav" id="chains"]
+
+[ext_resource type="Script" path="res://scripts/survival.gd" id="survival"]
+[ext_resource type="Script" path="res://scripts/outpost.gd" id="outpost"]
+
+[ext_resource type="Script" path="res://scripts/bellwether.gd" id="island"]
+[ext_resource type="Script" path="res://scripts/mercy.gd" id="mercy"]
 
 [node name="AlderReach" type="Node3D"]
 script = ExtResource("1")
+
+[node name="Haunts" type="Node3D" parent="."]
+script = ExtResource("2")
+nightfall = 0.84
+stalking_distance = 34.0
+
+[node name="WidowsChapel" type="Marker3D" parent="Haunts"]
+position = Vector3(-70, 0, 70)
+rotation = Vector3(0, 1.570796, 0)
+script = ExtResource("3")
+landmark = "Chapel"
+transmission = "MARA|The ferry went down at 02:16. Read the book in the chapel."
+encounter = "Watch"
+radius = 23.0
+trigger = 15.0
+darkness = 0.83
+ambience = ExtResource("choir")
+
+[node name="HollowGrove" type="Marker3D" parent="Haunts"]
+position = Vector3(-91, 0, 46)
+rotation = Vector3(0, 1.95, 0)
+script = ExtResource("3")
+landmark = "Circle"
+transmission = "ELI|I watched our boat split in two. Who was waving from the beach?"
+encounter = "Hunt"
+radius = 28.0
+trigger = 17.0
+ambience = ExtResource("drums")
+
+[node name="KnockingHouse" type="Marker3D" parent="Haunts"]
+position = Vector3(-52, 0, -33)
+rotation = Vector3(0, -0.66, 0)
+script = ExtResource("3")
+landmark = "Cabin"
+transmission = "MARA|Count hands before you go upstairs. Never count a voice."
+encounter = "Ambush"
+radius = 28.0
+trigger = 10.0
+ambience = ExtResource("knocks")
+
+[node name="TideClock" type="Node3D" parent="Haunts/KnockingHouse"]
+position = Vector3(0, 3.56, 2.53)
+script = ExtResource("clock")
+
+[node name="TollGate" type="Marker3D" parent="Haunts"]
+position = Vector3(3, 0, -108)
+rotation = Vector3(0, 2.97, 0)
+script = ExtResource("3")
+landmark = "Gate"
+transmission = "ELI|Mara sounds different on the second tape. Listen to the last line."
+encounter = "Hunt"
+radius = 27.0
+trigger = 14.0
+ambience = ExtResource("chains")
+
+[node name="LastBell" type="Marker3D" parent="Haunts"]
+position = Vector3(45, 0, -109)
+rotation = Vector3(0, 2.85, 0)
+script = ExtResource("3")
+landmark = "Belfry"
+transmission = "MARA|He knocked from inside a cupboard. My son was still at sea."
+encounter = "Ambush"
+radius = 23.0
+trigger = 12.0
+ambience = ExtResource("drums")
+
+[node name="TheMissing" type="Marker3D" parent="Haunts" node_paths=PackedStringArray("chapel", "relic")]
+position = Vector3(22, 2.2, -114)
+script = ExtResource("missing")
+chapel = NodePath("../WidowsChapel")
+relic = NodePath("../KnockingHouse/TideClock")
+
+[node name="Survival" type="Node3D" parent="."]
+script = ExtResource("survival")
+day_seconds = 180.0
+night_seconds = 120.0
+
+[node name="Trailhead" type="Marker3D" parent="Survival"]
+position = Vector3(-67, 0, 108)
+rotation = Vector3(0, 2.71, 0)
+script = ExtResource("outpost")
+shelter = true
+
+[node name="HighPines" type="Marker3D" parent="Survival"]
+position = Vector3(-158, 0, 7)
+rotation = Vector3(0, 2.44, 0)
+script = ExtResource("outpost")
+shelter = true
+
+[node name="Ridge" type="Marker3D" parent="Survival"]
+position = Vector3(-42, 0, -110)
+rotation = Vector3(0, -0.08, 0)
+script = ExtResource("outpost")
+shelter = true
+
+[node name="EastBank" type="Marker3D" parent="Survival"]
+position = Vector3(102, 0, -79)
+rotation = Vector3(0, -0.38, 0)
+script = ExtResource("outpost")
+shelter = true
+
+[node name="SouthBay" type="Marker3D" parent="Survival"]
+position = Vector3(80, 0, 85)
+rotation = Vector3(0, 1.98, 0)
+script = ExtResource("outpost")
+shelter = true
+
+[node name="Supply01" type="Marker3D" parent="Survival"]
+position = Vector3(-66, 0, 87)
+rotation = Vector3(0, 1.33, 0)
+script = ExtResource("outpost")
+
+[node name="Supply02" type="Marker3D" parent="Survival"]
+position = Vector3(-50, 0, 41)
+rotation = Vector3(0, -1.33, 0)
+script = ExtResource("outpost")
+
+[node name="Supply03" type="Marker3D" parent="Survival"]
+position = Vector3(-55, 0, 13)
+rotation = Vector3(0, -2.03, 0)
+script = ExtResource("outpost")
+
+[node name="Supply04" type="Marker3D" parent="Survival"]
+position = Vector3(-82, 0, 37)
+rotation = Vector3(0, -0.24, 0)
+script = ExtResource("outpost")
+
+[node name="Supply05" type="Marker3D" parent="Survival"]
+position = Vector3(-133, 0, 41)
+rotation = Vector3(0, 0.46, 0)
+script = ExtResource("outpost")
+
+[node name="Supply06" type="Marker3D" parent="Survival"]
+position = Vector3(-149, 0, -51)
+rotation = Vector3(0, 1.57, 0)
+script = ExtResource("outpost")
+
+[node name="Supply07" type="Marker3D" parent="Survival"]
+position = Vector3(-10, 0, -118)
+rotation = Vector3(0, 0.79, 0)
+script = ExtResource("outpost")
+
+[node name="Supply08" type="Marker3D" parent="Survival"]
+position = Vector3(69, 0, -104)
+rotation = Vector3(0, 2.36, 0)
+script = ExtResource("outpost")
+
+[node name="Supply09" type="Marker3D" parent="Survival"]
+position = Vector3(102, 0, -53)
+rotation = Vector3(0, -1.82, 0)
+script = ExtResource("outpost")
+
+[node name="Supply10" type="Marker3D" parent="Survival"]
+position = Vector3(102, 0, 63)
+rotation = Vector3(0, 1.25, 0)
+script = ExtResource("outpost")
+
+[node name="Supply11" type="Marker3D" parent="Survival"]
+position = Vector3(57, 0, 128)
+rotation = Vector3(0, 0.33, 0)
+script = ExtResource("outpost")
+
+[node name="Supply12" type="Marker3D" parent="Survival"]
+position = Vector3(1, 0, 137)
+rotation = Vector3(0, -2.68, 0)
+script = ExtResource("outpost")
+
+[node name="Supply13" type="Marker3D" parent="Survival"]
+position = Vector3(-46, 0, 125)
+rotation = Vector3(0, -0.59, 0)
+script = ExtResource("outpost")
+
+[node name="Bellwether" type="Node3D" parent="."]
+script = ExtResource("island")
+
+[node name="Spoor" type="Marker3D" parent="Bellwether"]
+position = Vector3(-19, 0, 166)
+
+[node name="Salt" type="Marker3D" parent="Bellwether"]
+position = Vector3(-19, 0, 152)
+
+[node name="WhiteHart" type="Marker3D" parent="Bellwether"]
+position = Vector3(-19, 0, 146)
+
+[node name="Mercy" type="Node3D" parent="."]
+script = ExtResource("mercy")

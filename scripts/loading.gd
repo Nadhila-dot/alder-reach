@@ -1,7 +1,7 @@
 extends Node2D
 
 const WORLD = "res://valley.tscn"
-const LAND = "res://baked/valley.res"
+const LAND = "res://baked/bellwether.res"
 @onready var subtitle: Label = $UI/Controller/Footer/Stage
 @onready var bar: ProgressBar = $UI/Controller/Footer/Progress
 @onready var percent: Label = $UI/Controller/Footer/Percent
@@ -37,7 +37,7 @@ func _ready() -> void:
 				_error()
 				return
 			if path == WORLD:
-				_progress(15 * progress[0], "Preparing the valley")
+				_progress(15 * progress[0], "Crossing to Bellwether")
 			else:
 				_progress(15 + 25 * progress[0], "Reading terrain")
 			await get_tree().process_frame
@@ -58,7 +58,7 @@ func _ready() -> void:
 	GameState.loading_world = false
 	if GameState.closing:
 		return
-	_progress(100, "Alder Lake")
+	_progress(100, "Includes jump scares" if game.haunting else "Alder Lake")
 	await $UI/Controller/Background.show_camp().finished
 	await get_tree().create_timer(0.85).timeout
 	await create_tween().tween_property($UI/Controller, "modulate:a", 0.0, 0.55).finished

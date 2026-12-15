@@ -2,6 +2,10 @@
 
 The terrain, roads, shader effects, vegetation layout, vehicle, and synthesized audio were created for this project. The screenshots informed the art direction. No game screenshots or extracted files are used in the world.
 
+The visitor, the two missing hikers, the landmarks and The Fourth Knock are original to Alder Reach. The score and effects in `assets/sound/haunts` use synthesized strings, music box tones, drums, filtered noise, resonant bells and wordless voices.
+
+The Bellwether story adapts the supplied original concept *The Empty Place*. The shipwreck, the Mercy House interiors and the spirit trail use procedural meshes. The storm, porcelain, chair and borrowed-body cues were synthesized for this adaptation.
+
 The Blender generator in `art/habitat.py` creates the editable collection in `art/Alder Reach.blend` and exports the eleven meshes in `assets/habitat/woodland.glb`. Godot applies the bark and rock maps credited below to the timber and ledges.
 
 The distant crown textures are eight views of each of 18 tree forms generated in this project. The Godot script in `tools/crowns.gd` bakes their colour, coverage and normal directions. The fir sprays come from the original needle generator in `tools/fir.ts`. The shrubs share the cottonwood twig material.
@@ -34,7 +38,7 @@ These source assets are available under [CC0](https://polyhaven.com/license). So
 - [Stony Dirt Path](https://polyhaven.com/a/stony_dirt_path) by eye-candy.xyz
 - [Rocky Trail](https://polyhaven.com/a/rocky_trail) by Amal Kumar
 - [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) by Rob Tuytel
-- [Rough Wood](https://polyhaven.com/a/rough_wood) by Rob Tuytel, used for the bridge and fence.
+- [Rough Wood](https://polyhaven.com/a/rough_wood) by Rob Tuytel, used for the bridge, fence and haunted structures.
 - [Pine Bark](https://polyhaven.com/a/pine_bark) by Dimitrios Savva
 - [Jolcham Oak Bark 01](https://polyhaven.com/a/jolcham_oak_bark_01) by Charlotte Baglioni. The oaks use the 2K diffuse and OpenGL normal maps and the 1K ambient occlusion map.
 
