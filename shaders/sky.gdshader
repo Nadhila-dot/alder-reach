@@ -33,7 +33,7 @@ void sky(){
 		vec3 night=mix(vec3(.009,.020,.045),vec3(.08,.13,.18),haze);
 		float moon=1.6*smoothstep(.99978,.99988,mu)+.15*pow(mu,128.);
 		night+=vec3(.69,.84,1.)*moon*(1.-opacity*.96)*(1.-cover);
-		sky_color=mix(sky_color,mix(night,vec3(.064,.093,.132)*(.54+layer.g),.67*opacity+.26*cover),eerie);
+		sky_color=mix(sky_color,mix(night,vec3(.064,.093,.132)*(.54+layer.g),.67*opacity+.26*cover),smoothstep(0.,.96,eerie));
 	}
 	COLOR=sky_color;
 }

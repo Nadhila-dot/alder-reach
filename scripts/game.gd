@@ -44,7 +44,6 @@ var resolution_step:=2
 const HEIGHTS:=[612,720,810,900,1080]
 var autosave:=0.
 var haunting:Haunting
-var clues:=0
 
 func _ready():
 	var start:=Time.get_ticks_msec()
@@ -146,16 +145,10 @@ func forward(angle:float) -> Vector2:
 
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
-	if haunting and haunting.reading:
-		if event is InputEventKey and event.pressed and not event.echo:
-			haunting.journal_key(event.physical_keycode)
-		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_ESCAPE:
 				_pause(not paused)
-			KEY_E,KEY_J:
-				if haunting and not paused:haunting.interact(event.physical_keycode==KEY_J)
 			KEY_H:
 				hud.visible=not hud.visible
 			KEY_M:
@@ -265,14 +258,14 @@ func recover():
 	update_camera(1.)
 
 func _physics_process(dt:float):
-	if paused or (haunting and haunting.reading):return
+	if paused:return
 	if driving:
 		_drive(dt)
 		align_car(dt)
 	else:_walk(dt)
 
 func _process(dt:float):
-	if paused or (haunting and haunting.reading):return
+	if paused:return
 	if session:
 		autosave+=dt
 		if autosave>=60.:

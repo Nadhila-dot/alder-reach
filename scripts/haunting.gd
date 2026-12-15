@@ -1,19 +1,27 @@
 extends Node3D
 
+const Radio=preload("res://scripts/radio.gd")
+const Missing=preload("res://scripts/missing.gd")
 const Visitor=preload("res://scripts/visitor.gd")
-const Journal=preload("res://scripts/keeper.gd")
 const Land=preload("res://scripts/land.gd")
 const Site=preload("res://scripts/haunt_site.gd")
-const Page=preload("res://scripts/keeper_page.gd")
-enum Phase { HIDDEN, WATCHING, PURSUIT, SILENCE, LUNGE }
+enum Phase { HIDDEN, WATCHING, PURSUIT, SILENCE, LUNGE, STALKING }
+
+@export_range(0.,1.) var nightfall:=0.
+@export_range(0.,120.) var stalking_distance:=0.
+var last_position:Vector2
+var trail_left:=0.
+var cooldown:=0.
+var unseen:=0.
+var veiled:=0.
+@onready var whisper:=AudioStreamPlayer3D.new()
 
 var game
 var sites:Array[Site]=[]
+var missing:Missing
+var radio:Radio
 var active:Site
 var strength:=0.
-var journal:Journal
-var reading:bool:
-	get:return journal!=null and journal.page>=0
 @onready var visitor:=Visitor.new()
 @onready var beam:=SpotLight3D.new()
 @onready var steps:=AudioStreamPlayer3D.new()
@@ -28,17 +36,25 @@ var blocked:=0.
 
 func setup(world):
 	game=world
-	var pages:Array[Page]=[]
+	radio=Radio.new()
+	add_child(radio)
+	if game.session:radio.callsign=game.session.player_name
 	for child in get_children():
+		if child is Missing:missing=child
 		if child is Site:
 			child.setup(game.land)
 			sites.append(child)
-		elif child is Page:pages.append(child)
-	if not pages.is_empty():
-		journal=Journal.new()
-		add_child(journal)
-		journal.setup(game,pages)
+			if child.relic:child.relic.answered.connect(radio.fourth_knock)
 	rng.randomize()
+	last_position=game.here if game.driving else game.walker
+	trail_left=stalking_distance
+	strength=nightfall
+	game.sky.haunt(strength)
+	whisper.stream=preload("res://assets/sound/haunts/inward.wav")
+	whisper.max_distance=24.
+	whisper.unit_size=5.
+	whisper.max_db=-8.
+	add_child(whisper)
 	visitor.visible=false
 	add_child(visitor)
 	beam.light_color=Color("ffe2af")
@@ -68,14 +84,20 @@ func _light():
 		beam.spot_range=22.
 		beam.spot_angle=28.
 		beam.light_energy=5.4*strength
+	# A single sag and recovery, never a strobe.
+	if veiled>0.:beam.light_energy*=1.-.94*sin(PI*veiled)
 
 func mute(value:bool):
+	whisper.stream_paused=value
+	radio.mute(value)
 	steps.stream_paused=value
 	sting.stream_paused=value
+	if missing:missing.murmur.stream_paused=value
 	for site in sites:site.mute(value)
 	if phase==Phase.SILENCE:active.bed.stream_paused=true
 
 func _exit_tree():
+	whisper.stop()
 	steps.stop()
 	sting.stop()
 
@@ -96,7 +118,7 @@ func _appear(actor:Vector2):
 	for i in 32:
 		var angle:=rng.randf_range(.18,.64)*(1. if i%2 else -1.)
 		var p:=actor+facing.rotated(angle)*rng.randf_range(8.,16.)
-		if not _safe(p) or p.distance_to(active.center)>active.radius:continue
+		if not _safe(p) or (active and p.distance_to(active.center)>active.radius):continue
 		var road:float=game.land.road(p)
 		if road<3.2 or Land.BRIDGE.has_point(p):continue
 		var face:Vector3=game.land.at(p)+Vector3.UP*1.9
@@ -114,13 +136,14 @@ func _appear(actor:Vector2):
 			spot=p
 	# A tight bend can hide every gap. Use the entrance facing the trail.
 	if best==INF:
+		if not active:return
 		var door:=active.to_global(Vector3(0,0,2.98))
 		spot=Vector2(door.x,door.z)
 		if not _safe(spot):return
 	visitor.position=game.land.at(spot)
 	visitor.visible=true
 	phase=Phase.WATCHING
-	time_left=1.45 if active.encounter=="Hunt" else 5.
+	time_left=1.45 if active and active.encounter=="Hunt" else 5.
 	blocked=0.
 	side=-side
 
@@ -131,6 +154,9 @@ func _vanish():
 	steps.stop()
 	if active:active.bed.stream_paused=false
 	active=null
+	cooldown=rng.randf_range(7.,14.)
+	trail_left=stalking_distance*rng.randf_range(.65,1.25)
+	unseen=0.
 
 func _step_toward(actor:Vector2,dt:float):
 	var p:=Vector2(visitor.position.x,visitor.position.z)
@@ -168,27 +194,33 @@ func _lunge():
 	if DisplayServer.get_name()!="headless" and _volume()>0.:sting.play()
 
 # One encounter at a time. Nearby sound sources remain independent.
-func _region(actor:Vector2,dt:float)->bool:
+func _region(actor:Vector2,dt:float)->float:
 	var force:=0.
 	var next:Site
 	var nearest:=INF
 	for site in sites:
+		if site.relic:site.relic.advance(game,dt,_volume())
 		force=maxf(force,site.influence(actor,clock,dt,_volume()))
 		var distance:=actor.distance_to(site.center)
 		if site.armed and distance<=site.trigger and distance<site.radius and distance<nearest:
 			next=site
 			nearest=distance
-	if force>0.:
-		var canopy:float=game.land.sample(game.land.canopy,actor)
-		force=clampf(force*(1.+.15*canopy),0.,1.)
-	strength=move_toward(strength,force,dt*.86)
+	var canopy:float=game.land.sample(game.land.canopy,actor)
+	var isolation:float=smoothstep(2.,14.,game.land.road(actor))
+	var woods:=nightfall*(.45*canopy+.55*isolation)
+	var depth:=maxf(woods,force)
+	if phase in [Phase.PURSUIT,Phase.STALKING,Phase.LUNGE]:depth=1.
+	strength=move_toward(strength,lerpf(nightfall,1.,depth),dt*.52)
 	game.sky.haunt(strength)
 	game.sound.thrush.volume_db=-30.-50.*strength
 	_light()
-	if force==0. and sting.playing:sting.stop()
+	if force==0. and active and sting.playing:sting.stop()
 	if active and actor.distance_to(active.center)>=active.radius:_vanish()
 	if not active and next:
+		if phase!=Phase.HIDDEN:_vanish()
+		whisper.stop()
 		active=next
+		radio.visit(active)
 		active.strike(_volume())
 		if active.encounter=="Ambush":
 			# The room goes quiet just before the mask breaks through.
@@ -199,21 +231,86 @@ func _region(actor:Vector2,dt:float)->bool:
 		else:
 			_appear(actor)
 			if phase==Phase.HIDDEN:_vanish()
-	return force>0.
+	return force
+
+# The route, cover and distance travelled decide when a figure can cross your path.
+# A parked car or an idle player cannot repeatedly roll another encounter.
+func _trail(actor:Vector2,travel:float):
+	if stalking_distance<=0. or cooldown>0.:return
+	var cover:float=game.land.sample(game.land.canopy,actor)
+	var away:float=smoothstep(2.,12.,game.land.road(actor))
+	trail_left-=travel*(1.+cover+away)*(1. if game.driving else 2.4)
+	if trail_left>0.:return
+	_appear(actor)
+	if not visitor.visible:
+		trail_left=4.
+		return
+	phase=Phase.STALKING
+	time_left=5. if game.driving else 14.
+	veiled=1.
+	footfall=.22
+	whisper.position=game.camera.transform*Vector3(side*1.25,0.,.92)
+	whisper.volume_db=linear_to_db(maxf(.00001,_volume()))-7.
+	whisper.pitch_scale=rng.randf_range(.71,1.04)
+	if _volume()>0. and DisplayServer.get_name()!="headless":whisper.play()
+
+func _stalk(actor:Vector2,dt:float):
+	var p:=Vector2(visitor.position.x,visitor.position.z)
+	var eye:Vector3=game.camera.position
+	var aimed:float=-game.camera.global_basis.z.dot(eye.direction_to(visitor.position+Vector3.UP*1.8))
+	if p.distance_to(actor)>30. or time_left<=0. or blocked>1.2:
+		_vanish()
+		return
+	if Vector2(eye.x,eye.z).distance_to(p)>.1:visitor.look_at(Vector3(eye.x,visitor.position.y,eye.z))
+	if game.driving:
+		visitor.pose(clock,false)
+		if p.distance_to(actor)<4.:_vanish()
+		return
+	if aimed>.7:
+		visitor.pose(clock,false)
+		if unseen>.5 and p.distance_to(actor)<3.5:
+			_lunge()
+		else:unseen=0.
+	else:
+		unseen+=dt
+		visitor.pose(clock,true)
+		if p.distance_to(actor)<1.75:
+			_lunge()
+		elif unseen>.24:
+			_step_toward(actor,dt)
+			footfall-=dt
+			if footfall<=0.:_footsteps()
 
 func advance(dt:float):
 	dt=minf(dt,.12)
 	clock+=dt
-	if journal:journal.flicker(clock)
 	var actor:Vector2=game.here if game.driving else game.walker
+	veiled=maxf(0.,veiled-dt*1.35)
+	cooldown=maxf(0.,cooldown-dt)
+	var travel:=actor.distance_to(last_position)
+	last_position=actor
+	if travel>5.:travel=0. # Recovery, teleports and loading never count as movement.
 	var inside:=_region(actor,dt)
-	if not active:
-		if inside and strength>.3:
+	if missing:missing.advance(game,actor,clock,dt,_volume())
+	if phase==Phase.HIDDEN and inside<=0.:_trail(actor,travel)
+	var threat:=inside*.47
+	if phase==Phase.STALKING:threat=.71
+	if phase in [Phase.PURSUIT,Phase.LUNGE]:threat=1.
+	var quiet:=phase==Phase.SILENCE
+	if missing and missing.relic:
+		var since:float=missing.relic.elapsed
+		quiet=quiet or (since>=5.55 and since<7.12)
+	radio.update(dt,threat,quiet,_volume(),game.session!=null and game.session.music_muted)
+	if phase==Phase.HIDDEN:
+		if inside>.26 or (travel>.01 and not game.driving and nightfall>0.):
 			footfall-=dt
 			if footfall<=0.:_footsteps()
 		else:steps.stop()
 		return
 	time_left-=dt
+	if phase==Phase.STALKING:
+		_stalk(actor,dt)
+		if phase!=Phase.LUNGE:return
 	if phase==Phase.SILENCE:
 		if time_left>0.:return
 		_lunge()
@@ -243,23 +340,3 @@ func advance(dt:float):
 		var reach:=.74+1.65*pow(maxf(0.,(time_left-.49)/.21),2.)+.3*maxf(0.,.24-time_left)
 		var turn:=Basis(Vector3.UP,PI).rotated(Vector3.BACK,.081*sin(clock*16.))
 		visitor.transform=game.camera.transform*Transform3D(turn,Vector3(0.,0.,-reach)-turn*visitor.head.position)
-
-func has_target()->bool:
-	return journal!=null and journal.has_target()
-
-func target()->Vector2:
-	return journal.target()
-
-func interact(reopen:bool):
-	if journal and phase!=Phase.LUNGE and journal.open(reopen):
-		game.sound.mute(true)
-		mute(true)
-
-func journal_key(key:Key):
-	journal.handle_key(key)
-	if not reading:
-		game.sound.mute(false)
-		mute(false)
-
-func draw_hud(hud,actor:Vector2):
-	if journal:journal.draw_hud(hud,actor)

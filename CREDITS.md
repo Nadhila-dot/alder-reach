@@ -2,7 +2,7 @@
 
 The terrain, roads, shader effects, vegetation layout, vehicle, and synthesized audio were created for this project. The screenshots informed the art direction. No game screenshots or extracted files are used in the world.
 
-The visitor, landmarks and keeper’s letters are original to Alder Reach. The six sounds in `assets/sound/haunts` use synthesized drums, filtered noise, resonant bell tones and wordless voices.
+The visitor, the two missing hikers, the landmarks and The Fourth Knock are original to Alder Reach. The score and effects in `assets/sound/haunts` use synthesized strings, music box tones, drums, filtered noise, resonant bells and wordless voices.
 
 The Blender generator in `art/habitat.py` creates the editable collection in `art/Alder Reach.blend` and exports the eleven meshes in `assets/habitat/woodland.glb`. Godot applies the bark and rock maps credited below to the timber and ledges.
 

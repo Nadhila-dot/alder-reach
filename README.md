@@ -16,17 +16,17 @@ A small, original Godot 4.6.2 exploration game. Start on the western side of Ald
 2. Import `project.godot` in Godot and let the editor finish importing the assets.
 3. Press **F5**, start a trip and choose a save slot. The first trip generates the valley locally. To cache it for faster starts, follow [Development](#development).
 
-Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play forest ambience unless an optional local track is installed.
+Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play the Low Water theme unless an optional local track is installed.
 
 To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
 
-## The Night Keeper
+## The Fourth Knock
 
-This valley contains sudden sounds, close-up jump scares and pursuit. The red marks on the full map show haunted places. The gold dot leads to the next keeper’s lamp. You can encounter the visitor in the car or on foot, even if you skip the lamps.
+Two friends went missing on the lake road. At 02:16 their voices start to come through your radio. Listen to where the knocks come from. The fourth one is always closer.
 
-Listen for a bell at the first fork. The uphill road leads to a circle of carved faces in High Pines. Take the lake road to follow Mara’s four letters past the boarded house and across North Crossing. Stop near each lamp to inspect it. The journal saves with your trip, and reading a page pauses the encounter.
+Explore in any order, by car or on foot. The valley contains sudden sounds, pursuit and close-up jump scares. The fog thickens under trees and near old buildings. On foot, watch what moves when you turn away. The radio pairs distorted sounds with short captions. Hide the HUD with **H** to hide those captions too.
 
-The fog lifts as you move away from a site. The visitor can’t follow you beyond its boundary. If the footsteps speed up behind you, try turning around.
+The music setting controls both layers of the score. The volume slider also controls the haunt sounds. Turning off the music leaves the original forest, vehicle and in-world effects audible.
 
 ## Exploring the valley
 
@@ -49,9 +49,6 @@ Performance caps the scene at 720p and simplifies detail on foot. Low spec caps 
 | --- | --- |
 | W A S D or arrows | Drive or walk. Hold S to reverse |
 | Space | Brake |
-| E | Inspect a nearby lamp while stopped, or close the journal |
-| J | Reopen or close the journal |
-| A / D or left / right | Browse collected pages while reading |
 | F | Step out when stopped or get in near the car |
 | Shift | Run on foot |
 | Mouse | Look around |
@@ -104,7 +101,7 @@ The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. Th
 
 Edit the markers under `Haunts` in `valley.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
 
-The scene order of keeper page markers defines the journal order. Use `{driver}` in a note for the saved driver name. Keep existing pages in order to preserve progress in older saves. Sites and journal pages load separately from the terrain cache.
+Set `nightfall` and `stalking_distance` on the map’s Haunts node. A site’s `transmission` uses `SPEAKER|message` and plays once per drive through the valley. The Missing marker controls the rail positions and references the chapel and the clock. The geometry and encounters load separately from the terrain cache.
 
 After changing the terrain, road, or placement logic, regenerate the export cache with the bake script. From the project directory, with the Godot executable available as `godot`, use the following commands as needed.
 

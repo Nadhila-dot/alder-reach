@@ -1,5 +1,7 @@
 extends Marker3D
 
+const Clock=preload("res://scripts/knocking_clock.gd")
+var relic:Clock
 const Landmark=preload("res://scripts/landmark.gd")
 @export_enum("Chapel","Circle","Cabin","Gate","Belfry") var landmark:String="Chapel"
 @export_enum("Watch","Hunt","Ambush") var encounter:String="Watch"
@@ -7,6 +9,7 @@ const Landmark=preload("res://scripts/landmark.gd")
 @export_range(1.,50.) var trigger:=12.
 @export_range(0.,1.) var darkness:=1.
 @export var ambience:AudioStream
+@export var transmission:String
 
 var center:Vector2
 var armed:=true
@@ -18,6 +21,8 @@ var toll:AudioStreamPlayer3D
 var swing:=0.
 
 func setup(land):
+	for child in get_children():
+		if child is Clock:relic=child
 	center=Vector2(global_position.x,global_position.z)
 	global_position=land.at(center)
 	Landmark.new().build(self,land)
@@ -43,6 +48,7 @@ func setup(land):
 	bed.max_distance=radius+10. # Include the chase camera behind the driver.
 
 func strike(volume:float):
+	if relic:relic.begin()
 	armed=false
 	away=0.
 	if bell:
@@ -74,6 +80,7 @@ func influence(actor:Vector2,clock:float,dt:float,volume:float)->float:
 	return depth*darkness
 
 func mute(value:bool):
+	if relic:relic.mute(value)
 	bed.stream_paused=value
 	if bell:toll.stream_paused=value
 

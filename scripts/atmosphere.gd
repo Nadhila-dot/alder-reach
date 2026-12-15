@@ -51,12 +51,12 @@ func weather(mode:int):
 	sky_mat.set_shader_parameter("eerie",eerie)
 	water.set_shader_parameter("eerie",eerie)
 	if eerie>0.:
-		sun.light_energy*=lerpf(1.,.17,eerie)
+		sun.light_energy*=lerpf(1.,.052,eerie)
 		sun.light_color=sun.light_color.lerp(Color("afc9e8"),eerie)
-		env.ambient_light_energy*=lerpf(1.,.64,eerie)
-		env.fog_light_color=env.fog_light_color.lerp(Color("789bb2"),eerie)
-		env.fog_light_energy=lerpf(env.fog_light_energy,.33,eerie)
-		env.fog_density=lerpf(env.fog_density,.034 if cloudy else .025,eerie)
+		env.ambient_light_energy*=lerpf(1.,.43,eerie)
+		env.fog_light_color=env.fog_light_color.lerp(Color("516a84"),eerie)
+		env.fog_light_energy=lerpf(env.fog_light_energy,.23,eerie)
+		env.fog_density=lerpf(env.fog_density,.052 if cloudy else .043,pow(eerie,7.))
 		env.fog_sky_affect=lerpf(env.fog_sky_affect,.66,eerie)
 		env.fog_sun_scatter*=1.-eerie
 		env.volumetric_fog_albedo=env.volumetric_fog_albedo.lerp(Color("668498"),eerie)

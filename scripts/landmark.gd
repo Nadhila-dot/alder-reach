@@ -7,6 +7,7 @@ var tar:=paint("594a45",.96)
 var iron:=paint("312d2b",.61,.66)
 var brass:=paint("927251",.44,.6)
 var bone:=paint("ccbd98",.86,0.,.1)
+var cord:=paint("a21a16",.89,0.,.56)
 var ember:=paint("ff5725",.5,0.,2.8)
 
 func build(marker,terrain):
@@ -80,6 +81,20 @@ func _house(chapel:bool):
 		ring(iron,center,.49,.061,Vector3(PI/2.,0,0))
 		for i in 6:box(iron,center+Vector3.BACK*.045,Vector3(.051,1.,.07),0.,Vector3(0,0,i*PI/6.))
 		_belfry(4.27,1.03,.73)
+		# An old search notice under the eaves. The clock still reads this time.
+		box(tar,Vector3(0,2.78,2.54),Vector3(2.56,.465,.08),.015)
+		var notice:=Label3D.new()
+		notice.text="MISSING    /    MARA  &  ELI\nLAST SEEN AT THE CROSSING     02:16"
+		notice.font_size=40
+		notice.pixel_size=.00291
+		notice.modulate=Color("e0c8a6")
+		notice.outline_size=0
+		notice.position=Vector3(0,2.78,2.59)
+		box(cord,Vector3(.55,2.856,2.6),Vector3(1.18,.009,.009),0.,Vector3(0,0,.036))
+		for x:float in [.09,1.06]:
+			cylinder(iron,Vector3(x,2.866,2.603),.019,.021,Vector3(PI/2.,0,0))
+		notice.visibility_range_end=32.
+		site.add_child(notice)
 	else:
 		for i in 3:
 			box(tar,Vector3(.18,3.25+i*.21,2.39),Vector3(1.85,.16,.13),0.,Vector3(0,0,.08*i-.15))
@@ -129,7 +144,11 @@ func _circle():
 		var h:=2.45+.51*cos(a*3.)
 		_post(x,z,h)
 		box(tar,Vector3(x,h-.68,z),Vector3(1.17,.105,.14),0.,Vector3(0,a,.14*cos(i)))
-		_mask(Vector3(x,h-.19,z)-Vector3(sin(a),0,cos(a))*.16,a+PI)
+		var face:=Vector3(x,h-.19,z)-Vector3(sin(a),0,cos(a))*.16
+		_mask(face,a+PI)
+		for turn:float in [-.08,.08]:
+			var tie:=face+Basis(Vector3.UP,a+PI)*Vector3(0,.045,.124)
+			box(cord,tie,Vector3(.44,.018,.012),0.,Vector3(0.,a+PI,turn))
 		if i%2:continue
 		var p:=Vector3(.68*x,0,.68*z)
 		p.y=land.height(_ground(p.x,p.z))-site.global_position.y

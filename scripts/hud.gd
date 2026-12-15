@@ -100,24 +100,13 @@ func _draw():
 		var offset:Vector2=((game.here-focus)*scale_map).limit_length(radius-9.)
 		draw_circle(center+offset,7,INK)
 		draw_circle(center+offset,4.5,GOLD)
-	if large and game.haunting:
-		for site in game.haunting.sites:
-			var spot:Vector2=center+(site.center-focus)*scale_map
-			draw_circle(spot,6.,INK)
-			draw_circle(spot,3.8,Color("e57155"))
-	if game.haunting and game.haunting.has_target():
-		var pin:Vector2=center+((game.haunting.target()-focus)*scale_map).limit_length(radius-7.)
-		draw_circle(pin,8.,INK)
-		draw_circle(pin,5.,GOLD)
 	marker(center+(actor-focus)*scale_map,rotation_value)
 	if large:
 		label("A L D E R    R E A C H",center-Vector2(0,radius+23.),22)
 		label("North Crossing",center+Vector2(20,-130)*scale_map,15)
 		label("High Pines",center+Vector2(-132,-19)*scale_map,15)
 		label("Alder Lake",center+Vector2(13,4)*scale_map,17)
-		var key:="M    Close map"
-		if game.haunting:key="Red    Haunts       •       Gold    Lamp       •       "+key
-		label(key,center+Vector2(0,radius+39.),16)
+		label("M    Close map",center+Vector2(0,radius+39.),16)
 	elif game.driving:
 		var at:=size-Vector2(49,58)
 		label("%02d"%roundi(absf(game.speed)*3.6),at-Vector2(59,0),43,PAPER,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -131,12 +120,11 @@ func _draw():
 	elif not game.paused and not large and Land.edge_distance(actor)<6.:
 		var hint:="Turn or reverse" if game.driving else "Turn back"
 		label("Valley edge    ·    "+hint+"    ·    R    Return to road",Vector2(middle.x,size.y-53),18,GOLD)
-	if game.haunting and not game.paused:game.haunting.draw_hud(self,actor)
+	if game.haunting and not game.paused and not large:game.haunting.radio.draw(self)
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.022,.04,.043,.79))
 		label("A L D E R    R E A C H",middle-Vector2(0,119),27)
 		label("W A S D    Move or drive       •       Mouse    Look around",middle-Vector2(0,46),19)
 		label("F    Enter or exit       •       Space    Brake       •       Shift    Run",middle,19)
 		label("R    Return to road       •       M    Map       •       H    Hide displays",middle+Vector2(0,46),19)
-		if game.haunting:label("E    Inspect lamp       •       J    Journal",middle+Vector2(0,87),18)
 		label("F2   Graphics    •    F3   Sky    •    Backspace   Save & menu    •    Esc   Resume    •    Q   Quit",middle+Vector2(0,129),17,GOLD)

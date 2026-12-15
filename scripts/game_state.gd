@@ -3,7 +3,7 @@ extends Node
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
 const LOW_SPEC:=4
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
-const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues"]
+const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom"]
 var directory:="user://"
 var pending_new_slot:=-1
 var slot:=-1
@@ -78,7 +78,7 @@ func play_main_menu():
 		if ResourceLoader.exists(LOCAL_TRACK):
 			music.stream=load(LOCAL_TRACK)
 		else:
-			music.stream=preload("res://assets/sound/breeze.wav")
+			music.stream=preload("res://assets/sound/haunts/low_water.wav")
 		music.finished.connect(music.play)
 	set_music_volume_linear(volume)
 	if not music.playing:music.play()
