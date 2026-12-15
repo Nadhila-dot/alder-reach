@@ -100,6 +100,7 @@ func _draw():
 		var offset:Vector2=((game.here-focus)*scale_map).limit_length(radius-9.)
 		draw_circle(center+offset,7,INK)
 		draw_circle(center+offset,4.5,GOLD)
+	if game.survival:game.survival.draw_map(self,center,focus,scale_map,radius)
 	marker(center+(actor-focus)*scale_map,rotation_value)
 	if large:
 		label("A L D E R    R E A C H",center-Vector2(0,radius+23.),22)
@@ -120,10 +121,13 @@ func _draw():
 	elif not game.paused and not large and Land.edge_distance(actor)<6.:
 		var hint:="Turn or reverse" if game.driving else "Turn back"
 		label("Valley edge    ·    "+hint+"    ·    R    Return to road",Vector2(middle.x,size.y-53),18,GOLD)
+	if game.survival and not game.paused:game.survival.draw(self)
+	if game.haunting and not game.paused and not large and not (game.survival and game.survival.dead):game.haunting.radio.draw(self)
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.022,.04,.043,.79))
 		label("A L D E R    R E A C H",middle-Vector2(0,119),27)
 		label("W A S D    Move or drive       •       Mouse    Look around",middle-Vector2(0,46),19)
 		label("F    Enter or exit       •       Space    Brake       •       Shift    Run",middle,19)
 		label("R    Return to road       •       M    Map       •       H    Hide displays",middle+Vector2(0,46),19)
+		if game.survival:label("E   Search / add wood    •    G   Store a ration    •    B   Eat    •    Keep a fire lit through the night",middle+Vector2(0,87),17)
 		label("F2   Graphics    •    F3   Sky    •    Backspace   Save & menu    •    Esc   Resume    •    Q   Quit",middle+Vector2(0,129),17,GOLD)
