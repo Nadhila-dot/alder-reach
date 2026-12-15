@@ -44,6 +44,7 @@ var resolution_step:=2
 const HEIGHTS:=[612,720,810,900,1080]
 var autosave:=0.
 var haunting:Haunting
+var base_cells:Dictionary
 var clues:=0
 
 func _ready():
@@ -108,9 +109,7 @@ func _ready():
 	update_camera(1.)
 	if session:
 		sky.weather(session.weather)
-	haunting=get_node_or_null("Haunts")
-	if haunting:haunting.setup(self)
-	if session:
+		if session.horror:set_horror(session.horror)
 		await RenderingServer.frame_post_draw
 		report_loading=Callable()
 		world_ready.emit()
@@ -144,6 +143,26 @@ func _exit_tree():
 func forward(angle:float) -> Vector2:
 	return Vector2(-sin(angle),-cos(angle))
 
+func set_horror(mode:int):
+	if haunting:
+		if haunting.mode==Haunting.Mode.SITES:
+			land.cells=base_cells
+			base_cells={}
+		haunting.free()
+		haunting=null
+	var night:=mode!=Haunting.Mode.OFF and mode!=Haunting.Mode.SITES
+	sky.haunt(1. if night else 0.)
+	sound.thrush.volume_db=-80. if night else -30.
+	if mode:
+		# Landmark walls only collide while their scene is active.
+		if mode==Haunting.Mode.SITES:
+			base_cells=land.cells
+			land.cells=base_cells.duplicate(true)
+		haunting=preload("res://haunts.tscn").instantiate()
+		add_child(haunting)
+		haunting.setup(self,mode)
+		haunting.mute(paused)
+
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
 	if haunting and haunting.reading:
@@ -154,6 +173,15 @@ func _unhandled_input(event:InputEvent):
 		match event.physical_keycode:
 			KEY_ESCAPE:
 				_pause(not paused)
+			KEY_N:
+				var mode:int=haunting.mode if haunting else 0
+				mode=wrapi(mode+(-1 if event.shift_pressed else 1),0,Haunting.MODES.size())
+				set_horror(mode)
+				if session:
+					session.horror=mode
+					session.save_settings()
+				hud.visible=true
+				hud.notice(Haunting.MODES[mode]+"    ·    "+Haunting.HINTS[mode])
 			KEY_E,KEY_J:
 				if haunting and not paused:haunting.interact(event.physical_keycode==KEY_J)
 			KEY_H:

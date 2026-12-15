@@ -41,12 +41,13 @@ func run():
 		return
 	state.save_settings()
 	var prefs:=ConfigFile.new()
-	check(prefs.load(folder.path_join("preferences.cfg"))==OK and not prefs.has_section_key("play","horror"),"No horror preference")
+	check(prefs.load(folder.path_join("preferences.cfg"))==OK and prefs.get_value("play","horror")==Haunt.Mode.OFF,"Horror starts off")
 	game=load("res://valley.tscn").instantiate()
 	root.add_child(game)
 	game.set_process(false)
 	game.set_physics_process(false)
 	game.inspecting=false
+	game.set_horror(Haunt.Mode.SITES)
 	night=game.haunting
 	night.rng.seed=71
 	check(night.sites.size()==5 and night.journal.pages.size()==4,"Map sites and pages")
@@ -61,9 +62,8 @@ func run():
 			var wall:Vector3=site.to_global(Vector3(2.,0.,0.))
 			check(not game.can_walk(Vector2(wall.x,wall.z)),"Solid wall at "+site.name)
 	var base_fog:float=game.sky.env.fog_density
-	press(KEY_N)
 	tick(400)
-	check(night.active==null and not night.beam.visible and night.strength==0.,"Safe spawn even after waiting and N")
+	check(night.active==null and not night.beam.visible and night.strength==0.,"Safe spawn even after waiting")
 	travel(Vector2(-62,77))
 	check(night.phase==Phase.WATCHING and night.active.name=="WidowsChapel","First approach reveals watcher")
 	check(night.beam.visible and night.beam.position.distance_to(game.car.position)<3.,"Headlights")

@@ -58,7 +58,7 @@ func _ready() -> void:
 	GameState.loading_world = false
 	if GameState.closing:
 		return
-	_progress(100, "Includes jump scares" if game.haunting else "Alder Lake")
+	_progress(100, "Includes jump scares" if game.haunting and (game.haunting.pursuing or not game.haunting.sites.is_empty()) else "Alder Lake")
 	await $UI/Controller/Background.show_camp().finished
 	await get_tree().create_timer(0.85).timeout
 	await create_tween().tween_property($UI/Controller, "modulate:a", 0.0, 0.55).finished

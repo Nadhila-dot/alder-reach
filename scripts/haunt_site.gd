@@ -11,13 +11,15 @@ const Landmark=preload("res://scripts/landmark.gd")
 var center:Vector2
 var armed:=true
 var away:=0.
-@onready var lamp:=OmniLight3D.new()
-@onready var bed:=AudioStreamPlayer3D.new()
+var lamp:OmniLight3D
+var bed:AudioStreamPlayer3D
 var bell:MeshInstance3D
 var toll:AudioStreamPlayer3D
 var swing:=0.
 
 func setup(land):
+	lamp=OmniLight3D.new()
+	bed=AudioStreamPlayer3D.new()
 	center=Vector2(global_position.x,global_position.z)
 	global_position=land.at(center)
 	Landmark.new().build(self,land)
@@ -78,5 +80,5 @@ func mute(value:bool):
 	if bell:toll.stream_paused=value
 
 func _exit_tree():
-	bed.stop()
+	if bed:bed.stop()
 	if toll:toll.stop()

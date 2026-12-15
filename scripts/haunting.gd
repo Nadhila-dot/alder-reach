@@ -5,9 +5,22 @@ const Journal=preload("res://scripts/keeper.gd")
 const Land=preload("res://scripts/land.gd")
 const Site=preload("res://scripts/haunt_site.gd")
 const Page=preload("res://scripts/keeper_page.gd")
+enum Mode { OFF, EERIE, HUNTED, MYSTERY, ALL, SITES }
+const MODES=["Off","Eerie","Hunted","Mystery","All","Sites"]
+const HINTS=[
+	"Explore the valley as usual.",
+	"Fog, footsteps and a distant figure.",
+	"A creature follows you. Includes jump scares.",
+	"Follow four lamps to uncover the keeper’s story.",
+	"Follow the lamps while being hunted. Includes jump scares.",
+	"Five haunted places with local fog, sounds and jump scares."
+]
 enum Phase { HIDDEN, WATCHING, PURSUIT, SILENCE, LUNGE }
 
 var game
+var mode:int
+var pursuing:bool:
+	get:return mode==Mode.HUNTED or mode==Mode.ALL
 var sites:Array[Site]=[]
 var active:Site
 var strength:=0.
@@ -26,14 +39,18 @@ var clock:=0.
 var side:=1.
 var blocked:=0.
 
-func setup(world):
+func setup(world,profile:int):
+	mode=profile
+	if mode!=Mode.SITES:
+		strength=1.
+		time_left=3.2
 	game=world
 	var pages:Array[Page]=[]
 	for child in get_children():
-		if child is Site:
+		if child is Site and mode==Mode.SITES:
 			child.setup(game.land)
 			sites.append(child)
-		elif child is Page:pages.append(child)
+		elif child is Page and mode in [Mode.MYSTERY,Mode.ALL,Mode.SITES]:pages.append(child)
 	if not pages.is_empty():
 		journal=Journal.new()
 		add_child(journal)
@@ -93,10 +110,11 @@ func _appear(actor:Vector2):
 	var eye:Vector3=game.camera.position
 	var best:=INF
 	var spot:=Vector2.ZERO
-	for i in 32:
+	for i in (32 if active else 40):
 		var angle:=rng.randf_range(.18,.64)*(1. if i%2 else -1.)
-		var p:=actor+facing.rotated(angle)*rng.randf_range(8.,16.)
-		if not _safe(p) or p.distance_to(active.center)>active.radius:continue
+		var reach:=rng.randf_range(8.,16.) if active else rng.randf_range(12.,22.)
+		var p:=actor+facing.rotated(angle)*reach
+		if not _safe(p) or (active and p.distance_to(active.center)>active.radius):continue
 		var road:float=game.land.road(p)
 		if road<3.2 or Land.BRIDGE.has_point(p):continue
 		var face:Vector3=game.land.at(p)+Vector3.UP*1.9
@@ -114,13 +132,17 @@ func _appear(actor:Vector2):
 			spot=p
 	# A tight bend can hide every gap. Use the entrance facing the trail.
 	if best==INF:
+		if not active:
+			time_left=2.
+			return
 		var door:=active.to_global(Vector3(0,0,2.98))
 		spot=Vector2(door.x,door.z)
 		if not _safe(spot):return
 	visitor.position=game.land.at(spot)
 	visitor.visible=true
 	phase=Phase.WATCHING
-	time_left=1.45 if active.encounter=="Hunt" else 5.
+	if active:time_left=1.45 if active.encounter=="Hunt" else 5.
+	else:time_left=3.8 if pursuing else 7.
 	blocked=0.
 	side=-side
 
@@ -131,6 +153,9 @@ func _vanish():
 	steps.stop()
 	if active:active.bed.stream_paused=false
 	active=null
+	if mode!=Mode.SITES:
+		time_left=rng.randf_range(18.,33.) if pursuing else rng.randf_range(10.,21.)
+		footfall=time_left-2.1
 
 func _step_toward(actor:Vector2,dt:float):
 	var p:=Vector2(visitor.position.x,visitor.position.z)
@@ -206,14 +231,22 @@ func advance(dt:float):
 	clock+=dt
 	if journal:journal.flicker(clock)
 	var actor:Vector2=game.here if game.driving else game.walker
-	var inside:=_region(actor,dt)
-	if not active:
+	var local:=mode==Mode.SITES
+	var inside:=_region(actor,dt) if local else false
+	if local and not active:
 		if inside and strength>.3:
 			footfall-=dt
 			if footfall<=0.:_footsteps()
 		else:steps.stop()
 		return
 	time_left-=dt
+	if not local:
+		_light()
+		if phase==Phase.HIDDEN:
+			footfall-=dt
+			if footfall<=0.:_footsteps()
+			if time_left<=0.:_appear(actor)
+			if phase==Phase.HIDDEN:return
 	if phase==Phase.SILENCE:
 		if time_left>0.:return
 		_lunge()
@@ -221,11 +254,12 @@ func advance(dt:float):
 		footfall-=dt
 		if footfall<=0.:_footsteps()
 		var distance:=Vector2(visitor.position.x,visitor.position.z).distance_to(actor)
-		var hunting:=active.encounter=="Hunt"
+		var hunting:=active.encounter=="Hunt" if local else pursuing
 		if time_left<=0. and phase==Phase.WATCHING and hunting:
 			phase=Phase.PURSUIT
 			time_left=23.
-		if time_left<=0. or blocked>2. or (not hunting and distance<4.):
+		var too_close:=distance<(4. if local else 7.)
+		if time_left<=0. or blocked>2. or (not hunting and too_close) or (not local and distance>46.):
 			_vanish()
 			return
 		var eye:Vector3=game.camera.position

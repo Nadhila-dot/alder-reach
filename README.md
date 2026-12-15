@@ -22,7 +22,7 @@ To contribute, fork this repository, clone your fork, create a branch and open a
 
 ## The Night Keeper
 
-This valley contains sudden sounds, close-up jump scares and pursuit. The red marks on the full map show haunted places. The gold dot leads to the next keeper’s lamp. You can encounter the visitor in the car or on foot, even if you skip the lamps.
+Select **Sites** in the Horror settings to visit five haunted locations. This mode contains sudden sounds, close-up jump scares and pursuit. The red marks on the full map show haunted places. The gold dot leads to the next keeper’s lamp. You can encounter the visitor in the car or on foot, even if you skip the lamps.
 
 Listen for a bell at the first fork. The uphill road leads to a circle of carved faces in High Pines. Take the lake road to follow Mara’s four letters past the boarded house and across North Crossing. Stop near each lamp to inspect it. The journal saves with your trip, and reading a page pauses the encounter.
 
@@ -70,6 +70,20 @@ The main loop runs about 760 m and the upper road about 313 m. The playable squa
 
 Drive off either road to explore. The 4×4 rolls over low rocks and fallen logs up to 62 cm high. Aim straight up a steep bank and hold **W**. The speedometer shows **4L** when low range engages automatically. On the steepest climbs the truck crawls at about 9 km/h. Low range also works in reverse and on descents. Trees, tall boulders, deep water and sheer faces still block the way. Press **R** to return to the nearest road.
 
+### Optional horror modes
+
+Choose **Settings → Horror** or press **N** while exploring. **Shift + N** cycles backwards. The game starts with horror off and remembers your choice across trips. Switch back to **Off** to restore the current sky and normal forest sounds.
+
+| Mode | What happens |
+| --- | --- |
+| Eerie | Fog rolls in. Headlights or a hand torch light your way. Listen for a second pair of footsteps and watch the treeline. |
+| Hunted | The masked figure follows you. It moves faster when your back is turned. Escape in the 4×4 or risk a brief jump scare with sound. |
+| Mystery | Follow the keeper’s lamps from the fork to North Crossing. The figure keeps its distance. |
+| Sites | Explore five marked places with local encounters, fog, audio, jump scares and the keeper’s journal. |
+| All | Investigate the mystery while the creature hunts you. Includes jump scares. |
+
+In **Mystery**, **All** or **Sites**, follow the gold marker. Stop by a lit lamp and press **E** to inspect it from the car or on foot. **J** opens the journal, **A/D** turn pages and **Esc** closes it. Reading pauses movement and the hunt. Each trip saves its own clues. Changing modes preserves your progress.
+
 ## Forest detail
 
 Drive about 12 m from the start, stop, press **F**, and walk back uphill on the left side of the road. Turn toward the parked car from under the first low oak to see the [backlit leaves](previews/forest/current/leaves.jpg). Walk up to the trunk to inspect the [bark and vines](previews/forest/current/roots.jpg). The uphill road has mixed-age conifers, fern colonies and exposed rock. See the [clearing](previews/forest/current/glade.jpg) and [forest floor](previews/forest/current/bracken.jpg).
@@ -102,7 +116,7 @@ The sky uses a static cloud field. Lighting presets change the colour, coverage 
 
 The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
 
-Edit the markers under `Haunts` in `valley.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
+Edit the markers under `Haunts` in `haunts.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
 
 The scene order of keeper page markers defines the journal order. Use `{driver}` in a note for the saved driver name. Keep existing pages in order to preserve progress in older saves. Sites and journal pages load separately from the terrain cache.
 
@@ -114,6 +128,7 @@ godot --headless --script res://tools/bake.gd
 godot --headless --script res://tests/traversal.gd -- --baked
 godot --headless --script res://tests/foliage.gd -- --baked
 ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/horror.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/modes.gd -- --baked
 mkdir -p release
 godot --headless --export-release macOS "release/Alder Reach.app"
 ```

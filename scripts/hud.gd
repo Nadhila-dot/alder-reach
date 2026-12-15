@@ -116,7 +116,7 @@ func _draw():
 		label("High Pines",center+Vector2(-132,-19)*scale_map,15)
 		label("Alder Lake",center+Vector2(13,4)*scale_map,17)
 		var key:="M    Close map"
-		if game.haunting:key="Red    Haunts       •       Gold    Lamp       •       "+key
+		if game.haunting and not game.haunting.sites.is_empty():key="Red    Haunts       •       Gold    Lamp       •       "+key
 		label(key,center+Vector2(0,radius+39.),16)
 	elif game.driving:
 		var at:=size-Vector2(49,58)
@@ -138,5 +138,6 @@ func _draw():
 		label("W A S D    Move or drive       •       Mouse    Look around",middle-Vector2(0,46),19)
 		label("F    Enter or exit       •       Space    Brake       •       Shift    Run",middle,19)
 		label("R    Return to road       •       M    Map       •       H    Hide displays",middle+Vector2(0,46),19)
-		if game.haunting:label("E    Inspect lamp       •       J    Journal",middle+Vector2(0,87),18)
+		var mode:String=game.Haunting.MODES[game.haunting.mode] if game.haunting else "Off"
+		label("N    Horror   ·   "+mode+"       •       E    Inspect       •       J    Journal",middle+Vector2(0,87),18)
 		label("F2   Graphics    •    F3   Sky    •    Backspace   Save & menu    •    Esc   Resume    •    Q   Quit",middle+Vector2(0,129),17,GOLD)
