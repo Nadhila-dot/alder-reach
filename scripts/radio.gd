@@ -35,6 +35,14 @@ func mute(value:bool):
 func _exit_tree():
 	for voice in [water,drums,receiver]:voice.stop()
 
+func reset():
+	pressure=0.
+	silence=0.
+	remaining=0.
+	pending.clear()
+	heard.clear()
+	receiver.stop()
+
 func visit(site):
 	if heard.has(site) or site.transmission.is_empty():return
 	heard[site]=true

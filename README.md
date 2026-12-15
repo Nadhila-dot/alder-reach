@@ -20,6 +20,17 @@ Godot includes everything needed to play with the tracked assets. The Blender ge
 
 To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
 
+## Survive until dawn
+
+Start a trip in daylight. You have three minutes to prepare, then two minutes of night. Each sunrise counts another night survived. The valley gets colder over successive nights. Press **M** to find the mint supply squares and amber camp symbols.
+
+1. Stop near a crate, press **F** to get out, then **E** on foot to take one log and one ration. Crates refill at dawn.
+2. Find a second crate, then press **E** twice beside a camp to stack both logs. Each log burns for 65 seconds. The fire starts at nightfall. An orange tent marks a stocked camp.
+3. Stay within the firelight to regain warmth and keep the visitor out. A well-fed survivor also heals there. The vehicle slows heat loss. An unheated night in the car can still kill you.
+4. Eat with **B**. You can leave food in the camp pantry with **G**. If your backpack is empty, **B** at the same camp eats a stored ration.
+
+Hunger, freezing and close encounters can cost health. At zero health, press **Enter** to restart the same day at dawn with fresh supplies. Saving and resuming a trip keeps the world clock, spent crates, camp stores and personal inventory. This version is single-player.
+
 ## The Fourth Knock
 
 Two friends went missing on the lake road. At 02:16 their voices start to come through your radio. Listen to where the knocks come from. The fourth one is always closer.
@@ -49,6 +60,10 @@ Performance caps the scene at 720p and simplifies detail on foot. Low spec caps 
 | --- | --- |
 | W A S D or arrows | Drive or walk. Hold S to reverse |
 | Space | Brake |
+| E | Search a supply crate or put one log on the campfire while on foot |
+| B | Eat a ration from your pack or the nearby pantry |
+| G | Put one ration into the camp pantry while on foot |
+| Enter | Retry at dawn after a death |
 | F | Step out when stopped or get in near the car |
 | Shift | Run on foot |
 | Mouse | Look around |
@@ -99,6 +114,8 @@ The sky uses a static cloud field. Lighting presets change the colour, coverage 
 
 The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
 
+The Survival node in `valley.tscn` owns the length of each phase and the locations of camps and supply drops. Store names are persistent save keys. Keep them stable when moving a marker. The four close encounters use different blocking and sounds, with each played once before reshuffling.
+
 Edit the markers under `Haunts` in `valley.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
 
 Set `nightfall` and `stalking_distance` on the map’s Haunts node. A site’s `transmission` uses `SPEAKER|message` and plays once per drive through the valley. The Missing marker controls the rail positions and references the chapel and the clock. The geometry and encounters load separately from the terrain cache.
@@ -111,6 +128,7 @@ godot --headless --script res://tools/bake.gd
 godot --headless --script res://tests/traversal.gd -- --baked
 godot --headless --script res://tests/foliage.gd -- --baked
 ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/horror.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/survival.gd -- --baked
 mkdir -p release
 godot --headless --export-release macOS "release/Alder Reach.app"
 ```

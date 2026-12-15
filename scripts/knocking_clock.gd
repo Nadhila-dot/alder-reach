@@ -59,6 +59,14 @@ func _voice(sample:AudioStream)->AudioStreamPlayer3D:
 	add_child(voice)
 	return voice
 
+func reset():
+	elapsed=-1.
+	beat=0
+	riding=false
+	casing.transform=Transform3D.IDENTITY
+	minute.rotation.z=-TAU*16./60.
+	for voice in [knock,breath,gears]:voice.stop()
+
 func begin():
 	if elapsed>=0.:return
 	elapsed=0.

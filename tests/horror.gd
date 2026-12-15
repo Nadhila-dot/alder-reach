@@ -60,6 +60,8 @@ func run():
 		if site.landmark in ["Chapel","Cabin"]:
 			var wall:Vector3=site.to_global(Vector3(2.,0.,0.))
 			check(not game.can_walk(Vector2(wall.x,wall.z)),"Solid wall at "+site.name)
+	game.survival.elapsed=game.survival.day_seconds+21.
+	tick(22)
 	var base_fog:float=game.sky.env.fog_density
 	press(KEY_N)
 	tick(400)
@@ -100,7 +102,7 @@ func run():
 	travel(Vector2(-56,-26))
 	check(night.phase==Phase.SILENCE and night.active.name=="KnockingHouse","Cabin ambush starts with silence")
 	tick(8)
-	check(night.phase==Phase.LUNGE and night.visitor.visible,"Mask in camera")
+	check(night.phase==Phase.LUNGE and night.fright.visible and night.fright.last==night.fright.Kind.GRIP,"Cabin hands reach into view")
 	var clock=night.get_node("KnockingHouse").relic
 	tick(10)
 	check(clock.riding and clock.beat==3,"Third knock brings clock")
@@ -156,9 +158,9 @@ func run():
 	game.update_camera(1.)
 	tick(6)
 	check(night.visitor.position.distance_to(still)>.4,"Looking away lets it close in")
-	tick(9)
+	tick(8)
 	check(night.phase==Phase.LUNGE,"Unseen visitor attacks")
-	tick(12)
+	tick(17)
 	check(night.phase==Phase.HIDDEN,"Unseen visitor recedes")
 	night.radio.update(.1,1.,false,.6,true)
 	check(night.radio.drums.volume_db<=-79. and night.radio.water.volume_db<=-79.,"Music toggle covers both layers")

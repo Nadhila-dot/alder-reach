@@ -24,6 +24,14 @@ func _ready():
 	add_child(murmur)
 	if relic:relic.answered.connect(_answer)
 
+func reset():
+	in_car=0.
+	crossed.fill(false)
+	murmur.stop()
+	for echo in pair:
+		echo.visible=false
+		echo.turn=0.
+
 func _answer():
 	in_car=5.2
 
