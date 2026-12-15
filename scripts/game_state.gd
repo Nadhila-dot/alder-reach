@@ -78,7 +78,7 @@ func play_main_menu():
 		if ResourceLoader.exists(LOCAL_TRACK):
 			music.stream=load(LOCAL_TRACK)
 		else:
-			music.stream=preload("res://assets/sound/breeze.wav")
+			music.stream=preload("res://assets/sound/haunts/low_water.wav")
 		music.finished.connect(music.play)
 	set_music_volume_linear(volume)
 	if not music.playing:music.play()

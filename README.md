@@ -16,9 +16,17 @@ A small, original Godot 4.6.2 exploration game. Start on the western side of Ald
 2. Import `project.godot` in Godot and let the editor finish importing the assets.
 3. Press **F5**, start a trip and choose a save slot. The first trip generates the valley locally. To cache it for faster starts, follow [Development](#development).
 
-Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play forest ambience unless an optional local track is installed.
+Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play the Low Water theme unless an optional local track is installed.
 
 To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
+
+## The Fourth Knock
+
+Two friends went missing on the lake road. At 02:16 their voices start to come through your radio. Listen to where the knocks come from. The fourth one is always closer.
+
+Explore in any order, by car or on foot. The valley contains sudden sounds, pursuit and close-up jump scares. The fog thickens under trees and near old buildings. On foot, watch what moves when you turn away. The radio pairs distorted sounds with short captions. Hide the HUD with **H** to hide those captions too.
+
+The music setting controls both layers of the score. The volume slider also controls the haunt sounds. Turning off the music leaves the original forest, vehicle and in-world effects audible.
 
 ## Exploring the valley
 
@@ -91,6 +99,10 @@ The sky uses a static cloud field. Lighting presets change the colour, coverage 
 
 The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
 
+Edit the markers under `Haunts` in `valley.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
+
+Set `nightfall` and `stalking_distance` on the map’s Haunts node. A site’s `transmission` uses `SPEAKER|message` and plays once per drive through the valley. The Missing marker controls the rail positions and references the chapel and the clock. The geometry and encounters load separately from the terrain cache.
+
 After changing the terrain, road, or placement logic, regenerate the export cache with the bake script. From the project directory, with the Godot executable available as `godot`, use the following commands as needed.
 
 ```sh
@@ -98,6 +110,7 @@ godot --headless --import
 godot --headless --script res://tools/bake.gd
 godot --headless --script res://tests/traversal.gd -- --baked
 godot --headless --script res://tests/foliage.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/horror.gd -- --baked
 mkdir -p release
 godot --headless --export-release macOS "release/Alder Reach.app"
 ```

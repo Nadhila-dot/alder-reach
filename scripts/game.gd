@@ -4,6 +4,7 @@ const Forest=preload("res://scripts/forest.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
 const Crossing=preload("res://scripts/crossing.gd")
 const Wagon=preload("res://scripts/wagon.gd")
+const Haunting=preload("res://scripts/haunting.gd")
 const Hud=preload("res://scripts/hud.gd")
 const SPAWN=Vector2(-61,95)
 var sound:=preload("res://scripts/soundscape.gd").new()
@@ -42,6 +43,7 @@ var headroom:=0.
 var resolution_step:=2
 const HEIGHTS:=[612,720,810,900,1080]
 var autosave:=0.
+var haunting:Haunting
 
 func _ready():
 	var start:=Time.get_ticks_msec()
@@ -105,6 +107,9 @@ func _ready():
 	update_camera(1.)
 	if session:
 		sky.weather(session.weather)
+	haunting=get_node_or_null("Haunts")
+	if haunting:haunting.setup(self)
+	if session:
 		await RenderingServer.frame_post_draw
 		report_loading=Callable()
 		world_ready.emit()
@@ -199,6 +204,7 @@ func _pause(value:bool):
 		photo.save_jpg(session.path(session.slot)+".jpg",.88)
 	paused=value
 	sound.mute(value)
+	if haunting:haunting.mute(value)
 	if paused:hud.visible=true
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if value else Input.MOUSE_MODE_CAPTURED
 
@@ -269,6 +275,7 @@ func _process(dt:float):
 		_track_frame_time(dt)
 	sound.update(self,dt)
 	update_camera(dt)
+	if haunting:haunting.advance(dt)
 
 # Limit resolution changes to sustained misses. Leave the forest and its
 # shadow volumes untouched when the load changes on a turn or at a clearing.

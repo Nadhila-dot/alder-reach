@@ -120,6 +120,7 @@ func _draw():
 	elif not game.paused and not large and Land.edge_distance(actor)<6.:
 		var hint:="Turn or reverse" if game.driving else "Turn back"
 		label("Valley edge    ·    "+hint+"    ·    R    Return to road",Vector2(middle.x,size.y-53),18,GOLD)
+	if game.haunting and not game.paused and not large:game.haunting.radio.draw(self)
 	if game.paused:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.022,.04,.043,.79))
 		label("A L D E R    R E A C H",middle-Vector2(0,119),27)
