@@ -84,7 +84,7 @@ func _house(chapel:bool):
 		# An old search notice under the eaves. The clock still reads this time.
 		box(tar,Vector3(0,2.78,2.54),Vector3(2.56,.465,.08),.015)
 		var notice:=Label3D.new()
-		notice.text="MISSING    /    MARA  &  ELI\nLAST SEEN AT THE CROSSING     02:16"
+		notice.text="BELLWETHER    /    FERRY MEMORIAL\nSUNK AT THE CROSSING     02:16"
 		notice.font_size=40
 		notice.pixel_size=.00291
 		notice.modulate=Color("e0c8a6")
@@ -98,6 +98,12 @@ func _house(chapel:bool):
 	else:
 		for i in 3:
 			box(tar,Vector3(.18,3.25+i*.21,2.39),Vector3(1.85,.16,.13),0.,Vector3(0,0,.08*i-.15))
+		var plaque:=Label3D.new()
+		plaque.text="M E R C Y    H O U S E"
+		plaque.position=Vector3(0,2.79,2.53)
+		plaque.pixel_size=.0036
+		plaque.modulate=Color("ffe5be")
+		site.add_child(plaque)
 		# A figure just inside, facing out through the doorway.
 		_mask(Vector3(0,1.88,-2.02),0.)
 		for i in 7:

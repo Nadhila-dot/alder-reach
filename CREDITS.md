@@ -4,6 +4,8 @@ The terrain, roads, shader effects, vegetation layout, vehicle, and synthesized 
 
 The visitor, the two missing hikers, the landmarks and The Fourth Knock are original to Alder Reach. The score and effects in `assets/sound/haunts` use synthesized strings, music box tones, drums, filtered noise, resonant bells and wordless voices.
 
+The Bellwether story adapts the supplied original concept *The Empty Place*. The shipwreck, the Mercy House interiors and the spirit trail use procedural meshes. The storm, porcelain, chair and borrowed-body cues were synthesized for this adaptation.
+
 The Blender generator in `art/habitat.py` creates the editable collection in `art/Alder Reach.blend` and exports the eleven meshes in `assets/habitat/woodland.glb`. Godot applies the bark and rock maps credited below to the timber and ledges.
 
 The distant crown textures are eight views of each of 18 tree forms generated in this project. The Godot script in `tools/crowns.gd` bakes their colour, coverage and normal directions. The fir sprays come from the original needle generator in `tools/fir.ts`. The shrubs share the cottonwood twig material.

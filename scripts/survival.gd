@@ -91,7 +91,8 @@ func interact(key:Key):
 		wood+=1
 		meals+=1
 		drop.refresh(night,elapsed)
-		game.hud.notice("+1 wood    ·    +1 ration")
+		if game.island:game.island.glass+=1
+		game.hud.notice("+1 wood    ·    +1 ration    ·    +1 dreamglass")
 
 func damage(amount:float,reason:String):
 	if dead or amount<=0.:return
@@ -131,6 +132,7 @@ func advance(dt:float):
 	var exertion:float=0. if game.driving else game.walking_speed
 	food=maxf(0.,food-dt*(.22+.017*exertion))
 	var cold:float=(1.14 if game.driving else 1.47)+minf(.35,.035*(day-1))
+	if game.mercy and game.mercy.sheltered:protected=true
 	if protected:warmth=minf(100.,warmth+dt*5.)
 	elif night:warmth=maxf(0.,warmth-dt*cold)
 	else:warmth=minf(100.,warmth+dt*1.45)
@@ -170,6 +172,7 @@ func restore(data:Dictionary):
 
 func retry():
 	if not dead:return
+	if game.mercy:game.mercy.retry()
 	game.driving=true
 	game.here=game.SPAWN
 	game.yaw=0.
@@ -220,6 +223,7 @@ func draw(hud):
 		hud.draw_rect(Rect2(123,y-9,175,6),Color("415052"))
 		hud.draw_rect(Rect2(123,y-9,1.75*levels[i],6),colors[i] if levels[i]>20. else Color("ff4935"))
 	hud.label("Wood  %d     /     Rations  %d     ·     B  Eat"%[wood,meals],Vector2(43,171),15,hud.PAPER,left)
+	if game.mercy and (game.mercy.indoor or game.mercy.prompt()!=""):return
 	var camp:=nearest(camps,WARM_RADIUS)
 	var drop:=nearest(drops,3.5)
 	var hint:=""

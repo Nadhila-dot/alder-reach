@@ -51,7 +51,7 @@ func visit(site):
 func fourth_knock():
 	remaining=0.
 	receiver.stop()
-	pending.push_front("{driver}|I’ve got them both. There’s room for one more.")
+	pending.push_front("{driver}|I remember Robin. There’s room at our table.")
 
 func update(dt:float,danger:float,quiet:bool,volume:float,music_muted:bool):
 	# The two loops share a downbeat. Keep them in phase through the silences.

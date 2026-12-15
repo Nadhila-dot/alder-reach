@@ -3,7 +3,7 @@ extends Node
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
 const LOW_SPEC:=4
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
-const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","survival_data"]
+const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","survival_data","mercy_data"]
 var directory:="user://"
 var pending_new_slot:=-1
 var slot:=-1
@@ -129,6 +129,7 @@ func checkpoint(game)->bool:
 	save.set_value("trip","time",int(Time.get_unix_time_from_system()))
 	if game:
 		if game.survival:game.survival_data=game.survival.snapshot()
+		if game.mercy:game.mercy_data=game.mercy.snapshot()
 		for key in FIELDS:save.set_value("trip",key,game.get(key))
 	var file:=path(slot)
 	if save.save(file+".tmp")!=OK:return false

@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/haunting.gd" id="2"]
@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://scripts/survival.gd" id="survival"]
 [ext_resource type="Script" path="res://scripts/outpost.gd" id="outpost"]
 
+[ext_resource type="Script" path="res://scripts/bellwether.gd" id="island"]
+[ext_resource type="Script" path="res://scripts/mercy.gd" id="mercy"]
+
 [node name="AlderReach" type="Node3D"]
 script = ExtResource("1")
 
@@ -26,7 +29,7 @@ position = Vector3(-70, 0, 70)
 rotation = Vector3(0, 1.570796, 0)
 script = ExtResource("3")
 landmark = "Chapel"
-transmission = "MARA|You saw the missing poster. Eli and I are right behind you."
+transmission = "MARA|The ferry went down at 02:16. Read the book in the chapel."
 encounter = "Watch"
 radius = 23.0
 trigger = 15.0
@@ -38,7 +41,7 @@ position = Vector3(-91, 0, 46)
 rotation = Vector3(0, 1.95, 0)
 script = ExtResource("3")
 landmark = "Circle"
-transmission = "ELI|The thread goes over your eyes. Otherwise it can see through you."
+transmission = "ELI|I watched our boat split in two. Who was waving from the beach?"
 encounter = "Hunt"
 radius = 28.0
 trigger = 17.0
@@ -49,7 +52,7 @@ position = Vector3(-52, 0, -33)
 rotation = Vector3(0, -0.66, 0)
 script = ExtResource("3")
 landmark = "Cabin"
-transmission = "MARA|We only knocked three times. Who did the fourth one?"
+transmission = "MARA|Count hands before you go upstairs. Never count a voice."
 encounter = "Ambush"
 radius = 28.0
 trigger = 10.0
@@ -64,7 +67,7 @@ position = Vector3(3, 0, -108)
 rotation = Vector3(0, 2.97, 0)
 script = ExtResource("3")
 landmark = "Gate"
-transmission = "ELI|They pulled our car out of the lake. We were both in it."
+transmission = "ELI|Mara sounds different on the second tape. Listen to the last line."
 encounter = "Hunt"
 radius = 27.0
 trigger = 14.0
@@ -75,7 +78,7 @@ position = Vector3(45, 0, -109)
 rotation = Vector3(0, 2.85, 0)
 script = ExtResource("3")
 landmark = "Belfry"
-transmission = "MARA|We heard your voice under the bridge long before you got here."
+transmission = "MARA|He knocked from inside a cupboard. My son was still at sea."
 encounter = "Ambush"
 radius = 23.0
 trigger = 12.0
@@ -186,3 +189,18 @@ script = ExtResource("outpost")
 position = Vector3(-46, 0, 125)
 rotation = Vector3(0, -0.59, 0)
 script = ExtResource("outpost")
+
+[node name="Bellwether" type="Node3D" parent="."]
+script = ExtResource("island")
+
+[node name="Spoor" type="Marker3D" parent="Bellwether"]
+position = Vector3(-19, 0, 166)
+
+[node name="Salt" type="Marker3D" parent="Bellwether"]
+position = Vector3(-19, 0, 152)
+
+[node name="WhiteHart" type="Marker3D" parent="Bellwether"]
+position = Vector3(-19, 0, 146)
+
+[node name="Mercy" type="Node3D" parent="."]
+script = ExtResource("mercy")
