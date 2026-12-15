@@ -60,9 +60,24 @@ func run():
 	await shot("start")
 	current_scene.name_field.text="Road Trip"
 	current_scene._confirm()
+	await shot("prologue")
+	check(current_scene.intro!=null,"Opening before loading")
+	var begin:=InputEventMouseButton.new()
+	begin.button_index=MOUSE_BUTTON_LEFT
+	begin.position=current_scene.intro.button.get_center()
+	begin.pressed=true
+	current_scene.intro._input(begin)
 	await shot("load")
 	if not await wait_for_game():return
-	await shot("drive")
+	await shot("arrival")
+	check(current_scene.mercy.panel=="arrival" and not current_scene.driving,"Wreck opening")
+	current_scene.inspecting=false
+	var start_event:=InputEventKey.new()
+	start_event.pressed=true
+	start_event.physical_keycode=KEY_E
+	current_scene._unhandled_input(start_event)
+	await shot("beach")
+	current_scene.driving=true
 	check(state.slot==0 and current_scene.sky.hour==1,"New game and sky")
 	current_scene.here=Vector2(6.,-114.)
 	current_scene.yaw=-PI*.5

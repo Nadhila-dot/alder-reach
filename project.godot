@@ -11,6 +11,8 @@ config_version=5
 [application]
 
 config/name="Alder Reach"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Alder Reach/Mercy House"
 run/main_scene="res://main_menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 boot_splash/bg_color=Color(0.029, 0.045, 0.05, 1)

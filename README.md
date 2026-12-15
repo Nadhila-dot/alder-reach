@@ -1,6 +1,35 @@
 # Alder Reach
 
-A small, original Godot 4.6.2 exploration game. Start on the western side of Alder Lake, looking down the road toward the first fork. The right fork follows the water to North Crossing. The left fork climbs through High Pines before joining the lakeside road again.
+**The Empty Place** is a single-player survival horror test built in Godot 4.6.2. Twenty-five years after the fire at Mercy House, Mara Venn sends a recording to the children she saved. Their boat breaks apart in an unnatural storm. You wake alone on Bellwether Island.
+
+## Thirteen Vigils
+
+When you start a new slot, press **E** on the prologue to play the extended campaign, or **K** for the shorter investigation. Both have three endings. Existing saves keep their original route. The choice only appears at first landfall.
+
+The extended route interleaves thirteen night encounters with the investigation. Collect the chapel ledger, listen to the cassette in the kitchen and check both dressers. The bells above the stairs count down as you progress. After the fourth vigil you can go upstairs, after the ninth you can cross into the Unkept, and after the thirteenth you can complete the register.
+
+- **J** shows the next action and **M** marks the destination. Use **N** to read your vigil archive and **A / D** to revisit pages.
+- Press **Z** on foot near a marked clue or night encounter. At a prepared destination during daylight you can spend a ration to call dusk. You can also reach nightfall through normal play. Each night supports one completed vigil. Use your remaining time to prepare the next expedition or press **U** beside a camp with enough fuel to rest until dawn.
+- **V** raises and lowers the mourning camera outdoors after you find it. Stand still and keep a shrine mask centred from 2–12 metres away until the exposure completes. Open **J**, then **V** for the album. Completing the set slows possession in the Unkept. The short route also includes this optional investigation.
+- **The lost roll** is an optional mystery on the long route. After finding the camera, look for pink rings on **M**. Approach on foot, raise the camera with **V** and hold the figure in the centre. **N** then **V** brings up the eight frames. Each pair earns a salt knot or a spare ration if one is already tied. Develop all eight before signing for an extra line in each ending.
+- Use **1, 2, 3** to play the memorial bells. Watch the highlighted keys or listen to the notes. Some melodies must be played backwards. **R** repeats the sequence and **Esc** leaves it for later.
+- Follow the instruction during a face encounter. Keep the figure in sight or turn away, stay within eight metres and let the ring fill. Press **Z** to abandon the attempt. A cord must travel on foot. Getting in the truck breaks it.
+- **C**, then **4** spends two dreamglass on a salt knot. It absorbs one outdoor strike. Sharing a memory in the Unkept also makes your trail easier for the watcher to follow.
+
+## First trip
+
+Choose **Start**, name your survivor and choose a route on the prologue. Use **P** to read the story from the title menu or replay it during a saved trip. Reading pauses survival and possession.
+
+Search the red case at the wreck with **E**, then turn inland toward the road. The gold dot marks the 4×4. Follow the diamond to your current objective or press **M** to see the gold ring on the map. Approach a marked object and press **E** when its prompt appears.
+
+Open **J** for the next action and a breakdown of your evidence. The journal checks each identity separately. If you hear the original recording before you have everything, the page lists only what you still need. You can return for missed clues without losing the names you restored.
+
+- **C** opens the field kit. The three dreamglass from the wreck cover an Echo Bow and one body ward. The bound bow lets you track a white hart. Find the blue prints north of the boat, follow them on foot with **E**, and finish the spirit hunt for food and more glass. A new trail appears at dawn. Hot broth spends a log and a ration to restore warmth, food and health.
+- Follow the trail or explore freely. Search the chapel register and inspect the kitchen table, camera and signed transcript. Use the far door to reach the infirmary. The first use of the traveler’s cot establishes shelter. A second use projects into the Unkept.
+- A crafted ward automatically slows possession for one crossing. **T** offers to share a burden with Mara. Accepting relieves pressure but gives the Relative another memory. **X** recalls you and leaves a traveler behind. If Mara is with you, the game asks you to confirm first. To rescue someone, return to your cot in the Unkept and use **E**.
+- The register requires a deliberate choice and confirmation. There are three endings. Each save keeps its decision and allows free exploration afterward. Start another slot to try a different choice.
+
+The solo test uses a separate save directory under `Alder Reach/Mercy House`. It includes the kitchen, infirmary, and two remembered rooms. Co-op, additional village interiors and a larger campaign remain future work. The outdoors contains sudden sounds, pursuit and close-up scares. Story panels pause the simulation. Speech is presented in text with original synthesized sound cues.
 
 ![Alder Reach in Godot, looking up the forest road toward the ridge](previews/trees/after/ridge.jpg)
 
@@ -14,18 +43,35 @@ A small, original Godot 4.6.2 exploration game. Start on the western side of Ald
    ```
 
 2. Import `project.godot` in Godot and let the editor finish importing the assets.
-3. Press **F5**, start a trip and choose a save slot. The first trip generates the valley locally. To cache it for faster starts, follow [Development](#development).
+3. Press **F5**, start a trip and choose a save slot. The first trip generates the island locally. To cache it for faster starts, follow [Development](#development).
 
-Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play forest ambience unless an optional local track is installed.
+Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play the Low Water theme unless an optional local track is installed.
 
 To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
 
-## Exploring the valley
+## Survive until dawn
 
-- The first meadow is just past the starting bend. Look left at the fork for a stag in the grass. It turns its head and stays in the clearing.
-- Follow the left road uphill to see the snowy divide above High Pines. The two branches rejoin before the bridge.
+Start a trip in daylight. You have three minutes to prepare, then two minutes of night. Each sunrise counts another night survived. The valley gets colder over successive nights. Press **M** to find the mint supply squares and amber camp symbols.
+
+1. Stop near a crate, press **F** to get out, then **E** on foot to take one log, one ration and one dreamglass. Crates refill at dawn.
+2. Find a second crate, then press **E** twice beside a camp to stack both logs. Each log burns for 65 seconds. The fire starts at nightfall. An orange tent marks a stocked camp.
+3. Stay within the firelight to regain warmth and keep the visitor out. A well-fed survivor also heals there. The vehicle slows heat loss. An unheated night in the car can still kill you.
+4. Eat with **B**. You can leave food in the camp pantry with **G**. If your backpack is empty, **B** at the same camp eats a stored ration.
+
+Hunger, freezing and close encounters can cost health. At zero health, press **Enter** to restart the same day at dawn with fresh supplies. Saving and resuming a trip keeps the world clock, spent crates, camp stores and personal inventory. This version is single-player.
+
+## Haunted sites
+
+The fog thickens under trees and near old buildings. On foot, watch what moves when you turn away. The radio pairs distorted sounds with short captions. Hide the HUD with **H** to hide those captions too.
+
+The music setting controls both layers of the score. The volume slider also controls the haunt sounds. Turning off the music leaves the original forest, vehicle and in-world effects audible.
+
+## Exploring Bellwether
+
+- The western meadow is just past the chapel. Look left at the fork for a stag in the grass. It turns its head and stays in the clearing.
+- Follow the left road uphill to look out over the sea at High Pines. The two branches rejoin before the bridge.
 - Follow the right road to see the sun through the cottonwoods along the lake. The wet wheel tracks and puddles continue through the forest.
-- At North Crossing, drive over the timber deck, park just beyond the far rails and get out. Turn left toward the falls and follow the bank upstream. A low gravel shelf looks back across the rapids towards the bridge and peaks.
+- At North Crossing, drive over the timber deck, park just beyond the far rails and get out. Turn left toward the falls and follow the bank upstream. A low gravel shelf looks back across the rapids towards the bridge and cliffs.
 
 ## Play
 
@@ -41,6 +87,14 @@ Performance caps the scene at 720p and simplifies detail on foot. Low spec caps 
 | --- | --- |
 | W A S D or arrows | Drive or walk. Hold S to reverse |
 | Space | Brake |
+| E | Interact on foot, use a door, take supplies, stoke a fire or close a reading |
+| C / J | Field kit / mission journal |
+| P | Read or replay the prologue |
+| 1, 2, 3 | Craft or choose a numbered response |
+| T / X | Offer to share a burden / recall from the Unkept |
+| B | Eat a ration from your pack or the nearby pantry |
+| G | Put one ration into the camp pantry while on foot |
+| Enter | Retry at dawn after a death |
 | F | Step out when stopped or get in near the car |
 | Shift | Run on foot |
 | Mouse | Look around |
@@ -61,7 +115,7 @@ Drive off either road to explore. The 4×4 rolls over low rocks and fallen logs 
 
 ## Forest detail
 
-Drive about 12 m from the start, stop, press **F**, and walk back uphill on the left side of the road. Turn toward the parked car from under the first low oak to see the [backlit leaves](previews/forest/current/leaves.jpg). Walk up to the trunk to inspect the [bark and vines](previews/forest/current/roots.jpg). The uphill road has mixed-age conifers, fern colonies and exposed rock. See the [clearing](previews/forest/current/glade.jpg) and [forest floor](previews/forest/current/bracken.jpg).
+From the western bend near the trailhead camp, drive north about 12 m, stop, press **F**, and walk back uphill on the left side of the road. Turn toward the parked car from under the first low oak to see the [backlit leaves](previews/forest/current/leaves.jpg). Walk up to the trunk to inspect the [bark and vines](previews/forest/current/roots.jpg). The uphill road has mixed-age conifers, fern colonies and exposed rock. See the [clearing](previews/forest/current/glade.jpg) and [forest floor](previews/forest/current/bracken.jpg).
 
 Driving uses textured branch clusters with separate shadow geometry. It stops individual leaf selection, wind springs and drawing for the close foliage layer. The chase camera still checks woody branches and nearby rocks. The smallest herbs and curled ground litter are streamed in the detailed walking mode. Nearby patches use instanced geometry and unload outside a wider boundary. Large trees, terrain and collision stay resident.
 
@@ -91,6 +145,14 @@ The sky uses a static cloud field. Lighting presets change the colour, coverage 
 
 The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
 
+The Survival node in `valley.tscn` owns the length of each phase and the locations of camps and supply drops. Store names are persistent save keys. Keep them stable when moving a marker. The four close encounters use different blocking and sounds, with each played once before reshuffling.
+
+Edit the markers under `Haunts` in `valley.tscn` to change the haunted areas. Each site grounds itself at its X/Z coordinates. Local +Z faces the door or approach. The outer radius controls the fog and sound falloff. A smaller trigger radius starts a sighting, hunt or ambush. A site rearms after four seconds at least two metres beyond its boundary. Canopy density deepens the fog and proximity changes the tempo. Assign a looping mono track for spatial sound.
+
+Set `nightfall` and `stalking_distance` on the map’s Haunts node. A site’s `transmission` uses `SPEAKER|message` and plays once per drive through the valley. The Missing marker controls the rail positions and references the chapel and the clock. The geometry and encounters load separately from the terrain cache.
+
+The Bellwether markers specify the hart’s route in scene order. The shore is cut after forest scatter to preserve the interior seeds. The export cache is `baked/bellwether.res`. The earlier valley cache is ignored. Launch from the main menu for the shipwreck opening. Direct scene loads retain the road start for terrain testing.
+
 After changing the terrain, road, or placement logic, regenerate the export cache with the bake script. From the project directory, with the Godot executable available as `godot`, use the following commands as needed.
 
 ```sh
@@ -98,6 +160,9 @@ godot --headless --import
 godot --headless --script res://tools/bake.gd
 godot --headless --script res://tests/traversal.gd -- --baked
 godot --headless --script res://tests/foliage.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/horror.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/survival.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/mercy.gd -- --baked
 mkdir -p release
 godot --headless --export-release macOS "release/Alder Reach.app"
 ```
@@ -141,3 +206,20 @@ The benchmark also accepts `--economy`, `--gi` or the default Full preset. A zer
 Local art review files, when generated, include `previews/trees/index.html`, `previews/trees/new/walk.mp4`, `previews/trees/README.md` and `previews/forest/index.html`. The repository includes selected stills.
 
 [Source assets and licenses](CREDITS.md)
+
+## Recreating the horror assets
+
+Godot uses the committed GLB and WAV files directly. For an editable Blender studio scene and a new GLB, run the following from the project root with Blender 5.3. The optional last path keeps the studio scene outside the Godot import tree.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python art/mercy.py -- ../Bellwether-Atelier.blend
+python3 art/undertone.py
+```
+
+The story checks use isolated saves. Give each run a new temporary directory. Run the Godot editor import first on a fresh checkout. Omit `--baked` when the optional local terrain cache is absent.
+
+```sh
+for test in mercy negatives vigils horror survival; do
+  ALDER_TEST_DIR="$(mktemp -d)" godot --headless --path . --script "res://tests/$test.gd" -- --baked || exit 1
+done
+```
