@@ -29,7 +29,7 @@ The bow and shiv are collectibles only. Multiplayer, building, crafting and vehi
 
 ## Bellwether Railway
 
-Walk inland past the first supply case to Bellwether Quay. Look for the green tank engine **Puffin No. 7**. Press **F** beside the cab, hold **W** and listen for four exhaust beats each turn of the wheels. The fire is tended automatically. Press **M** to see the 422 m coastal loop and the engine’s current position.
+Walk inland past the first supply case to Bellwether Quay. Look for **No. 28**, the black steam locomotive with a coal tender beside the timber water tower. Press **F** beside the cab, hold **W** and listen for four exhaust beats each turn of the wheels. The fire is tended automatically. Press **M** to see the 1.10 km island loop and the engine’s current position.
 
 | Cab control | Action |
 | --- | --- |
@@ -40,7 +40,7 @@ Walk inland past the first supply case to Bellwether Quay. Look for the green ta
 | H / G | Pull the whistle or ring the bell. |
 | T / V | Stoke the fire for extra pressure or refill the water tanks while stopped. |
 
-The dials show speed in km/h, boiler pressure in psi and water remaining. A low tank slows the engine. You can refill at any stop, including on the trestle. Saving aboard lets you resume at the same spot with the engine stopped.
+The dials show speed in km/h, boiler pressure in psi and water remaining. A low tank slows the engine. At the quay, press **V** when “Use tower” appears to watch the spout fill the tender. You can still top up at any stop, including on the trestle. Saving aboard lets you resume at the same spot with the engine stopped. When you load a save from the old coastal loop, the train starts at the quay and keeps its pressure and water.
 
 ## Start from a fresh clone
 

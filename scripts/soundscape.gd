@@ -1,5 +1,6 @@
 extends Node
 var motor:AudioStreamPlayer
+var surf:AudioStreamPlayer
 var air:AudioStreamPlayer
 var trail:AudioStreamPlayer
 var thrush:AudioStreamPlayer
@@ -24,6 +25,7 @@ func _ready():
 	rng.seed=327
 	motor=player("drive",-25.)
 	air=player("breeze",-19.)
+	if get_parent().has_node("Sandbox"):surf=player("surf",-65.)
 	trail=player("shingle",-65.)
 	thrush=player("thrush",-30.,false)
 	step=player("step",-13.,false)
@@ -32,6 +34,11 @@ func update(game,dt:float):
 	if DisplayServer.get_name()=="headless":return
 	var moving:float=absf(game.speed) if game.driving else 0.
 	var rate:=1.-exp(-dt*5.)
+	if surf:
+		var eye:Vector3=game.camera.global_position
+		var coast:=smoothstep(155.,198.,maxf(absf(eye.x),absf(eye.z)))
+		var near_sea:=coast*(1.-smoothstep(4.,22.,eye.y))
+		surf.volume_db=lerpf(surf.volume_db,linear_to_db(.0003+near_sea*.45),rate)
 	var gear:=floorf(moving/8.)
 	var rpm:=.79+.108*moving-.43*gear
 	rpm+=.32*game.low_range*smoothstep(.1,1.6,moving)

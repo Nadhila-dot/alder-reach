@@ -1,16 +1,26 @@
 extends RefCounted
 # Rail-head centreline in world metres. Points run in the direction of forward travel.
 const Land=preload("res://scripts/land.gd")
-const GAUGE=.9144
+const GAUGE=1.59
 const COAST=[
-	Vector3(-15,4.69,178),Vector3(-6,4.53,179),Vector3(7,4.05,189),
-	Vector3(23,3.54,199),Vector3(46,3.48,200),Vector3(62,4.07,188),
-	Vector3(61,5.41,168),Vector3(48,6.54,146),Vector3(48,5.08,131),
-	Vector3(56,5.41,115),Vector3(55,6.44,100),Vector3(43,7.15,92),
-	Vector3(20,6.52,91),Vector3(1,6.31,89),Vector3(-17,7.24,93),
-	Vector3(-41,8.9,98),Vector3(-62,11.43,106),Vector3(-75,12.42,120),
-	Vector3(-76,10.45,141),Vector3(-66,8.66,156),Vector3(-44,7.61,170),
-	Vector3(-26,5.52,177)]
+	# Bellwether Quay and the southern sea bridge
+	Vector3(-15,4.69,178),Vector3(-5,4.55,179),Vector3(8,4.05,190),
+	Vector3(23,5.85,199),Vector3(37,7.9,195),Vector3(41,10.73,175),
+	Vector3(51,9.36,155),Vector3(78,10.8,140),Vector3(104,15.4,117),
+	# East ridge
+	Vector3(130,15.7,99),Vector3(144,16.9,73),Vector3(141,16.55,44),
+	Vector3(149,14.8,16),Vector3(145,15.5,-12),Vector3(132,15.4,-37),
+	Vector3(126,16.3,-68),Vector3(118,16.4,-95),Vector3(98,14.3,-124),
+	# Northern pass across the headwaters
+	Vector3(83,13.5,-152),Vector3(62,17.4,-164),Vector3(33,19.,-164),
+	Vector3(0,18.9,-158),Vector3(-29,14.4,-150),Vector3(-60,9.25,-151),
+	Vector3(-86,9.55,-138),Vector3(-107,14.8,-119),Vector3(-136,21.85,-100),
+	# West coast and the wooded descent into the quay
+	Vector3(-164,22.86,-89),Vector3(-177,22.4,-66),Vector3(-174,22.86,-36),
+	Vector3(-176,22.75,-6),Vector3(-170,22.35,21),Vector3(-161,22.41,44),
+	Vector3(-142,24.,67),Vector3(-117,24.95,83),Vector3(-100,21.75,106),
+	Vector3(-90,16.58,132),Vector3(-74,11.6,153),Vector3(-49,8.,169),
+	Vector3(-29,5.6,177)]
 var curve:=Curve3D.new()
 var length:=0.
 var closed:=true
@@ -38,11 +48,11 @@ func configure(points:Array,loop:bool):
 		var p:=point(i)
 		samples.append(p)
 		area=area.expand(Vector2(p.x,p.z))
-		for x in range(roundi(p.x)-9,roundi(p.x)+10):
-			for z in range(roundi(p.z)-9,roundi(p.z)+10):
+		for x in range(roundi(p.x)-6,roundi(p.x)+7):
+			for z in range(roundi(p.z)-6,roundi(p.z)+7):
 				var tile:=Vector2i(x,z)
 				var d:=Vector2(x,z).distance_to(Vector2(p.x,p.z))
-				if d<corridor.get(tile,Vector2(INF,0)).x:corridor[tile]=Vector2(d,p.y)
+				if d<corridor.get(tile,Vector2(INF,0)).x:corridor[tile]=Vector2(d,i)
 
 func point(d:float)->Vector3:
 	return curve.sample_baked(fposmod(d,length) if closed else clampf(d,0.,length),true)
@@ -62,10 +72,18 @@ func grade(land):
 				if abs(i)>=Land.CENTRE-1 or abs(j)>=Land.CENTRE-1:continue
 				var k:=(j+Land.CENTRE)*Land.N+i+Land.CENTRE
 				var h:float=land.heights[k]
-				var offset:Vector2=corridor[tile]
-				var bed:=offset.y-.28
+				# Use the nearest metre to find the chord, then project the actual
+				# vertex onto it. Rounding heights to tiles leaves steps on inclines.
+				var index:=int(corridor[tile].y)
+				var a:=samples[index-1] if index>0 else point(-1.)
+				var b:=samples[index+1] if index+1<samples.size() else point(index+1.)
+				var run:=Vector2(b.x-a.x,b.z-a.z)
+				var delta:=v-Vector2(a.x,a.z)
+				var t:=clampf(delta.dot(run)/maxf(.0001,run.length_squared()),0.,1.)
+				var lateral:=(delta-t*run).length()
+				var bed:=lerpf(a.y,b.y,t)-.28
 				if h<bed-2.:continue # span low ground on timber bents
-				var weight:=maxf(smoothstep(2.35,8.,offset.x),smoothstep(.72,2.,bed-h))
+				var weight:=maxf(smoothstep(2.35,5.1,lateral),smoothstep(.72,2.,bed-h))
 				land.heights[k]=lerpf(bed,h,weight)
 	for bucket:Array in land.cells.values():
 		for j in range(bucket.size()-1,-1,-1):

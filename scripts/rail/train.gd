@@ -27,7 +27,8 @@ var audio:=DisplayServer.get_name()!="headless"
 func setup(world,data:Dictionary):
 	island=world
 	route=island.game.land.railway
-	distance=data.get("distance",0.)
+	# Old distances belonged to a different circuit. Park those saves at the quay.
+	distance=data.get("distance",0.) if data.get("line",0)==1 else 0.
 	pressure=data.get("pressure",116.)
 	water=data.get("water",91.)
 	riding=data.get("aboard",false)
@@ -49,21 +50,25 @@ func setup(world,data:Dictionary):
 	if riding:set_view(cab)
 
 func snapshot()->Dictionary:
-	return {"distance":distance,"pressure":pressure,"water":water,"aboard":riding,"cab":cab}
+	return {"line":1,"distance":distance,"pressure":pressure,"water":water,"aboard":riding,"cab":cab}
 
 func position_2d()->Vector2:
 	return Vector2(engine.position.x,engine.position.z)
 
 func occupies(p:Vector2,margin:float)->bool:
-	if riding or not is_inside_tree() or p.distance_squared_to(position_2d())>36.:return false
-	var local:=engine.to_local(island.game.land.at(p))
-	return absf(local.y)<2. and absf(local.x)<1.05+margin and absf(local.z)<3.2+margin
+	if not is_inside_tree():return false
+	if track.blocks(p,margin):return true
+	if riding or p.distance_squared_to(position_2d())>145.:return false
+	var at:Vector3=island.game.land.at(p)
+	var local:=engine.to_local(at)
+	var rear:=engine.tender.to_local(at)
+	return (absf(local.y)<2. and absf(local.x)<1.3+margin and local.z> -5.2-margin and local.z<3.65+margin) or (absf(rear.y)<2. and absf(rear.x)<1.08+margin and absf(rear.z)<2.75+margin)
 
 func can_board()->bool:
 	if riding or island.game.driving:return false
 	var p:Vector2=island.game.walker
 	var local:=engine.to_local(island.game.land.at(p))
-	return absf(local.y)<2.3 and absf(local.x)<3.6 and absf(local.z)<3.8
+	return absf(local.y)<2.3 and absf(local.x)<3.6 and absf(local.z-2.78)<2.85
 
 func set_view(inside:bool):
 	cab=inside
@@ -87,11 +92,13 @@ func leave():
 	if absf(speed)>.12:
 		game.hud.notice("Hold Space to stop before leaving")
 		return
-	for z in [1.94,.55,-1.2,3.5,-3.5]:
-		for x in [1.7,-1.7,2.45,-2.45]:
+	for z in [3.38,2.66,1.18,-1.2,-3.5]:
+		for x in [1.94,-1.94,2.64,-2.64]:
 			var q:=engine.to_global(Vector3(x,0,z))
 			var p:=Vector2(q.x,q.z)
 			if not game.can_walk(p) or absf(game.ground_at(p)-q.y)>1.24:continue
+			var rear:=engine.tender.to_local(q)
+			if absf(rear.x)<1.35 and absf(rear.z)<3.:continue
 			riding=false
 			speed=0.
 			throttle=0.
@@ -128,7 +135,10 @@ func handle(event:InputEvent,key:int)->bool:
 		KEY_V:
 			if absf(speed)<.12:
 				water=100.
-				island.game.hud.notice("Water tanks full")
+				if at_tower():
+					track.filling=2.7
+					island.game.hud.notice("Bellwether Quay    /    Tender full")
+				else:island.game.hud.notice("Water tanks full")
 			else:island.game.hud.notice("Stop to fill the water tanks")
 		KEY_ESCAPE,KEY_F2,KEY_F3,KEY_B:return false
 	return true
@@ -152,7 +162,7 @@ func drive(dt:float,power:float,stop:bool):
 		distance=clampf(distance,0.,route.length)
 		if distance==0. or distance==route.length:speed=0.
 	water=maxf(0.,water-absf(distance-old)*.038)
-	var stroke:=TAU*.47/4.
+	var stroke:=TAU*EngineModel.DRIVER_RADIUS/4.
 	if audio and floori(distance/stroke)!=floori(old/stroke):
 		beat.pitch_scale=.85+.027*absf(speed)
 		beat.play()
@@ -166,8 +176,13 @@ func advance(dt:float):
 		drive(dt,power if not island.pack and not game.hud.large else 0.,Input.is_physical_key_pressed(KEY_SPACE) or island.pack or game.hud.large)
 	pose(dt)
 
+func at_tower()->bool:
+	return absf(wrapf(distance,-route.length*.5,route.length*.5))<.45
+
 func pose(dt:float):
-	engine.transform=route.frame(distance,1.13)
+	if not at_tower():track.filling=0.
+	track.flow(dt)
+	engine.transform=route.frame(distance,2.39)
 	engine.animate(self,dt)
 	engine.lamp.visible=island.night
 
@@ -175,14 +190,20 @@ func camera(cam:Camera3D):
 	var pose:=engine.global_transform
 	if cab:
 		var rock:=minf(1.,absf(speed)*.17)
-		var eye:=Vector3(.345,2.58,2.618).lerp(Vector3(1.26,2.61,1.96),smoothstep(0.,1.,lean))
+		var eye:=Vector3(.44,2.81,3.54).lerp(Vector3(1.53,2.855,2.69),smoothstep(0.,1.,lean))
 		eye.y+=sin(distance*2.2)*.009*rock
 		cam.global_transform=pose.translated_local(eye).rotated_local(Vector3.UP,look+.12*lean).rotated_local(Vector3.RIGHT,pitch+.108*lean).rotated_local(Vector3.BACK,.006*rock*sin(distance*1.45))
 		cam.fov=76.-lean*12.
 	else:
-		var pivot:=pose*Vector3(0,1.55,0)
+		var pivot:=pose*Vector3(0,1.79,1.73)
 		var back:=Basis(Vector3.UP,look)*Vector3(0,-sin(pitch),cos(pitch))
-		var eye:=pivot+pose.basis*back*8.7
+		var direction:=pose.basis*back
+		var eye:=pivot+direction*14.8
+		# Raise the orbit above the cut if a bank lies between engine and camera.
+		for i in range(4,15):
+			var probe:=pivot+direction*i
+			var bank:float=island.game.land.height(Vector2(probe.x,probe.z))
+			eye.y=maxf(eye.y,pivot.y+(bank+.42-pivot.y)*14.8/i)
 		eye.y=maxf(eye.y,island.game.ground_at(Vector2(eye.x,eye.z))+1.1)
 		cam.global_position=eye
 		cam.look_at(pivot)
@@ -199,7 +220,7 @@ func hud(ui,m:Vector2):
 	ui.text(line,at+Vector2(0,19),15,ui.BONE,true)
 	ui.text("%s    /    %02d km/h    /    %d psi    /    %d%% water"%[status,roundi(absf(speed)*3.6),roundi(pressure),ceili(water)],at-Vector2(0,10),16,ui.GOLD,true)
 	if absf(speed)<.12:
-		ui.text("T   Stoke fire     V   Fill water"+("     Shift   Lean out" if cab else ""),at-Vector2(0,37),15,ui.BONE,true)
+		ui.text("T   Stoke fire     V   "+("Use tower" if at_tower() else "Fill water")+("     Shift   Lean out" if cab else ""),at-Vector2(0,37),15,ui.BONE,true)
 
 func mute(value:bool):
 	for voice in voices:voice.stream_paused=value

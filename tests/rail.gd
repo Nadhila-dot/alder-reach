@@ -16,6 +16,9 @@ func run():
 	world.session=state
 	var s=world.sandbox
 	var t=s.train
+	check(t.route.length>1000. and t.route.area.encloses(Rect2(-150,-150,285,315)),"Island circuit")
+	check(t.engine.drivers.size()==6 and t.engine.small_wheels.size()==10,"All wheel sets")
+	check(t.engine.bars.size()==2 and t.engine.rods.size()==2 and t.engine.slides.size()==2,"Both sides of the valve gear")
 	check(t.route.point(t.route.length).is_equal_approx(t.route.point(0.)),"Seamless circuit")
 	for p in t.route.samples:
 		check(world.land.height(Vector2(p.x,p.z))<p.y-.08,"Rail clearance at "+str(p))
@@ -29,10 +32,19 @@ func run():
 	check(t.engine.pull>0. and t.pressure<116.,"Whistle draws steam")
 	press(s,KEY_T)
 	check(t.pressure>116.,"Stoke")
-	for i in 2100:
+	press(s,KEY_V)
+	t.pose(.1)
+	check(t.water==100. and t.track.stream.visible,"Fill from quay tower")
+	var outlet:Vector3=t.track.stream.global_position
+	var hatch:Vector3=t.engine.tender.to_global(Vector3(0,2.31,1.55))
+	check(Vector2(outlet.x,outlet.z).distance_to(Vector2(hatch.x,hatch.z))<.24,"Spout over hatch")
+	for i in 7200:
 		t.drive(1./30.,1.,false)
 		t.pose(1./30.)
+		if i%30==0:
+			check(t.engine.tender.global_position.distance_to(t.route.point(t.distance-t.engine.DRAWBAR))<.01,"Tender follows the line")
 		if t.distance>t.route.length:break
+	check(not t.track.stream.visible,"Tower shuts off after leaving")
 	check(t.distance>t.route.length and t.water<91. and t.speed>0.,"Full lap under steam")
 	press(s,KEY_F)
 	check(t.riding,"No jumping off at speed")

@@ -21,3 +21,15 @@ static func plant(forest):
 		for j in 16:
 			var p:=bank+Vector2.from_angle(j*2.4)*sqrt(j)*.34
 			forest.place("Blueflag" if j%3 else "Ladyfern",p,Vector3.ONE*rng.randf_range(.44,.8),rng.randf()*TAU,-.04)
+	# Small piles of shingle and sea-worn stones break up the waterline.
+	for i in 42:
+		var center:=Vector2(rng.randf_range(-41.,8.),rng.randf_range(192.,201.))
+		var height:float=forest.land.height(center)
+		if height<-.65 or height>1.09:continue
+		if i%3==0 and absf(center.x+19.)>2.4:
+			forest.place("rock_moss_set_012",center,Vector3(1.3,.67,.92)*rng.randf_range(.58,1.51),rng.randf()*TAU,-.19)
+		for j in 14:
+			var p:=center+Vector2.from_angle(j*2.4)*sqrt(j)*rng.randf_range(.07,.44)
+			var s:=rng.randf_range(.037,.155)
+			var tint:=Color("453f39").lerp(Color("a8997c"),rng.randf())
+			forest.place("scree",p,Vector3(1.44,.77,1.)*s,rng.randf()*TAU,-.15*s,tint)

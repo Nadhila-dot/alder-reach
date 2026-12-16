@@ -131,7 +131,7 @@ func paint(hud):
 	var prompt:=""
 	var c=island.focus
 	if not island.hand.visible and not island.train.riding:
-		if island.train.can_board():prompt="F     Drive Puffin No. 7"
+		if island.train.can_board():prompt="F     Drive No. 28"
 		elif c:prompt="E     Take "+island.NAMES[c.kind] if c.opened else "E     Open supply case"
 		elif game.driving:prompt="F     Step out" if absf(game.speed)<1.8 else ""
 		elif game.climb_hint:prompt="Space    Hold to climb"
@@ -345,7 +345,7 @@ func atlas(m:Vector2):
 	h.draw_polyline(route,GOLD,1.,true)
 	var engine:Vector2=m+island.train.position_2d()*k
 	diamond(engine,7,BLOOD)
-	text("No. 7",engine+Vector2(0,-12),14,BONE,true)
+	text("No. 28",engine+Vector2(0,-12),14,BONE,true)
 	for site in island.SITES:
 		var pos:=m+Vector2(site[1],site[2])*k
 		diamond(pos,6,INK)
