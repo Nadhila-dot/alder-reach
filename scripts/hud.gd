@@ -68,6 +68,9 @@ func draw_limits(circle:PackedVector2Array,origin:Vector2,extent:float):
 
 func _draw():
 	if not is_instance_valid(game) or not map:return
+	if game.sandbox:
+		game.sandbox.display.paint(self)
+		return
 	if game.mercy and not game.paused and not game.survival.dead:
 		if game.mercy.indoor or game.mercy.panel!="":
 			if game.mercy.panel=="":

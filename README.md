@@ -1,6 +1,46 @@
-# Alder Reach
+# Mercy House • Alder Reach v1.1
 
-**The Empty Place** is a single-player survival horror test built in Godot 4.6.2. Twenty-five years after the fire at Mercy House, Mara Venn sends a recording to the children she saved. Their boat breaks apart in an unnatural storm. You wake alone on Bellwether Island.
+**The world forgot them. The island didn’t.**
+
+Twenty-five years after escaping Mercy House, you return to Bellwether Island after hearing from Mara. A storm strands you on shore. Everyone who came back is cursed.
+
+## Survival sandbox
+
+Choose **Start** for a new single-player sandbox. Use **Load** to resume existing saves on their original routes. The sandbox has no mission gate. Explore on foot or drive the foundation’s 4×4. The first supply case is straight ahead, with the truck uphill. Check the field pack for a memory of the island.
+
+| Input | Action |
+| --- | --- |
+| WASD, mouse, Shift | Move, look, sprint |
+| E | Open a case, then press again to take its contents. Also picks up loose items. |
+| I, M | Field pack, island map |
+| B | Eat one ration |
+| F, Space, R | Enter or leave the 4×4, brake, recover to a road |
+| Esc, then Backspace | Pause, then save and return to the menu |
+| Enter after death | Wake on shore the next dawn with your keepsakes |
+
+Daylight lasts six minutes and night lasts four. Watch your hunger. Starvation costs health, while a full stomach restores it slowly. Food cases restock at dawn. Seven keepsakes each remove 12 curse points, leaving a minimum of 12%. Less curse reduces supernatural damage and gives you longer breaks between encounters. Watch the Relative and keep away from the false bell.
+
+The bow and shiv are collectibles only. Multiplayer, building, crafting and vehicle maintenance are future work. See [Shared context](AGENTS.md#shared-context) for development notes and the night encounter API.
+
+## Start from a fresh clone
+
+1. Install Godot 4.6.2 and clone the project.
+
+   ```sh
+   git clone --branch v1.1 https://github.com/Nadhila-dot/alder-reach.git
+   cd alder-reach
+   ```
+
+2. Import `project.godot` in Godot and let the editor finish importing the assets.
+3. Press **F5**, start a trip and choose a save slot. The first trip generates the island locally. To cache it for faster starts, follow [Development](#development).
+
+Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play the Low Water theme unless an optional local track is installed.
+
+To contribute, fork this repository, clone your fork, create a branch and open a pull request against `v1.1` for sandbox work. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
+
+## Earlier saves
+
+The following campaign and free-roam controls describe legacy saves. The default sandbox skips the prologue, scripted investigation, wreck and hunt.
 
 ## Thirteen Vigils
 
@@ -34,22 +74,6 @@ Open **J** for the next action and a breakdown of your evidence. The journal che
 The solo test uses a separate save directory under `Alder Reach/Mercy House`. It includes the kitchen, infirmary, and two remembered rooms. Co-op, additional village interiors and a larger campaign remain future work. The outdoors contains sudden sounds, pursuit and close-up scares. Story panels pause the simulation. Speech is presented in text with original synthesized sound cues.
 
 ![Alder Reach in Godot, looking up the forest road toward the ridge](previews/trees/after/ridge.jpg)
-
-## Start from a fresh clone
-
-1. Install Godot 4.6.2 and clone the project.
-
-   ```sh
-   git clone https://github.com/Nadhila-dot/alder-reach.git
-   cd alder-reach
-   ```
-
-2. Import `project.godot` in Godot and let the editor finish importing the assets.
-3. Press **F5**, start a trip and choose a save slot. The first trip generates the island locally. To cache it for faster starts, follow [Development](#development).
-
-Godot includes everything needed to play with the tracked assets. The Blender generator and Bun tools are for asset editing. The menus play the Low Water theme unless an optional local track is installed.
-
-To contribute, fork this repository, clone your fork, create a branch and open a pull request against `main`. Collaborators with write access can push a branch directly. Commit source changes and any updated game assets together. Keep editor caches, builds and test recordings local.
 
 ## Survive until dawn
 
@@ -163,7 +187,7 @@ The sky uses a static cloud field. Lighting presets change the colour, coverage 
 
 ## Development
 
-The entry scene is **main_menu.tscn**. The playable scene is **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
+The entry scene is **main_menu.tscn**. The default playable scene is **sandbox.tscn**. The legacy campaign uses **valley.tscn**. The land script generates the road distance and height fields. The ground shader blends surfaces using those fields, slope, wetness, and tree cover. The forest script places vegetation and geological features, with reusable meshes from the botany script. The lake reflects the visible scene with a sky fallback. A denser section of the water mesh carries standing waves, foam and spray near the crossing. The ridge, waterfall lip and gravel banks use the same continuous surface that the player walks on. The falling water uses separate animated sheets. The water is animated procedurally. The current does not move the vehicle or the player. Reflections can change near screen edges, and the forest switches to simpler geometry at a distance.
 
 The Survival node in `valley.tscn` owns the length of each phase and the locations of camps and supply drops. Store names are persistent save keys. Keep them stable when moving a marker. The four close encounters use different blocking and sounds, with each played once before reshuffling.
 

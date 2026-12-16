@@ -109,7 +109,7 @@ func _adjust_volume(delta: float) -> void:
 func _refresh_labels() -> void:
 	buttons[2].text = "Graphics   "+GameState.QUALITY[GameState.quality]
 	buttons[3].text = "Sky   "+GameState.WEATHER[GameState.weather]
-	buttons[4].text = "Horror   "+Haunting.MODES[GameState.horror]
+	buttons[4].text = "Legacy horror   "+Haunting.MODES[GameState.horror]
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/HorrorHint.text = Haunting.HINTS[GameState.horror]
 	$UI/Controller/Background.ink.set_shader_parameter("eerie", GameState.horror != 0)
 	var volume_percent := int(round(GameState.get_music_volume_linear() * 100.0))

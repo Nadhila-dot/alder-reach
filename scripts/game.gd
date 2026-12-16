@@ -49,6 +49,8 @@ var roaming:Roaming
 var base_cells:Dictionary
 var clues:=0
 var haunting:Haunting
+var sandbox
+var sandbox_data:={}
 var survival:Survival
 var survival_data:={}
 var mercy_data:={}
@@ -100,9 +102,7 @@ func _ready():
 		get_viewport().use_occlusion_culling=true
 		add_child(land.occluder())
 	loaded_land=null
-	var bull:=preload("res://scripts/stag.gd").new()
-	add_child(bull)
-	bull.build(land)
+	sandbox=get_node_or_null("Sandbox")
 	add_child(car)
 	add_child(sound)
 	camera.far=1490
@@ -123,6 +123,7 @@ func _ready():
 	if survival:survival.setup(self)
 	haunting=get_node_or_null("Haunts")
 	if haunting:haunting.setup(self)
+	elif sandbox:sandbox.setup(self,sandbox_data)
 	elif not survival and session and session.horror:set_horror(session.horror)
 	island=get_node_or_null("Bellwether")
 	mercy=get_node_or_null("Mercy")
@@ -167,7 +168,7 @@ func forward(angle:float) -> Vector2:
 	return Vector2(-sin(angle),-cos(angle))
 
 func set_horror(mode:int):
-	if survival:return
+	if survival or sandbox:return
 	if roaming:
 		if roaming.mode==Roaming.Mode.SITES:
 			land.cells=base_cells
@@ -189,6 +190,7 @@ func set_horror(mode:int):
 
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
+	if sandbox and sandbox.handle(event):return
 	if roaming and roaming.reading:
 		if event is InputEventKey and event.pressed and not event.echo:
 			roaming.journal_key(event.physical_keycode)
@@ -206,7 +208,7 @@ func _unhandled_input(event:InputEvent):
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_N:
-				if survival:return
+				if survival or sandbox:return
 				var mode:int=roaming.mode if roaming else 0
 				mode=wrapi(mode+(-1 if event.shift_pressed else 1),0,Roaming.MODES.size())
 				set_horror(mode)
@@ -278,6 +280,7 @@ func _pause(value:bool):
 	paused=value
 	sound.mute(value or (mercy and mercy.indoor))
 	if mercy:mercy.sound.stream_paused=value
+	if sandbox:sandbox.mute(value)
 	if roaming:roaming.mute(value)
 	if haunting:haunting.mute(value)
 	if paused:hud.visible=true
@@ -333,7 +336,7 @@ func recover():
 	update_camera(1.)
 
 func _physics_process(dt:float):
-	if paused or (roaming and roaming.reading) or (survival and survival.dead) or (mercy and mercy.locked):return
+	if paused or (sandbox and sandbox.blocked()) or (roaming and roaming.reading) or (survival and survival.dead) or (mercy and mercy.locked):return
 	if mercy and mercy.indoor:
 		mercy.walk(dt)
 		return
@@ -363,6 +366,7 @@ func _process(dt:float):
 		return
 	sound.update(self,dt)
 	update_camera(dt)
+	if sandbox:sandbox.advance(dt)
 	if roaming:roaming.advance(dt)
 	if haunting:haunting.advance(dt)
 

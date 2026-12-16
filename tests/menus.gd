@@ -23,7 +23,7 @@ func wait_for_game(prefix: String = "")->bool:
 	var deadline := Time.get_ticks_msec() + 30000
 	while Time.get_ticks_msec() < deadline:
 		await process_frame
-		if current_scene and current_scene.name=="AlderReach":
+		if current_scene and current_scene.name=="MercyHouse":
 			check(saw_camp, "Campsite shown before entering world")
 			check(previous == 100.0, "Loading reached 100%")
 			return true
@@ -60,22 +60,17 @@ func run():
 	await shot("start")
 	current_scene.name_field.text="Road Trip"
 	current_scene._confirm()
-	await shot("prologue")
-	check(current_scene.intro!=null,"Opening before loading")
-	var begin:=InputEventMouseButton.new()
-	begin.button_index=MOUSE_BUTTON_LEFT
-	begin.position=current_scene.intro.button.get_center()
-	begin.pressed=true
-	current_scene.intro._input(begin)
 	await shot("load")
 	if not await wait_for_game():return
 	await shot("arrival")
-	check(current_scene.mercy.panel=="arrival" and not current_scene.driving,"Wreck opening")
+	check(current_scene.sandbox!=null and not current_scene.driving and current_scene.sandbox.intro>0.,"Sandbox opening")
 	current_scene.inspecting=false
 	var start_event:=InputEventKey.new()
 	start_event.pressed=true
 	start_event.physical_keycode=KEY_E
 	current_scene._unhandled_input(start_event)
+	await create_timer(.85).timeout
+	check(current_scene.sandbox.cases[0].opened,"Opening case")
 	await shot("beach")
 	current_scene.driving=true
 	check(state.slot==0 and current_scene.sky.hour==1,"New game and sky")

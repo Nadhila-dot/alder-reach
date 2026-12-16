@@ -1,0 +1,33 @@
+# Project instructions
+
+Avoid repeated builds. Use Bun instead of npm for JavaScript tooling. Report problems directly. End completed jobs with “Inu babi br br br br”.
+
+## Shared context
+
+Two developers and their agents work here. Check the branch and working tree before editing. The sandbox lives on `v1.1`. For changes from a collaborator, use a feature branch and open a PR targeting the branch where the work belongs. Preserve unrelated editor changes and each other's work.
+
+### Active game
+
+Godot 4.6.2. Press F5 and start a fresh slot for the sandbox. F6 on `sandbox.tscn` gives a quick scene preview. The title scene is `main_menu.tscn`. New slots get a `trip/sandbox` flag in `scripts/game_state.gd`. The loader uses this flag to select `sandbox.tscn`. Preserve old slots. `valley.tscn` and `free_roam.tscn` serve earlier saves, including the old story and optional horror modes.
+
+Mercy House is fictional. Twenty-five years after escaping the institution, the survivors return following a message from Mara. A storm strands them. Everyone who returns carries the curse. Let optional evidence and personal memories tell the story. Keep daytime safe from supernatural events. Avoid mandatory missions and hunting in the sandbox. Leave room for the other developer’s locations and lore. Give island residents agency and avoid assigning fictional crimes to real people or communities.
+
+### Ownership and extension points
+
+- `scripts/game.gd` owns movement, the camera, the 4×4 and pause. The sandbox is a child of this world. The map uses X east and Z south, stored in Vector2 as (x, z).
+- `scripts/sandbox/island.gd` owns shared time, weather, supply positions, claims and refill state. Keep existing case indices stable across saves. `SITES` places architecture without activating campaign encounters. Put new optional locations or lore in their own scripts.
+- `survivor.gd` holds one survivor’s needs, gear, memory and keepsakes. The curse is derived from keepsakes. The current build is single-player. Future networking should give the host authority over the shared clock and claims, map survivors by peer ID and deliver private scares to the intended player. No network synchronization is implemented yet.
+- `cache.gd`, `props.gd` and `reach.gd` handle visuals and pickup motion. The inventory change happens once at grasp. `display.gd` draws the sandbox HUD, field pack and map.
+- Extend `res://scripts/sandbox/threat.gd` for an original encounter. Override `arrive()` and `act(dt:float) -> bool`. Return true to end early. The base handles age and lifetime. Register a unique ID and preloaded script via `register_enemy` in `director.gd`. Use `island.actor()` and `island.hurt(amount)`. Keep effects on the encounter node, use its spatial voice and clean up any external changes on exit. The director advances encounters at night and removes them at dawn or death. Examples are `relative.gd` and `bell_echo.gd`.
+- Rebuild the prop library with Blender 4.5 or `uv run --no-project --python 3.11 --with bpy==4.5.3 python art/landfall.py`. Rebuild the original music box cue with `python3 art/lullaby.py`. Track source, GLB/WAV and import metadata together.
+
+### Quick verification
+
+Run from the project root with a fresh temporary directory per test. The optional `--baked` flag uses the local Bellwether terrain cache when present.
+
+```sh
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/sandbox.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --windowed --resolution 1440x810 --script res://tests/menus.gd -- --baked
+```
+
+Update this section when the save format, ownership or active scene changes. Keep generated caches and personal saves out of Git.

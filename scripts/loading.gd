@@ -16,7 +16,8 @@ func _progress(value: float, stage: String) -> void:
 
 func _ready() -> void:
 	$UI.layer = 120
-	if GameState.slot>=0 and not GameState.save.has_section_key("trip","here"):
+	var sandbox:bool=GameState.save.get_value("trip","sandbox",false)
+	if not sandbox and GameState.slot>=0 and not GameState.save.has_section_key("trip","here"):
 		$UI/Controller/Footer.hide()
 		intro=Prologue.new()
 		intro.choose_route=true
@@ -32,6 +33,7 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	var free_roam:bool=GameState.save.get_value("trip","free_roam",false)
 	var world:="res://free_roam.tscn" if free_roam else CAMPAIGN
+	if sandbox:world="res://sandbox.tscn"
 	var paths := [world]
 	if ResourceLoader.exists(LAND):
 		paths.append(LAND)
@@ -73,7 +75,7 @@ func _ready() -> void:
 	GameState.loading_world = false
 	if GameState.closing:
 		return
-	_progress(100, "Includes jump scares" if game.haunting or (game.roaming and (game.roaming.pursuing or not game.roaming.sites.is_empty())) else "Alder Lake")
+	_progress(100, "Bellwether Island" if sandbox else "Includes jump scares" if game.haunting or (game.roaming and (game.roaming.pursuing or not game.roaming.sites.is_empty())) else "Alder Lake")
 	await $UI/Controller/Background.show_camp().finished
 	await get_tree().create_timer(0.85).timeout
 	await create_tween().tween_property($UI/Controller, "modulate:a", 0.0, 0.55).finished

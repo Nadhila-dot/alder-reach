@@ -6,21 +6,21 @@ const COAST=preload("res://backgrounds/crossing.png")
 const GOLD=Color("edbf80")
 const PAPER=Color("f3ead8")
 const TEXT=[
-	"You grew up at Mercy House, a children’s home on Bellwether Island.",
-	"After a ferry sank, families set an extra place at dinner for the dead.",
-	"Something answered. It stole memories to imitate the people they",
-	"loved. They called it the Relative.",
+	"Twenty-five years ago we ran from Mercy House.",
+	"Mara got us through the gate. None of us saw her leave.",
 	"",
-	"Twenty-five years ago, the house caught fire. Your caretaker,",
-	"Mara Venn, led you and the other children out. She stayed behind.",
+	"The foundation called us its children. The men in the portraits",
+	"paid for private wards beneath the chapel. They kept our names",
+	"in a donor ledger. They thought they could outlive us all.",
 	"",
-	"Now you’re forgetting the faces of people you love. So are the others.",
-	"Then a tape arrives. You know that voice.",
+	"Last week a recording arrived. We each got a copy.",
+	"There was a bell, a long silence, then Mara’s voice.",
 	"",
-	"“It’s Mara. It knows where you live. Come back for me.”",
+	"“I kept your things. Come back before I forget who they belong to.”",
 	"",
-	"You sail back to rescue Mara. A storm tears your boat apart.",
-	"You wake alone on the beach."
+	"Our boat broke apart in the storm. Everyone who came back",
+	"carries the curse. At night the island calls us by our old names.",
+	"The world forgot them. The island didn’t."
 ]
 var free_roam:=false
 var choose_route:=false

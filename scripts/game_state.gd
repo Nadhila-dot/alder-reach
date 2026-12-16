@@ -3,7 +3,7 @@ extends Node
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
 const LOW_SPEC:=4
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
-const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues","survival_data","mercy_data"]
+const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues","sandbox_data","survival_data","mercy_data"]
 var directory:="user://"
 var pending_new_slot:=-1
 var slot:=-1
@@ -122,6 +122,7 @@ func create_new_game(driver:String,i:int)->bool:
 				break
 	if i<0 or i>=3 or slot_exists(i):return false
 	save.clear()
+	save.set_value("trip","sandbox",true)
 	player_name=driver
 	slot=i
 	return checkpoint(null)
@@ -131,6 +132,7 @@ func checkpoint(game)->bool:
 	save.set_value("trip","name",player_name)
 	save.set_value("trip","time",int(Time.get_unix_time_from_system()))
 	if game:
+		if game.sandbox:game.sandbox_data=game.sandbox.snapshot()
 		if game.survival:game.survival_data=game.survival.snapshot()
 		if game.mercy:game.mercy_data=game.mercy.snapshot()
 		for key in FIELDS:save.set_value("trip",key,game.get(key))

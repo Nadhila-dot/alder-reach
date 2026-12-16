@@ -235,6 +235,8 @@ func build(map:Land,cache:Resource=null):
 	_abutments()
 	soil.build(land,groups,models)
 	Habitat.new().plant(self)
+	if get_parent() and get_parent().has_node("Sandbox"):
+		preload("res://scripts/sandbox/shore.gd").plant(self)
 	var texture:=ImageTexture.create_from_image(soil.mask)
 	for key in ["meadow","grass","heath"]:
 		models[key].surface_get_material(0).set_shader_parameter("soil",texture)

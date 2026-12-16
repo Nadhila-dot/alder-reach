@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="world"]
+[ext_resource type="Script" path="res://scripts/sandbox/island.gd" id="island"]
+
+[node name="MercyHouse" type="Node3D"]
+script = ExtResource("world")
+
+[node name="Sandbox" type="Node3D" parent="."]
+script = ExtResource("island")

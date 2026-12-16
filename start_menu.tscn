@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cl4fro317loq"]
 [ext_resource type="Script" path="res://scripts/menu_art.gd" id="art"]
-[ext_resource type="Texture2D" path="res://backgrounds/reach.png" id="vista"]
+[ext_resource type="Texture2D" path="res://backgrounds/camp.png" id="vista"]
 
 [ext_resource type="Script" path="res://scripts/start_menu.gd" id="1_start"]
 [ext_resource type="FontFile" path="res://fonts/JimNightshade-Regular.ttf" id="2_font"]
@@ -143,7 +143,7 @@ anchor_right = 1.0
 offset_bottom = 108.0
 grow_horizontal = 2
 theme = SubResource("Theme_start")
-text = "The Empty Place"
+text = "Mercy House"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="UI/Controller/SafeArea/Center/StartStack/TitleGroup" unique_id=2104515658]
@@ -156,7 +156,7 @@ offset_bottom = 130.0
 grow_horizontal = 2
 theme = SubResource("Theme_start")
 theme_override_font_sizes/font_size = 38
-text = "Bellwether Island   ·   Solo"
+text = "Bellwether Island   ·   Survival"
 horizontal_alignment = 1
 
 [node name="TitleFlower" type="TextureRect" parent="UI/Controller/SafeArea/Center/StartStack/TitleGroup" unique_id=201743821]

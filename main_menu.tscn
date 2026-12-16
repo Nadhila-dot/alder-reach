@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cppr7ogxralx1"]
 [ext_resource type="Script" path="res://scripts/menu_art.gd" id="art"]
-[ext_resource type="Texture2D" path="res://backgrounds/reach.png" id="vista"]
+[ext_resource type="Texture2D" path="res://backgrounds/camp.png" id="vista"]
 
 [ext_resource type="Script" path="res://main_menu.gd" id="1_06t4h"]
 [ext_resource type="FontFile" path="res://fonts/JimNightshade-Regular.ttf" id="2_7vrkn"]
@@ -163,7 +163,7 @@ anchor_right = 1.0
 offset_bottom = 108.0
 grow_horizontal = 2
 theme = SubResource("Theme_menu")
-text = "The Empty Place"
+text = "Mercy House"
 horizontal_alignment = 1
 
 [node name="TitleFlower" type="TextureRect" parent="UI/Controller/SafeArea/Center/MenuStack/TitleGroup" unique_id=741275003]

@@ -59,7 +59,7 @@ theme = SubResource("Theme_loading")
 
 [node name="Title" type="Label" parent="UI/Controller/Footer"]
 theme_override_font_sizes/font_size = 60
-text = "The Empty Place"
+text = "Mercy House"
 
 [node name="Stage" type="Label" parent="UI/Controller/Footer"]
 anchor_right = 1.0
