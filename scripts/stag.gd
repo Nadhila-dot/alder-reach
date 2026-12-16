@@ -14,10 +14,10 @@ const CREAM=Color(.52,.369,.225)
 const LOCATION=Vector2(-75.55,66.21)
 const FACING=.88
 
-func build(land):
+func build(land,solid:=true):
 	position=land.at(LOCATION)
 	rotation.y=FACING
-	for offset in [-.58,0.,.65,1.07]:
+	for offset in ([-.58,0.,.65,1.07] if solid else []):
 		land.obstacle(LOCATION+Vector2.RIGHT.rotated(-FACING)*offset,.33,position.y+2.)
 	fur.shader=preload("res://shaders/coat.gdshader")
 	fur.set_shader_parameter("fine",preload("res://assets/surface/pine_bark_Diffuse.jpg"))

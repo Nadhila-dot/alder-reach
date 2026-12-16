@@ -1,6 +1,6 @@
 extends Node2D
 
-const Haunting = preload("res://scripts/haunting.gd")
+const Haunting = preload("res://scripts/roaming.gd")
 
 @export var move_time := 0.14
 @export var volume_step := 0.1

@@ -1,6 +1,6 @@
 extends SceneTree
 # Give this test a fresh ALDER_TEST_DIR so it never touches a real save.
-const Haunt=preload("res://scripts/haunting.gd")
+const Haunt=preload("res://scripts/roaming.gd")
 const Mode=Haunt.Mode
 const Phase=Haunt.Phase
 var failures:=0
@@ -40,22 +40,22 @@ func run():
 	settings.queue_free()
 	state.music.stop()
 	await process_frame
-	var game=load("res://valley.tscn").instantiate()
+	var game=load("res://free_roam.tscn").instantiate()
 	root.add_child(game)
 	game.set_process(false)
 	game.set_physics_process(false)
-	check(game.haunting==null,"No horror nodes in the base game")
+	check(game.roaming==null,"No horror nodes in the base game")
 	var base_fog:float=game.sky.env.fog_density
 	game.inspecting=false
 	press(game,KEY_N)
-	check(game.haunting.mode==Mode.EERIE,"N cycles modes")
+	check(game.roaming.mode==Mode.EERIE,"N cycles modes")
 	press(game,KEY_F)
 	game._process(.1)
-	check(not game.driving and game.haunting.beam.position.distance_to(game.camera.position)<.5,"Hand torch")
+	check(not game.driving and game.roaming.beam.position.distance_to(game.camera.position)<.5,"Hand torch")
 	press(game,KEY_F)
 	game._process(.1)
-	check(game.driving and game.haunting.beam.position.distance_to(game.car.position)<3.,"Headlights")
-	var night=game.haunting
+	check(game.driving and game.roaming.beam.position.distance_to(game.car.position)<3.,"Headlights")
+	var night=game.roaming
 	night.rng.seed=71
 	check(night.journal==null and not night.pursuing,"Eerie profile")
 	check(game.sky.env.fog_density>base_fog*8.,"Night fog")
@@ -74,7 +74,7 @@ func run():
 	for i in 80:game._process(.1)
 	check(night.phase==Phase.HIDDEN and not night.visitor.visible,"Peaceful disappearance")
 	press(game,KEY_N)
-	night=game.haunting
+	night=game.roaming
 	night.rng.seed=71
 	check(night.journal==null and night.pursuing,"Hunt profile")
 	for i in 75:night.advance(.1)
@@ -88,14 +88,14 @@ func run():
 	for i in 9:night.advance(.1)
 	check(night.phase==Phase.HIDDEN and night.time_left>10.,"Scare cooldown")
 	press(game,KEY_N)
-	check(game.haunting.journal!=null and not game.haunting.pursuing,"Mystery without the hunt")
+	check(game.roaming.journal!=null and not game.roaming.pursuing,"Mystery without the hunt")
 	check(state.create_new_game("Night Driver",0),"Create test trip")
 	game.session=state
 	game.clues=0
 	state.restore(game)
 	check(game.clues==0,"Existing trip with no clues")
 	press(game,KEY_N)
-	night=game.haunting
+	night=game.roaming
 	check(night.journal!=null and night.pursuing,"Combined profile")
 	press(game,KEY_E)
 	check(game.clues==0,"Cannot read at a distance")
@@ -128,12 +128,12 @@ func run():
 	game.sky.weather(0)
 	game.set_economy(false)
 	press(game,KEY_N)
-	check(game.haunting.mode==Mode.SITES and game.haunting.sites.size()==5,"Enter site mode")
+	check(game.roaming.mode==Mode.SITES and game.roaming.sites.size()==5,"Enter site mode")
 	press(game,KEY_N)
-	check(not game.sky.eerie and game.haunting==null and is_equal_approx(game.sky.env.fog_density,base_fog),"Restore regular sky")
+	check(not game.sky.eerie and game.roaming==null and is_equal_approx(game.sky.env.fog_density,base_fog),"Restore regular sky")
 	press(game,KEY_N,true)
 	press(game,KEY_N,true)
-	check(game.haunting.mode==Mode.ALL and not game.haunting.has_target(),"Keep progress when switching")
+	check(game.roaming.mode==Mode.ALL and not game.roaming.has_target(),"Keep progress when switching")
 	game.session=null
 	game.queue_free()
 	await create_timer(.15).timeout

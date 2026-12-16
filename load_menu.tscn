@@ -165,7 +165,7 @@ offset_bottom = 88.0
 grow_horizontal = 2
 theme = SubResource("Theme_load")
 theme_override_font_sizes/font_size = 72
-text = "Alder Reach"
+text = "The Empty Place"
 horizontal_alignment = 1
 
 [node name="TitleFlower" type="TextureRect" parent="UI/Controller/SafeArea/Center/LoadStack/TitleGroup" unique_id=968203918]

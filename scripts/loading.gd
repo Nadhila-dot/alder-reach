@@ -1,11 +1,13 @@
 extends Node2D
 
-const WORLD = "res://valley.tscn"
-const LAND = "res://baked/valley.res"
+const CAMPAIGN = "res://valley.tscn"
+const LAND = "res://baked/bellwether.res"
 @onready var subtitle: Label = $UI/Controller/Footer/Stage
 @onready var bar: ProgressBar = $UI/Controller/Footer/Progress
 @onready var percent: Label = $UI/Controller/Footer/Percent
 var failed := false
+const Prologue=preload("res://scripts/prologue.gd")
+var intro:Prologue
 
 func _progress(value: float, stage: String) -> void:
 	bar.value = maxf(bar.value, value)
@@ -13,11 +15,24 @@ func _progress(value: float, stage: String) -> void:
 	subtitle.text = stage
 
 func _ready() -> void:
-	GameState.loading_world = true
 	$UI.layer = 120
+	if GameState.slot>=0 and not GameState.save.has_section_key("trip","here"):
+		$UI/Controller/Footer.hide()
+		intro=Prologue.new()
+		intro.choose_route=true
+		intro.continue_text="E    Thirteen vigils"
+		$UI/Controller.add_child(intro)
+		await intro.finished
+		GameState.save.set_value("trip","long_return",intro.long_return)
+		GameState.save.set_value("trip","free_roam",intro.free_roam)
+		intro=null
+		$UI/Controller/Footer.show()
+	GameState.loading_world = true
 	GameState.music.stop()
 	await RenderingServer.frame_post_draw
-	var paths := [WORLD]
+	var free_roam:bool=GameState.save.get_value("trip","free_roam",false)
+	var world:="res://free_roam.tscn" if free_roam else CAMPAIGN
+	var paths := [world]
 	if ResourceLoader.exists(LAND):
 		paths.append(LAND)
 	for path in paths:
@@ -36,16 +51,16 @@ func _ready() -> void:
 			if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				_error()
 				return
-			if path == WORLD:
-				_progress(15 * progress[0], "Preparing the valley")
+			if path == world:
+				_progress(15 * progress[0], "Entering Alder Reach" if free_roam else "Crossing to Bellwether")
 			else:
 				_progress(15 + 25 * progress[0], "Reading terrain")
 			await get_tree().process_frame
-		if path == WORLD:
-			scene = ResourceLoader.load_threaded_get(WORLD)
+		if path == world:
+			scene = ResourceLoader.load_threaded_get(world)
 		else:
 			cache = ResourceLoader.load_threaded_get(LAND)
-	_progress(40, "Crossing the river")
+	_progress(40, "Approaching the valley" if free_roam else "Approaching the island")
 	await RenderingServer.frame_post_draw
 	var game = scene.instantiate()
 	game.report_loading = _progress
@@ -58,7 +73,7 @@ func _ready() -> void:
 	GameState.loading_world = false
 	if GameState.closing:
 		return
-	_progress(100, "Includes jump scares" if game.haunting and (game.haunting.pursuing or not game.haunting.sites.is_empty()) else "Alder Lake")
+	_progress(100, "Includes jump scares" if game.haunting or (game.roaming and (game.roaming.pursuing or not game.roaming.sites.is_empty())) else "Alder Lake")
 	await $UI/Controller/Background.show_camp().finished
 	await get_tree().create_timer(0.85).timeout
 	await create_tween().tween_property($UI/Controller, "modulate:a", 0.0, 0.55).finished

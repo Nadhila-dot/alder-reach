@@ -3,7 +3,7 @@ extends Node
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
 const LOW_SPEC:=4
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
-const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues"]
+const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues","survival_data","mercy_data"]
 var directory:="user://"
 var pending_new_slot:=-1
 var slot:=-1
@@ -31,7 +31,7 @@ func _ready():
 	if file.load(directory.path_join("preferences.cfg"))==OK:
 		quality=clampi(file.get_value("video","quality",quality),0,QUALITY.size()-1)
 		weather=clampi(file.get_value("video","weather",0),0,3)
-		horror=clampi(file.get_value("play","horror",0),0,preload("res://scripts/haunting.gd").MODES.size()-1)
+		horror=clampi(file.get_value("play","horror",0),0,preload("res://scripts/roaming.gd").MODES.size()-1)
 		music_muted=file.get_value("audio","muted",false)
 		volume=clampf(file.get_value("audio","volume",.55),0.,1.)
 
@@ -81,7 +81,7 @@ func play_main_menu():
 		if ResourceLoader.exists(LOCAL_TRACK):
 			music.stream=load(LOCAL_TRACK)
 		else:
-			music.stream=preload("res://assets/sound/breeze.wav")
+			music.stream=preload("res://assets/sound/haunts/low_water.wav")
 		music.finished.connect(music.play)
 	set_music_volume_linear(volume)
 	if not music.playing:music.play()
@@ -131,6 +131,8 @@ func checkpoint(game)->bool:
 	save.set_value("trip","name",player_name)
 	save.set_value("trip","time",int(Time.get_unix_time_from_system()))
 	if game:
+		if game.survival:game.survival_data=game.survival.snapshot()
+		if game.mercy:game.mercy_data=game.mercy.snapshot()
 		for key in FIELDS:save.set_value("trip",key,game.get(key))
 	var file:=path(slot)
 	if save.save(file+".tmp")!=OK:return false
