@@ -366,6 +366,7 @@ func _process(dt:float):
 	if mercy and mercy.indoor:
 		mercy.camera()
 		return
+	if sandbox and sandbox.ready_to_play and sandbox.player.health>0.:sandbox.train.advance(dt)
 	sound.update(self,dt)
 	update_camera(dt)
 	if sandbox:sandbox.advance(dt)
@@ -441,6 +442,7 @@ func _drive(dt:float):
 	car.animate(speed,steer,brake or stopping,not Land.BRIDGE.has_point(here),dt)
 
 func can_drive(p:Vector2,angle:float) -> bool:
+	if sandbox and sandbox.train.occupies(p,1.35):return false
 	if Land.edge_distance(p)<0.:return false
 	var center:=land.height(p)
 	if center<.14:return false
@@ -516,6 +518,7 @@ func ground_at(p:Vector2)->float:
 	return forest.soil.surface_at(p,base)
 
 func can_walk(p:Vector2,climbing:=false) -> bool:
+	if sandbox and sandbox.train.occupies(p,.19):return false
 	if Land.edge_distance(p)<0.:return false
 	var h:=ground_at(p)
 	if h<-.22 or (h<=land.height(p) and land.steep(p,3.2 if climbing else 1.05)):return false
@@ -565,7 +568,9 @@ func update_camera(dt:float):
 		mercy.camera()
 		return
 	var eye:Vector3
-	if driving:
+	if sandbox and sandbox.train.riding:
+		sandbox.train.camera(camera)
+	elif driving:
 		orbit_delay-=dt
 		if absf(speed)>.28 and orbit_delay<=0.:
 			view_yaw=lerp_angle(view_yaw,yaw,1.-exp(-dt*5.5))

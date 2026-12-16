@@ -27,6 +27,21 @@ Daylight lasts six minutes and night lasts four. Watch your hunger. Starvation c
 
 The bow and shiv are collectibles only. Multiplayer, building, crafting and vehicle maintenance are future work. See [Shared context](AGENTS.md#shared-context) for development notes and the night encounter API.
 
+## Bellwether Railway
+
+Walk inland past the first supply case to Bellwether Quay. Look for the green tank engine **Puffin No. 7**. Press **F** beside the cab, hold **W** and listen for four exhaust beats each turn of the wheels. The fire is tended automatically. Press **M** to see the 422 m coastal loop and the engine’s current position.
+
+| Cab control | Action |
+| --- | --- |
+| W / S | Drive forward or reverse. Release to coast. |
+| Space / F | Hold Space to brake, then press F to step onto solid ground. |
+| C / mouse | Switch between the cab and an outside view. Move the mouse to look around. |
+| Hold Shift in the cab | Lean out to see past the boiler. |
+| H / G | Pull the whistle or ring the bell. |
+| T / V | Stoke the fire for extra pressure or refill the water tanks while stopped. |
+
+The dials show speed in km/h, boiler pressure in psi and water remaining. A low tank slows the engine. You can refill at any stop, including on the trestle. Saving aboard lets you resume at the same spot with the engine stopped.
+
 ## Start from a fresh clone
 
 1. Install Godot 4.6.2 and clone the project.

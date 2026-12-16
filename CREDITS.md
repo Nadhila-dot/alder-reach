@@ -10,6 +10,8 @@ The Blender generator in `art/habitat.py` creates the editable collection in `ar
 
 The distant crown textures are eight views of each of 18 tree forms generated in this project. The Godot script in `tools/crowns.gd` bakes their colour, coverage and normal directions. The fir sprays come from the original needle generator in `tools/fir.ts`. The shrubs share the cottonwood twig material.
 
+Puffin No. 7 is an original narrow-gauge tank locomotive created in Blender with `art/puffin.py`. The whistle, bell, exhaust and fire sounds come from `art/rail_sounds.py`. The engine and track reuse surface textures credited below.
+
 ## Poly Haven
 
 These source assets are available under [CC0](https://polyhaven.com/license). Some materials have been repacked with their alpha masks.

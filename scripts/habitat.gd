@@ -103,6 +103,9 @@ func _outcrops():
 		var base:=land.height(p)
 		for j in range(-3,4):
 			var q:=p+strike*(j*.79*s)
+			if land.railway and land.railway.clear_radius(q.x,q.y)<3.35:
+				supported=false
+				break
 			if absf(land.height(q)-base)>.57*s or not land.clear(q,.85,base-.4) or land.road(q)<4.3:
 				supported=false
 				break
@@ -137,6 +140,7 @@ func _deadwood(p:Vector2,fallen:bool):
 		var t:=i/6.
 		var q:=p+axis*half*(t*2.-1.)
 		var h:=land.height(q)
+		if land.railway and land.railway.clear_radius(q.x,q.y)<3.35:return
 		if absf(h-lerpf(a,b,t))>.13*s or not land.clear(q,.51,h-.2) or not forest.soil.allows(land.at(q)):return
 	var basis:=Basis(Vector3.UP,angle)
 	if fallen:basis=basis.rotated(basis.z,atan2(b-a,half*2.))

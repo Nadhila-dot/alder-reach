@@ -34,6 +34,7 @@ var canopy := PackedFloat32Array()
 var humus := PackedFloat32Array()
 var shelter:=PackedByteArray()
 var shade_map:ImageTexture
+var railway:RefCounted
 var cells := {}
 var noise := FastNoiseLite.new()
 var crags := FastNoiseLite.new()
@@ -379,6 +380,7 @@ func terrain_lod(step:int)->PackedInt32Array:
 
 func make_ground(cache:Resource=null,low_spec:=false) -> Node3D:
 	var data:Array=cache.get_meta("terrain") if cache else mesh_data()
+	if railway and cache:data=railway.update_mesh(data,self)
 	var vertices:PackedVector3Array=data[0]
 	var normals:PackedVector3Array=data[1]
 	var colors:PackedColorArray=data[2]

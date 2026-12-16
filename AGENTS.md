@@ -16,6 +16,9 @@ Mercy House is fictional. Twenty-five years after escaping the institution, the 
 
 - `scripts/game.gd` owns movement, the camera, the 4×4 and pause. The sandbox is a child of this world. The map uses X east and Z south, stored in Vector2 as (x, z).
 - `scripts/sandbox/island.gd` owns shared time, weather, supply positions, claims and refill state. Keep existing case indices stable across saves. `SITES` places architecture without activating campaign encounters. Put new optional locations or lore in their own scripts.
+- `scripts/rail/train.gd` owns Puffin, driving and the two train cameras. `trip/sandbox_data` now includes an optional `train` dictionary with distance in metres, pressure, water, aboard and cab. Loads always start at rest. Without the dictionary the engine starts at Bellwether Quay. Use `island.actor()` for the survivor's current location.
+- To extend the railway, edit the ordered world points in `scripts/rail/route.gd` (`COAST`, Y at rail height). `forest.gd` calls `configure(points, loop)` before grading and clearing. Set loop to false for a line with end stops. The same curve drives the map, track batches in `permanent_way.gd` and train motion. Keep the first point at the quay and check saved distances if rerouting. Player track placement is future work.
+- Regenerate `assets/rail` from the project root with `uv run --no-project --python 3.11 --with bpy==4.5.3 python art/puffin.py` and `python3 art/rail_sounds.py`. Preserve the Engine, Backhead and Drivers mesh names and pivots.
 - `survivor.gd` holds one survivor’s needs, gear, memory and keepsakes. The curse is derived from keepsakes. The ward circle reserves owned copies and halves the remaining curse for three matching keepsakes. Store dropped pickups separately from respawning cases. Hold Space on foot to climb using the rock meshes indexed in `scripts/soil.gd`. The current build is single-player. Future networking should give the host authority over the shared clock and claims, map survivors by peer ID and deliver private scares to the intended player. No network synchronization is implemented yet.
 - `cache.gd`, `props.gd` and `reach.gd` handle visuals and pickup motion. The inventory change happens once at grasp. `display.gd` draws the sandbox HUD, field pack and map.
 - Extend `res://scripts/sandbox/threat.gd` for an original encounter. Override `arrive()` and `act(dt:float) -> bool`. Return true to end early. The base handles age and lifetime. Register a unique ID and preloaded script via `register_enemy` in `director.gd`. Use `island.actor()` and `island.hurt(amount)`. Keep effects on the encounter node, use its spatial voice and clean up any external changes on exit. The director advances encounters at night and removes them at dawn or death. Examples are `relative.gd` and `bell_echo.gd`.
@@ -27,6 +30,7 @@ Run from the project root with a fresh temporary directory per test. The optiona
 
 ```sh
 ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/sandbox.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/rail.gd -- --baked
 ALDER_TEST_DIR="$(mktemp -d)" godot --windowed --resolution 1440x810 --script res://tests/menus.gd -- --baked
 ```
 

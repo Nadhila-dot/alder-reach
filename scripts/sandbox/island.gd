@@ -41,6 +41,7 @@ var effects:=AudioStreamPlayer.new()
 var quiet:=false
 var next_song:=0.
 var chime:=AudioStreamPlayer.new()
+var train:=preload("res://scripts/rail/train.gd").new()
 var ready_to_play:=false
 
 func setup(world,data:Dictionary):
@@ -97,6 +98,8 @@ func setup(world,data:Dictionary):
 		c.setup(game.land,_clear_ground(p),i,["Ember","Pearl"][j],j*PI,states[i] if i<states.size() else 0)
 		cases.append(c)
 	for row in data.get("drops",[]):spawn_drop(row[0],row[1])
+	add_child(train)
+	train.setup(self,data.get("train",{}))
 	light_cycle()
 	focus=nearest()
 	game.update_camera(0.)
@@ -105,6 +108,7 @@ func setup(world,data:Dictionary):
 func _clear_ground(p:Vector2)->Vector2:
 	for i in 120:
 		var test:=p+Vector2.from_angle(i*2.4)*sqrt(i)*.47
+		if game.land.railway.clear_radius(test.x,test.y)<2.5:continue
 		if game.ground_at(test)>game.land.height(test)+.1:continue
 		if not game.can_walk(test) or game.land.steep(test,.39):continue
 		if not game.land.clear(test,.71,game.land.height(test)):continue
@@ -130,7 +134,7 @@ func snapshot()->Dictionary:
 		loot.append(c.kind)
 	var dropped:=[]
 	for c in drops:dropped.append([c.kind,c.point])
-	return {"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
+	return {"train":train.snapshot(),"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
 		"states":states,"weather":weather}
 
 func spawn_drop(id:String,p:Vector2):
@@ -142,7 +146,7 @@ func spawn_drop(id:String,p:Vector2):
 
 func discard(id:String)->String:
 	if player.count(id)<=0:return "No loose items of this kind"
-	if game.driving:return "Step out to drop items"
+	if game.driving or train.riding:return "Step out to drop items"
 	for angle in [0.,.42,-.42,.81,-.81]:
 		var p:Vector2=actor()+game.forward(game.view_yaw+angle)*1.3
 		if not game.can_walk(p) or absf(game.ground_at(p)-game.ground_at(actor()))>1.2:continue
@@ -157,10 +161,11 @@ func discard(id:String)->String:
 	return "Find clear ground to drop this"
 
 func actor()->Vector2:
+	if train.riding:return train.position_2d()
 	return game.here if game.driving else game.walker
 
 func nearest()->Cache:
-	if game.driving:return null
+	if game.driving or train.riding:return null
 	var best:Cache
 	var distance:=2.85
 	for c in cases+drops:
@@ -174,7 +179,7 @@ func nearest()->Cache:
 	return best
 
 func blocked()->bool:
-	return player.health<=0. or hand.visible or pack or game.hud.large
+	return train.riding or player.health<=0. or hand.visible or pack or game.hud.large
 
 func handle(event:InputEvent)->bool:
 	var key:=0
@@ -209,6 +214,7 @@ func handle(event:InputEvent)->bool:
 	if pack:
 		display.manage(event,key)
 		return true
+	if not game.hud.large and train.handle(event,key):return true
 	if key==KEY_B:
 		game.hud.notice("Ate a ration" if player.eat() else ("Already full" if player.food else "No rations"))
 		return true
@@ -271,7 +277,7 @@ func light_cycle():
 	var mode:=weather if clock<DUSK-60. else 3
 	if game.sky.hour!=mode:game.sky.weather(mode)
 	game.sky.haunt(darkness*.93)
-	torch.visible=darkness>.32
+	torch.visible=darkness>.32 and not train.riding
 	game.sound.thrush.volume_db=-30.-50.*darkness
 
 func dawn():
@@ -317,6 +323,13 @@ func advance(dt:float):
 	player.advance(dt,not game.driving and game.walking_speed>4.)
 	director.advance(self,dt)
 	if player.health<=0.:
+		# A death over water must not strand the only engine on the trestle.
+		if train.riding:
+			train.riding=false
+			train.distance=0.
+			train.speed=0.
+			train.throttle=0.
+			train.pose(0.)
 		chime.stop()
 		if hand.visible:hand.advance(1.)
 		director.clear()
@@ -328,6 +341,7 @@ func advance(dt:float):
 		save()
 
 func mute(value:bool):
+	train.mute(value)
 	effects.stream_paused=value
 	chime.stream_paused=value
 	if director.active:director.active.voice.stream_paused=value
