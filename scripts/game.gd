@@ -29,6 +29,8 @@ var pitch:=-.213
 var orbit_delay:=0.
 var stride:=0.
 var walking_speed:=0.
+var climb_hint:=false
+var step_offset:=0.
 var zoom:=8.48
 var canopy_reach:=11.
 var paused:=false
@@ -296,7 +298,7 @@ func switch_mode():
 			for along in [0.,-1.,1.,-2.94,2.94]:
 				if side==0 and absf(along)<2.5:continue
 				var p:Vector2=here+dir.orthogonal()*side*1.78+dir*along
-				if can_walk(p) and absf(land.height(p)-car.position.y)<1.1:
+				if can_walk(p) and absf(ground_at(p)-car.position.y)<1.1:
 					walker=p
 					driving=false
 					speed=0.
@@ -397,8 +399,8 @@ func _drive(dt:float):
 	# Look to both axles before moving. Shift down at the foot of the
 	# climb, even in reverse or when starting from rest on the face.
 	var axle:=forward(yaw)*Wagon.AXLE
-	var center:=land.height(here)
-	var rise:=maxf(absf(land.height(here+axle)-center),absf(land.height(here-axle)-center))
+	var center:=ground_at(here)
+	var rise:=maxf(absf(ground_at(here+axle)-center),absf(ground_at(here-axle)-center))
 	var grade:=rise/Wagon.AXLE
 	low_range=smoothstep(.35,1.7,grade)
 	var high:=lerpf(25.,12.,offroad) if power>=0 else 7.
@@ -447,6 +449,10 @@ func can_drive(p:Vector2,angle:float) -> bool:
 	for sign_z:float in [-1.,1.]:
 		var q:=p+nose*sign_z*Wagon.AXLE
 		var h:=land.height(q)
+		if sandbox:
+			for offset in [Vector2.ZERO,side,-side]:
+				var wheel:Vector2=q+offset
+				if ground_at(wheel)-land.height(wheel)>1.65:return false
 		# Judge the terrain in metres, independent of speed and tick rate.
 		var grade:=absf(h-center)/Wagon.AXLE
 		if h<.12 or grade>Wagon.MAX_GRADE:return false
@@ -454,7 +460,7 @@ func can_drive(p:Vector2,angle:float) -> bool:
 		if bank>1.7*sqrt(1.+grade*grade):return false
 	# Keep the full length of the vehicle clear of trunks and boulders.
 	for o in land.drive_obstacles(p,Wagon.AXLE+Wagon.HALF_WIDTH):
-		if o.w<=Wagon.STEP_HEIGHT:continue
+		if rollable(o):continue
 		var delta:=Vector2(o.x,o.y)-p
 		var closest:=nose*clampf(delta.dot(nose),-Wagon.AXLE,Wagon.AXLE)
 		var gap:=o.z+Wagon.HALF_WIDTH
@@ -463,14 +469,17 @@ func can_drive(p:Vector2,angle:float) -> bool:
 
 # Overlapping rocks and the chain of cylinders along a fallen log form
 # a single rounded surface. Never add their heights together.
+func rollable(o:Vector4)->bool:
+	return o.w<=Wagon.STEP_HEIGHT or (sandbox!=null and o.z>=.48 and o.w<=1.35)
+
 func _contact(p:Vector2,obstacles:Array[Vector4])->float:
 	var lift:=0.
 	for o in obstacles:
-		if o.w>Wagon.STEP_HEIGHT:continue
+		if not rollable(o):continue
 		var reach:=o.z+Wagon.RADIUS
 		var dist:=p.distance_to(Vector2(o.x,o.y))
 		lift=maxf(lift,o.w*(1.-smoothstep(0.,reach,dist)))
-	return land.height(p)+lift
+	return maxf(land.height(p)+lift,ground_at(p))
 
 func align_car(dt:float):
 	var nose:=forward(yaw)
@@ -501,10 +510,20 @@ func align_car(dt:float):
 		var diff:=_contact(Vector2(foot.x,foot.z),obstacles)-foot.y
 		tire.position.y=clampf(Wagon.RADIUS+diff*car.basis.y.y,.208,.594)
 
-func can_walk(p:Vector2) -> bool:
+func ground_at(p:Vector2)->float:
+	var base:=land.height(p)
+	if not sandbox:return base
+	return forest.soil.surface_at(p,base)
+
+func can_walk(p:Vector2,climbing:=false) -> bool:
 	if Land.edge_distance(p)<0.:return false
-	var h:=land.height(p)
-	if h<-.22 or land.steep(p,1.05) or not land.clear(p,.31,h+.22):return false
+	var h:=ground_at(p)
+	if h<-.22 or (h<=land.height(p) and land.steep(p,3.2 if climbing else 1.05)):return false
+	if not land.clear(p,.31,h+.22):
+		if not sandbox:return false
+		for o in land.drive_obstacles(p,.31):
+			if o.w+land.height(Vector2(o.x,o.y))<=h+.22:continue
+			if o.z<.4 or o.w>2.35 or (o.z==.46 and o.w<.54):return false
 	var foot:=Vector3(p.x,h+.14,p.y)
 	var eye:=foot+Vector3.UP*1.51
 	if forest.soil.intersects(foot,eye+Vector3.UP*.13):return false
@@ -516,14 +535,28 @@ func can_walk(p:Vector2) -> bool:
 func _walk(dt:float):
 	var move:=Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
 	var v:=move.normalized().rotated(-view_yaw)*(6.1 if Input.is_physical_key_pressed(KEY_SHIFT) else 3.35)
-	var h:=land.height(walker)
 	var from:=walker
+	var climbing:=sandbox!=null and Input.is_physical_key_pressed(KEY_SPACE)
+	climb_hint=false
+	step_offset=move_toward(step_offset,0.,dt*4.5)
+	if climbing:v=v.limit_length(1.85)
 	for offset in [Vector2(v.x,0),Vector2(0,v.y)]:
+		if offset.is_zero_approx():continue
 		var dest:Vector2=walker+offset*dt
-		if can_walk(dest) and absf(land.height(dest)-h)<.205:
-			var eye:=land.at(walker)+Vector3.UP*1.65
-			var next:=land.at(dest)+Vector3.UP*1.65
-			if not forest.soil.intersects(eye,next+eye.direction_to(next)*.21):walker=dest
+		var h:=ground_at(walker)
+		var rise:=ground_at(dest)-h
+		var walkable:=can_walk(dest)
+		if sandbox and (rise>.35 or not walkable):
+			climb_hint=rise<=2.3 and can_walk(dest,true)
+		if not walkable and not (climbing and can_walk(dest,true)):continue
+		if rise>(2.3 if climbing else (.38 if sandbox else .205)) or rise<(-2.6 if sandbox else -.205):continue
+		var eye:=Vector3(walker.x,h+1.65,walker.y)
+		var next:=Vector3(dest.x,h+rise+1.65,dest.y)
+		if not climbing and forest.soil.intersects(eye,next+eye.direction_to(next)*.21):
+			climb_hint=true
+			continue
+		if sandbox and absf(rise)>.1:step_offset=clampf(step_offset-rise,-1.24,1.45)
+		walker=dest
 	walking_speed=walker.distance_to(from)/dt
 	stride+=walking_speed*dt*2.07
 
@@ -571,7 +604,7 @@ func update_camera(dt:float):
 		camera.look_at(pivot+Vector3.UP*lerpf(1.2,.48,steep)-orbit.x*.26)
 		camera.fov=lerpf(camera.fov,60.+absf(speed)*.32,1.-exp(-dt*4.))
 	else:
-		eye=land.at(walker)+Vector3.UP*(1.655+sin(stride*2.)*.025*minf(1.,walking_speed))
+		eye=Vector3(walker.x,ground_at(walker)+step_offset,walker.y)+Vector3.UP*(1.655+sin(stride*2.)*.025*minf(1.,walking_speed))
 		camera.position=eye
 		camera.rotation=Vector3(pitch,view_yaw,0)
 		camera.fov=60.

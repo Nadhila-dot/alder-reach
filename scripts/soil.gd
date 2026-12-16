@@ -8,6 +8,7 @@ const SCALE=SUBDIV/Land.STEP
 const MID=Vector2(SIDE*.5,SIDE*.5)
 const STONES=["rock_moss_set_011","rock_moss_set_012","rock_moss_set_010","rock_moss_set_013","rock_moss_set_014","rock_moss_set_015"]
 var crags:={}
+var min_rock_height:=1.18
 var mask:=Image.create(SIDE,SIDE,false,Image.FORMAT_R8)
 
 func build(land:Land,groups:Dictionary,models:Dictionary):
@@ -39,7 +40,7 @@ func build(land:Land,groups:Dictionary,models:Dictionary):
 
 func add_crag(pose:Transform3D,box:AABB,surface:TriangleMesh):
 	var bounds:=pose*box
-	if bounds.size.y<1.18:return
+	if bounds.size.y<min_rock_height:return
 	var lo:=Vector2i((Vector2(bounds.position.x,bounds.position.z)/8.).floor())
 	var hi:=Vector2i((Vector2(bounds.end.x,bounds.end.z)/8.).floor())
 	var rock:=[pose.affine_inverse(),surface,bounds]
@@ -106,3 +107,17 @@ func plants(items:Array)->Array:
 			result.append(items[i])
 			result.append(items[i+1])
 	return result
+
+# Downward casts use the same spatial buckets and meshes as camera occlusion.
+func surface_at(p:Vector2,base:float)->float:
+	var bucket=crags.get(Vector2i((p/8.).floor()))
+	if bucket==null:return base
+	for rock:Array in bucket:
+		var bounds:AABB=rock[2]
+		if bounds.end.y<=base or p.x<bounds.position.x or p.x>bounds.end.x or p.y<bounds.position.z or p.y>bounds.end.z:continue
+		var inv:Transform3D=rock[0]
+		var surface:TriangleMesh=rock[1]
+		var a:=Vector3(p.x,bounds.end.y+.01,p.y)
+		var hit:=surface.intersect_segment(inv*a,inv*Vector3(p.x,base,p.y))
+		if not hit.is_empty():base=maxf(base,(inv.affine_inverse()*Vector3(hit.position)).y)
+	return base

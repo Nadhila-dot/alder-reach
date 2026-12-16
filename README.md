@@ -12,13 +12,18 @@ Choose **Start** for a new single-player sandbox. Use **Load** to resume existin
 | --- | --- |
 | WASD, mouse, Shift | Move, look, sprint |
 | E | Open a case, then press again to take its contents. Also picks up loose items. |
+| Hold Space while moving on foot | Scramble up rocks and steep slopes |
 | I, M | Field pack, island map |
+| Click or arrow keys | Select a stack in the pack |
+| E or double-click | Bind one keepsake or eat a selected ration |
+| R in the pack | Unbind the last keepsake. Click a filled socket to release that specific one. |
+| X or right-click | Drop one loose item on foot. Press E outside the pack to retrieve it. |
 | B | Eat one ration |
 | F, Space, R | Enter or leave the 4×4, brake, recover to a road |
 | Esc, then Backspace | Pause, then save and return to the menu |
 | Enter after death | Wake on shore the next dawn with your keepsakes |
 
-Daylight lasts six minutes and night lasts four. Watch your hunger. Starvation costs health, while a full stomach restores it slowly. Food cases restock at dawn. Seven keepsakes each remove 12 curse points, leaving a minimum of 12%. Less curse reduces supernatural damage and gives you longer breaks between encounters. Watch the Relative and keep away from the false bell.
+Daylight lasts six minutes and night lasts four. Watch your hunger. Starvation costs health, while a full stomach restores it slowly. Food cases restock at dawn. There are three copies each of Tide, Ember and Pearl. The first seven keepsakes each remove 12 curse points. The last two remove two points each. Bind three of the same kind in the ward circle to halve the remaining curse. Bound items still count toward base protection and must be released before dropping. Less curse reduces supernatural damage and gives you longer breaks between encounters. Watch the Relative and keep away from the false bell.
 
 The bow and shiv are collectibles only. Multiplayer, building, crafting and vehicle maintenance are future work. See [Shared context](AGENTS.md#shared-context) for development notes and the night encounter API.
 

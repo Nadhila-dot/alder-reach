@@ -22,6 +22,7 @@ var director:=preload("res://scripts/sandbox/director.gd").new()
 var display:=preload("res://scripts/sandbox/display.gd").new()
 var hand:=preload("res://scripts/sandbox/reach.gd").new()
 var cases:Array[Cache]=[]
+var drops:Array[Cache]=[]
 var focus:Cache
 var grabbing:Cache
 var opening:=false
@@ -87,6 +88,15 @@ func setup(world,data:Dictionary):
 		var angle:=0. if i==0 else sin(i*67.2)*PI
 		c.setup(game.land,_clear_ground(p),i,loot[i],angle,states[i] if i<states.size() else 0)
 		cases.append(c)
+	# Appended cases preserve the original indices and loot in existing saves.
+	for j in 2:
+		var i:=cases.size()
+		var c:=Cache.new()
+		add_child(c)
+		var p:Vector2=[Vector2(-157,24),Vector2(104,19)][j]
+		c.setup(game.land,_clear_ground(p),i,["Ember","Pearl"][j],j*PI,states[i] if i<states.size() else 0)
+		cases.append(c)
+	for row in data.get("drops",[]):spawn_drop(row[0],row[1])
 	light_cycle()
 	focus=nearest()
 	game.update_camera(0.)
@@ -95,6 +105,7 @@ func setup(world,data:Dictionary):
 func _clear_ground(p:Vector2)->Vector2:
 	for i in 120:
 		var test:=p+Vector2.from_angle(i*2.4)*sqrt(i)*.47
+		if game.ground_at(test)>game.land.height(test)+.1:continue
 		if not game.can_walk(test) or game.land.steep(test,.39):continue
 		if not game.land.clear(test,.71,game.land.height(test)):continue
 		for side in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
@@ -117,8 +128,33 @@ func snapshot()->Dictionary:
 	for c in cases:
 		states.append(2 if c.taken else (1 if c.opened else 0))
 		loot.append(c.kind)
-	return {"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
+	var dropped:=[]
+	for c in drops:dropped.append([c.kind,c.point])
+	return {"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
 		"states":states,"weather":weather}
+
+func spawn_drop(id:String,p:Vector2):
+	var c:=Cache.new()
+	add_child(c)
+	c.setup(game.land,p,-1,id,0.,1)
+	c.position.y=game.ground_at(p)
+	drops.append(c)
+
+func discard(id:String)->String:
+	if player.count(id)<=0:return "No loose items of this kind"
+	if game.driving:return "Step out to drop items"
+	for angle in [0.,.42,-.42,.81,-.81]:
+		var p:Vector2=actor()+game.forward(game.view_yaw+angle)*1.3
+		if not game.can_walk(p) or absf(game.ground_at(p)-game.ground_at(actor()))>1.2:continue
+		var crowded:=false
+		for drop in drops:
+			if drop.point.distance_to(p)<.29:crowded=true
+		if crowded:continue
+		if not player.take_one(id):break
+		spawn_drop(id,p)
+		save()
+		return "Dropped "+NAMES[id]
+	return "Find clear ground to drop this"
 
 func actor()->Vector2:
 	return game.here if game.driving else game.walker
@@ -127,12 +163,12 @@ func nearest()->Cache:
 	if game.driving:return null
 	var best:Cache
 	var distance:=2.85
-	for c in cases:
+	for c in cases+drops:
 		if c.taken:continue
 		var delta:=c.point-actor()
 		var d:=delta.length()
 		if d>=distance or (d>.7 and delta.normalized().dot(game.forward(game.view_yaw))<.55):continue
-		if absf(game.land.height(actor())-c.position.y)>1.6:continue
+		if absf(game.ground_at(actor())-c.position.y)>1.6:continue
 		best=c
 		distance=d
 	return best
@@ -157,12 +193,21 @@ func handle(event:InputEvent)->bool:
 	if hand.visible:return key!=KEY_ESCAPE
 	if key==KEY_ESCAPE and (pack or game.hud.large):
 		pack=false
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		game.hud.large=false
 		return true
 	if key==KEY_I or key==KEY_M:
 		game.hud.visible=true
 		pack=key==KEY_I and not pack
 		game.hud.large=key==KEY_M and not game.hud.large
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if pack else Input.MOUSE_MODE_CAPTURED
+		display.open_time=0.
+		display.feedback=""
+		display.hot=-1
+		intro=0.
+		return true
+	if pack:
+		display.manage(event,key)
 		return true
 	if key==KEY_B:
 		game.hud.notice("Ate a ration" if player.eat() else ("Already full" if player.food else "No rations"))
@@ -192,7 +237,7 @@ func save():
 
 func _pickup(dt:float):
 	hand.advance(dt)
-	if opening:
+	if opening and grabbing:
 		grabbing.lid.rotation.x=-1.94*smoothstep(.32,.75,hand.elapsed)
 	if hand.elapsed>=.36 and not committed:
 		committed=true
@@ -205,9 +250,13 @@ func _pickup(dt:float):
 			grabbing.remove_item()
 			hand.carry(id)
 			if id=="Ration":player.food+=1
-			elif grabbing.loose:player.gear.append(id)
+			elif id in ["Bow","Shiv"]:player.gear.append(id)
 			else:player.keepsakes.append(id)
-			game.hud.notice(NAMES[id]+("    /    Curse −12" if not grabbing.loose and id!="Ration" else "    /    Packed"))
+			if grabbing.index<0:
+				drops.erase(grabbing)
+				grabbing.queue_free()
+				grabbing=null
+			game.hud.notice(NAMES[id]+("    /    Curse %d%%"%player.curse if id in Survivor.CHARMS else "    /    Packed"))
 			save()
 	if not hand.visible:grabbing=null
 
@@ -272,6 +321,7 @@ func advance(dt:float):
 		if hand.visible:hand.advance(1.)
 		director.clear()
 		pack=false
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		game.hud.large=false
 		game.hud.visible=true
 		game.sound.mute(true)

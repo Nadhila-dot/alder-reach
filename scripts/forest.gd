@@ -233,6 +233,7 @@ func build(map:Land,cache:Resource=null):
 	_gorge()
 	_road_cut()
 	_abutments()
+	if get_parent() and get_parent().has_node("Sandbox"):soil.min_rock_height=.45
 	soil.build(land,groups,models)
 	Habitat.new().plant(self)
 	if get_parent() and get_parent().has_node("Sandbox"):

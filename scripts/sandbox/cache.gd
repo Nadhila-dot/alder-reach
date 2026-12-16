@@ -13,7 +13,7 @@ func setup(land,p:Vector2,number:int,id:String,angle:float,state:int):
 	point=p
 	index=number
 	kind=id
-	loose=id in ["Bow","Shiv"]
+	loose=number<0 or id in ["Bow","Shiv"]
 	opened=loose or state>=1
 	taken=state==2
 	position=land.at(p)
