@@ -12,9 +12,9 @@ The distant crown textures are eight views of each of 18 tree forms generated in
 
 ## Bellwether Railway
 
-No. 28 uses [Locomotive](https://sketchfab.com/3d-models/locomotive-d89f7d5a37ef43119e7b6c37b41c69cb) by [yanix](https://sketchfab.com/yanix), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The model and its textures were supplied as `locomotive.glb`. The adapted model in `assets/rail/puffin.glb` includes revised wheel pivots, track alignment, cab openings and instruments, smokebox fittings, piping, a bell and a coal load. See `art/puffin.py` for the Blender conversion and `scripts/rail/engine.gd` for the animation and material changes.
+No. 28 uses [Locomotive](https://sketchfab.com/3d-models/locomotive-d89f7d5a37ef43119e7b6c37b41c69cb) by [yanix](https://sketchfab.com/yanix), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The model and its textures were supplied as `locomotive.glb`. The adapted model in `assets/rail/puffin.glb` retains the lower chassis, valve gear and wheels with revised pivots and a fourth pair of drivers. The new boiler, side tanks, cab, instruments, coupling rods, coal tender, freight wagons and tower valve are original Blender assemblies from `art/cab.py`. See `art/puffin.py` for the Blender conversion and `scripts/rail/engine.gd` for the animation and material changes.
 
-The water tower, bridges and track are generated in Godot. The whistle, bell, exhaust and fire sounds come from `art/rail_sounds.py`. Shore wash comes from `art/surf.py`. The engine and track reuse surface textures credited below.
+The water tower, bridges and track are generated in Godot. The whistle, bell, exhaust, rail joint, wheel slide, shovelling and fire sounds come from `art/rail_sounds.py`. Shore wash comes from `art/surf.py`. The engine and track reuse surface textures credited below.
 
 ## Poly Haven
 

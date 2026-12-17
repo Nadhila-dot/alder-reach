@@ -1,6 +1,9 @@
 extends Node3D
 # Chunked, instanced track. All parts share the route's distance and gauge.
+var tower_frame:=Transform3D.IDENTITY
+var ladder:=Vector2.ZERO
 var tower:=Vector2.ZERO
+var valve:MeshInstance3D
 var stream:MeshInstance3D
 var filling:=0.
 var groups:={}
@@ -50,12 +53,12 @@ func build(route,land):
 	material("steel","a3a29b")
 	material("rust","513628")
 	material("paint","16483e")
-	var count:=ceili(route.length/.64)
-	var step:float=route.length/count
+	route.prepare_track(land)
+	var count:int=route.trestle.size()
+	var step:float=route.spacing
 	for i in count:
 		var t:Transform3D=route.frame(i*step)
-		var h:float=t.origin.y-land.height(Vector2(t.origin.x,t.origin.z))
-		var bridge:=h>.68
+		var bridge:bool=route.trestle[i]>0
 		piece("oak",t,Vector3(0,-.179,0),Vector3(2.68,.135,.214))
 		if not bridge:
 			piece("gravel",t,Vector3(0,-.564,0),Vector3(3.06,.674,step+.12))
@@ -85,7 +88,7 @@ func build(route,land):
 		if i%56==55:flush()
 	flush()
 	# Timber station board on the inland side of the beach crossing.
-	build_tower(route.frame(-7.98),land)
+	build_tower(route.frame(-route.HATCH),land)
 	var stop:Transform3D=route.frame(3.3)
 	for x in [-1.,1.]:
 		piece("oak",stop,Vector3(-3.35,1.,x),Vector3(.132,3.5,.132))
@@ -124,7 +127,10 @@ func build_tower(t:Transform3D,land):
 	base.transform=Transform3D(Basis.looking_at(Vector3(-t.basis.z.x,0,-t.basis.z.z)),t.origin)
 	var frame:=base.transform.translated_local(Vector3(-4.27,0,0))
 	base.transform=frame
+	tower_frame=frame
 	tower=Vector2(frame.origin.x,frame.origin.z)
+	var rung:=frame*Vector3(0,0,2.11)
+	ladder=Vector2(rung.x,rung.z)
 	material("band","312f2e")
 	material("tank","975336",preload("res://assets/surface/rough_wood_Diffuse.jpg"))
 	material("roof","454a47")
@@ -138,8 +144,13 @@ func build_tower(t:Transform3D,land):
 			else:corner.z*=-1.
 			beam(foot+Vector3.UP*.5,frame*corner,.126)
 		piece("oak",frame,Vector3(side*.94,3.51,0),Vector3(.31,.26,3.44))
-		piece("band",frame,Vector3(side*.255,3.54,1.735),Vector3(.065,7.86,.065))
-	for j in 24:piece("steel",frame,Vector3(0,.07+j*.302,1.74),Vector3(.51,.034,.053))
+		piece("band",frame,Vector3(side*.288,2.125,1.735),Vector3(.065,5.6,.065))
+		piece("band",frame,Vector3(side*1.25,4.281,2.459),Vector3(.069,1.1,.069))
+		piece("band",frame,Vector3(side*.35,4.281,2.459),Vector3(.069,1.1,.069))
+		piece("band",frame,Vector3(side*.795,4.819,2.459),Vector3(.94,.058,.058))
+		piece("oak",frame,Vector3(side*.841,3.716,2.076),Vector3(.988,.151,.796))
+		piece("oak",frame,Vector3(side*.932,3.476,2.089),Vector3(.188,.318,.819))
+	for j in range(-3,13):piece("steel",frame,Vector3(0,.07+j*.302,1.74),Vector3(.574,.034,.053))
 	for j in 17:piece("oak",frame,Vector3(0,3.72,(j-8)*.2),Vector3(3.36,.15,.195))
 	# Individual staves and iron hoops around the cistern.
 	for j in 46:
@@ -156,16 +167,26 @@ func build_tower(t:Transform3D,land):
 	var pipe:=cylinder(base,Vector3(2.8,4.78,0),.153,.153,2.98,materials.roof)
 	pipe.rotation.z=PI/2.
 	cylinder(base,Vector3(4.27,4.643,0),.168,.168,.526,materials.band)
-	var spray:=StandardMaterial3D.new()
-	spray.albedo_color=Color(.63,.87,.93,.71)
-	spray.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	stream=cylinder(base,Vector3(4.27,3.28,0),.126,.086,2.26,spray)
+	var spray:=ShaderMaterial.new()
+	spray.shader=preload("res://shaders/rail_water.gdshader")
+	spray.set_shader_parameter("ripples",preload("res://assets/rail/forge.png"))
+	stream=cylinder(base,Vector3(4.27,3.022,0),.126,.086,2.716,spray)
 	stream.visible=false
 	stream.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+func install_valve(model:MeshInstance3D):
+	valve=model.duplicate()
+	add_child(valve)
+	valve.visible=true
+	valve.transform=tower_frame.translated_local(Vector3(.63,4.91,1.632))
+	var stem:=cylinder(self,Vector3.ZERO,.044,.044,.438,materials.band)
+	stem.transform=tower_frame.translated_local(Vector3(.63,4.91,1.416)).rotated_local(Vector3.RIGHT,PI*.5)
+
 func flow(dt:float):
+	var turn:float=smoothstep(0.,.38,filling)*(1.-smoothstep(2.85,3.2,filling))
+	valve.basis=tower_frame.basis.rotated(tower_frame.basis.z,turn*3.72)
 	filling=maxf(0.,filling-dt)
-	stream.visible=filling>0.
-	if filling>0.:
-		var w:=smoothstep(0.,.24,filling)*(.94+.1*sin(filling*41.))
+	stream.visible=filling>.275 and filling<2.976
+	if stream.visible:
+		var w:=smoothstep(.275,.5,filling)*(.94+.1*sin(filling*41.))
 		stream.scale=Vector3(w,1.,w)

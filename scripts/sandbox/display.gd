@@ -115,7 +115,7 @@ func paint(hud):
 	var stamp:="DAY  %02d     /     %02d:%02d"%[island.day,mins/60,mins%60]
 	text(stamp,Vector2(size.x-111,48),14,BONE,true)
 	text("N I G H T" if island.night else ("D U S K" if island.clock>=300. else "D A Y L I G H T"),Vector2(size.x-111,69),11,GOLD,true)
-	if island.train.riding:island.train.hud(self,m)
+	if island.train.riding or island.train.on_ladder:island.train.hud(self,m)
 	elif game.driving:
 		text("%02d   km/h"%roundi(absf(game.speed)*3.6),size-Vector2(202,50),32,BONE,true,true)
 	else:
@@ -130,8 +130,9 @@ func paint(hud):
 		text("Find the children’s keepsakes to weaken the curse before nightfall.",top+Vector2(0,80),17,Color(BONE,a),true)
 	var prompt:=""
 	var c=island.focus
-	if not island.hand.visible and not island.train.riding:
-		if island.train.can_board():prompt="F     Drive No. 28"
+	if not island.hand.visible and not island.train.riding and not island.train.on_ladder:
+		if island.train.near_ladder():prompt="F     Climb tower"
+		elif island.train.can_board():prompt="F     Board No. 28"
 		elif c:prompt="E     Take "+island.NAMES[c.kind] if c.opened else "E     Open supply case"
 		elif game.driving:prompt="F     Step out" if absf(game.speed)<1.8 else ""
 		elif game.climb_hint:prompt="Space    Hold to climb"

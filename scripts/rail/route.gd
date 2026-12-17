@@ -1,7 +1,11 @@
 extends RefCounted
 # Rail-head centreline in world metres. Points run in the direction of forward travel.
 const Land=preload("res://scripts/land.gd")
-const GAUGE=1.59
+const SCALE=.62
+const DRAWBAR=5.43
+const FILLER=.998
+const HATCH=DRAWBAR+FILLER
+const GAUGE=1.59*SCALE
 const COAST=[
 	# Bellwether Quay and the southern sea bridge
 	Vector3(-15,4.69,178),Vector3(-5,4.55,179),Vector3(8,4.05,190),
@@ -28,11 +32,67 @@ var corridor:={}
 var samples:=PackedVector3Array()
 var area:=Rect2()
 
+# The game uses height queries for tyres and footsteps. Cache the exact chords
+# used to build the rails and the trestle flags once, after terrain grading.
+var ties:=PackedVector3Array()
+var trestle:=PackedByteArray()
+var spacing:=0.
+func prepare_track(land):
+	var count:=ceili(length/.64)
+	spacing=length/count
+	ties.resize(count+1)
+	trestle.resize(count)
+	for i in count+1:
+		var p:=point(i*spacing)
+		ties[i]=p
+		if i<count:trestle[i]=int(p.y-land.height(Vector2(p.x,p.z))>.68)
+
+# Horizontal distance to centre, rail head height, bridge flag.
+func section(p:Vector2)->Vector3:
+	var cell:Vector2=corridor.get(Vector2i(p.round()),Vector2(INF,0))
+	if cell.x>3.6 or ties.is_empty():return Vector3(INF,-INF,0)
+	var nearest:=roundi(cell.y/spacing)
+	var best:=Vector3(INF,-INF,0)
+	for j in range(nearest-3,nearest+3):
+		if not closed and (j<0 or j>=trestle.size()):continue
+		var i:=posmod(j,trestle.size())
+		var a:=ties[i]
+		var b:=ties[i+1]
+		var axis:=Vector2(b.x-a.x,b.z-a.z)
+		var delta:=p-Vector2(a.x,a.z)
+		var f:=clampf(delta.dot(axis)/axis.length_squared(),0.,1.)
+		var gap:=(delta-axis*f).length()
+		if gap<best.x:best=Vector3(gap,lerpf(a.y,b.y,f),trestle[i])
+	return best
+
+func surface(p:Vector2,base:float)->float:
+	var s:=section(p)
+	if s.x>1.74:return base
+	# A continuous sleeper envelope prevents feet dropping into tie gaps.
+	var bed:=-.112 if s.x<1.34 or s.z>0. else -.227
+	if s.z==0.:bed=lerpf(bed,-.29,smoothstep(1.34,1.56,s.x))
+	var rail:=1.-smoothstep(.06,.235,absf(s.x-(GAUGE+.06)*.5))
+	return maxf(base,s.y+lerpf(bed,.002,rail))
+
+func fence(p:Vector2,radius:float)->bool:
+	var s:=section(p)
+	return s.z>0. and absf(s.x-1.71)<radius+.056
+
+# Signed curvature from equal arc lengths keeps the body lean continuous at
+# spline knots and the loop seam. The wheel and drawbar frames stay unbanked.
+func curvature(d:float)->float:
+	var a:=point(d-2.6)
+	var b:=point(d)
+	var c:=point(d+2.6)
+	return Vector2(b.x-a.x,b.z-a.z).angle_to(Vector2(c.x-b.x,c.z-b.z))/2.6
+
 func configure(points:Array,loop:bool):
 	assert(points.size()>=2)
 	area=Rect2(Vector2(points[0].x,points[0].z),Vector2.ZERO)
 	closed=loop
 	curve.clear_points()
+	ties.clear()
+	trestle.clear()
 	curve.bake_interval=.28
 	var n:=points.size()
 	for i in n+int(loop):

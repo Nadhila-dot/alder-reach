@@ -444,21 +444,23 @@ func _drive(dt:float):
 func can_drive(p:Vector2,angle:float) -> bool:
 	if sandbox and sandbox.train.occupies(p,1.35):return false
 	if Land.edge_distance(p)<0.:return false
-	var center:=land.height(p)
+	var center:=road_height(p)
+	if sandbox and absf(center-road_height(here))>1.2 and p.distance_to(here)<.9:return false
 	if center<.14:return false
 	var nose:=forward(angle)
 	var side:=nose.orthogonal()*Wagon.TRACK
 	for sign_z:float in [-1.,1.]:
 		var q:=p+nose*sign_z*Wagon.AXLE
-		var h:=land.height(q)
+		var h:=road_height(q)
 		if sandbox:
+			if sandbox.train.occupies(q,Wagon.HALF_WIDTH):return false
 			for offset in [Vector2.ZERO,side,-side]:
 				var wheel:Vector2=q+offset
-				if ground_at(wheel)-land.height(wheel)>1.65:return false
+				if ground_at(wheel)-road_height(wheel)>1.65:return false
 		# Judge the terrain in metres, independent of speed and tick rate.
 		var grade:=absf(h-center)/Wagon.AXLE
 		if h<.12 or grade>Wagon.MAX_GRADE:return false
-		var bank:=absf(land.height(q+side)-land.height(q-side))/(2.*Wagon.TRACK)
+		var bank:=absf(road_height(q+side)-road_height(q-side))/(2.*Wagon.TRACK)
 		if bank>1.7*sqrt(1.+grade*grade):return false
 	# Keep the full length of the vehicle clear of trunks and boulders.
 	for o in land.drive_obstacles(p,Wagon.AXLE+Wagon.HALF_WIDTH):
@@ -490,7 +492,7 @@ func align_car(dt:float):
 	# The wheelbase projects to a shorter span on steep ground. Sampling
 	# the flat span at a break in slope can lift the truck metres too early.
 	var axle:=nose*Wagon.AXLE
-	var incline:=(land.height(here+axle)-land.height(here-axle))/(2.*Wagon.AXLE)
+	var incline:=(road_height(here+axle)-road_height(here-axle))/(2.*Wagon.AXLE)
 	var run:=Wagon.AXLE/sqrt(1.+incline*incline)
 	var a:=_contact(here+nose*run-right*Wagon.TRACK,obstacles)
 	var b:=_contact(here+nose*run+right*Wagon.TRACK,obstacles)
@@ -512,8 +514,13 @@ func align_car(dt:float):
 		var diff:=_contact(Vector2(foot.x,foot.z),obstacles)-foot.y
 		tire.position.y=clampf(Wagon.RADIUS+diff*car.basis.y.y,.208,.594)
 
+func road_height(p:Vector2)->float:
+	var h:=land.height(p)
+	if sandbox and land.railway:return land.railway.surface(p,h)
+	return h
+
 func ground_at(p:Vector2)->float:
-	var base:=land.height(p)
+	var base:=road_height(p)
 	if not sandbox:return base
 	return forest.soil.surface_at(p,base)
 
@@ -568,7 +575,7 @@ func update_camera(dt:float):
 		mercy.camera()
 		return
 	var eye:Vector3
-	if sandbox and sandbox.train.riding:
+	if sandbox and (sandbox.train.riding or sandbox.train.on_ladder):
 		sandbox.train.camera(camera)
 	elif driving:
 		orbit_delay-=dt

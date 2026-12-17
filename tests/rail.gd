@@ -16,45 +16,180 @@ func run():
 	world.session=state
 	var s=world.sandbox
 	var t=s.train
+	var lamp:Vector3=t.engine.lamp.position*t.SCALE
+	check(lamp.x==0. and is_equal_approx(lamp.y,1.542) and lamp.z< -2.66,"Beam clears the centre reflector")
+	s.clock=s.DUSK
+	t.pose(0.)
+	check(t.engine.lamp.visible,"Automatic headlamp after dusk")
+	s.clock=0.
+	t.pose(0.)
+	check(not t.engine.lamp.visible,"Daylight saves the spotlight pass")
 	check(t.route.length>1000. and t.route.area.encloses(Rect2(-150,-150,285,315)),"Island circuit")
-	check(t.engine.drivers.size()==6 and t.engine.small_wheels.size()==10,"All wheel sets")
+	check(t.engine.drivers.size()==8 and t.engine.small_wheels.size()==10,"All wheel sets")
+	for z in t.EngineModel.DRIVER_AXLES:
+		var pair:=0
+		var spread:=0.
+		for wheel in t.engine.drivers:
+			if absf(wheel.position.z-z)<.001:
+				pair+=1
+				spread+=wheel.position.x
+		check(pair==2 and absf(spread)<.02,"Paired drivers at "+str(z))
 	check(t.engine.bars.size()==2 and t.engine.rods.size()==2 and t.engine.slides.size()==2,"Both sides of the valve gear")
 	check(t.route.point(t.route.length).is_equal_approx(t.route.point(0.)),"Seamless circuit")
 	for p in t.route.samples:
 		check(world.land.height(Vector2(p.x,p.z))<p.y-.08,"Rail clearance at "+str(p))
+	var parking:Vector2=world.here
+	var parking_yaw:float=world.yaw
+	var crossing:Transform3D=t.route.frame(12.)
+	world.here=Vector2(crossing.origin.x,crossing.origin.z)
+	world.yaw=crossing.basis.get_euler().y+PI*.5
+	world.align_car(1.)
+	check(t.crossing_blocked(7.,4.) and t.crossing_blocked(27.,-4.),"Parked truck blocks both ends")
+	world.yaw=parking_yaw
+	world.here=parking
+	world.align_car(1.)
+	check(t.engine.carts.size()==2 and t.engine.axles.size()==4,"Two freight wagons")
+	# Sample at the centreline, on both rail heads and across the full bridge
+	# where the original terrain is well below the track.
+	var spans:=0
+	var crossed:=false
+	for i in range(0,t.route.trestle.size(),4):
+		var frame:Transform3D=t.route.frame(i*t.route.spacing)
+		var q:=Vector2(frame.origin.x,frame.origin.z)
+		if q.distance_to(t.position_2d())<18.:continue
+		for side in [1.,-1.]:
+			var crown:=frame*Vector3(side*(t.route.GAUGE+.06)*.5,0,0)
+			var top:=Vector2(crown.x,crown.z)
+			check(world.road_height(top)>crown.y-.025,"Rail supports tyre at "+str(q))
+		if t.route.trestle[i] and frame.origin.y-world.land.height(q)>2.:
+			spans+=1
+			check(world.can_walk(q),"Walk the trestle at "+str(q))
+			var edge:=frame*Vector3(1.71,0,0)
+			check(not world.can_walk(Vector2(edge.x,edge.z)),"Trestle railing")
+			var yaw:=frame.basis.get_euler().y
+			check(world.can_drive(q,yaw),"Drive the trestle at "+str(q))
+			if not crossed:
+				var old:Vector2=world.here
+				var old_yaw:float=world.yaw
+				world.here=q
+				world.yaw=yaw
+				world.align_car(1.)
+				check(absf(world.car.position.y-frame.origin.y)<.2,"Suspension sits on the deck")
+				world.here=old
+				world.yaw=old_yaw
+				world.align_car(1.)
+				crossed=true
+	check(spans>0 and crossed,"Route includes driveable spans")
 	check(not t.can_board(),"Cannot board from spawn")
+	world.walker=t.track.ladder
+	check(world.can_walk(world.walker),"Reach water tower")
+	press(s,KEY_F)
+	check(t.on_ladder and s.blocked(),"Grab ladder")
+	var foot:float=t.ladder_height()
+	t.climb_step(3.2,1.)
+	check(t.ladder_height()>foot+3. and t.climb==1.,"Climb to platform")
+	t.coal=4
+	press(s,KEY_E)
+	check(t.coal==t.COAL_CAPACITY and t.track.filling>0.,"Tower valve fills tender from platform")
+	press(s,KEY_F)
+	t.advance(3.1)
+	check(not s.blocked() and not t.on_ladder,"Descend to shore")
 	for z in range(189,179,-1):
 		check(world.can_walk(Vector2(-17,z)),"Walk to the cab at z="+str(z))
 	world.walker=Vector2(-17,180)
 	press(s,KEY_F)
-	check(t.riding and t.cab and s.blocked(),"Board from the beach side")
+	check(t.riding and t.cab and s.blocked() and t.walking,"Board from the beach side")
+	var old_foot:Vector2=t.foot
+	t.walk_cab(1.,Vector2.UP)
+	check(old_foot.distance_to(t.foot)>.8 and t.foot.y>=2.94,"Walk inside cab, stop at backhead")
+	press(s,KEY_E)
+	check(not t.walking and t.lean==1.,"Take controls at the window")
+	var hand:Vector3=t.engine.cab.to_global(Vector3(.625,1.845,2.602))
+	t.lean=0.
+	world.update_camera(0.)
+	world.camera.look_at(hand)
+	check(t.aimed_control()=="Brake","Target the brake wheel")
+	var click:=InputEventMouseButton.new()
+	click.button_index=MOUSE_BUTTON_LEFT
+	click.pressed=true
+	s.handle(click)
+	check(t.handbrake,"Latch the brake")
+	press(s,KEY_SPACE)
+	check(not t.handbrake,"Release the brake")
 	press(s,KEY_H)
-	check(t.engine.pull>0. and t.pressure<116.,"Whistle draws steam")
+	check(t.engine.cab.pull>0. and t.pressure<116.,"Whistle draws steam")
+	press(s,KEY_X)
+	t.pose(.1)
+	var door:float=t.engine.cab.parts.LeftDoor.position.x
+	check(door<0. and door>-.19,"Fire doors slide instead of snapping")
+	t.pose(.16)
+	check(t.engine.cab.parts.LeftDoor.position.x<-.19,"Inspect fire")
+	var boiler:float=t.pressure
 	press(s,KEY_T)
-	check(t.pressure>116.,"Stoke")
+	press(s,KEY_T)
+	check(t.pressure==boiler and t.coal==11,"One scoop per firing cycle")
+	for i in 16:t.drive(1./30.,0.,false)
+	t.pose(.1)
+	check(t.engine.cab.parts.Shovelful.visible and t.heat==t.BASE_FIRE,"Coal is still on shovel")
+	for i in 42:t.drive(1./30.,0.,false)
+	t.pose(.1)
+	check(t.heat>.5 and t.pressure>boiler and t.stoking==0. and not t.engine.cab.parts.Shovel.visible,"Fuel burns and pressure rises")
 	press(s,KEY_V)
 	t.pose(.1)
-	check(t.water==100. and t.track.stream.visible,"Fill from quay tower")
+	check(not t.track.stream.visible and t.engine.cab.parts.Filler.rotation.x>0.,"Lid opens before flow")
+	t.pose(.28)
+	check(t.water==100. and t.coal==12 and t.track.stream.visible,"Fill from quay tower")
 	var outlet:Vector3=t.track.stream.global_position
-	var hatch:Vector3=t.engine.tender.to_global(Vector3(0,2.31,1.55))
+	var hatch:Vector3=t.engine.tender.to_global(Vector3(0,1.708,t.route.FILLER))
 	check(Vector2(outlet.x,outlet.z).distance_to(Vector2(hatch.x,hatch.z))<.24,"Spout over hatch")
-	for i in 7200:
+	var spun:=false
+	var peak:=0.
+	var tip:=0.
+	press(s,KEY_R)
+	for i in 3600:
+		if i==180 or i==580:press(s,KEY_T)
 		t.drive(1./30.,1.,false)
 		t.pose(1./30.)
+		peak=maxf(peak,t.speed*3.6)
+		tip=maxf(tip,absf(t.roll))
+		if t.wheel_speed>t.speed+.3:spun=true
 		if i%30==0:
 			check(t.engine.tender.global_position.distance_to(t.route.point(t.distance-t.engine.DRAWBAR))<.01,"Tender follows the line")
+			for j in 2:
+				check(t.engine.carts[j].global_position.distance_to(t.route.point(t.distance-t.engine.cart_distance(j)))<.01,"Cart follows track")
+			check(t.engine.position.distance_to(t.route.point(t.distance))<.171,"Remains on the rails")
 		if t.distance>t.route.length:break
+	check(t.engine.cab.parts.BunkerLoad.position.y<-.06 and is_zero_approx(t.engine.cab.parts.Filler.rotation.x),"Coal pile drops and lid closes")
+	check(spun and t.coal==10,"Wheel slip and firing while moving")
+	check(peak>=49.99 and peak<=50.01 and tip>.26 and tip<=t.MAX_ROLL,"Turbo and bounded corner lift")
+	check(t.engine.cab.parts.Boiler.global_basis.get_scale().is_equal_approx(Vector3.ONE),"Boiler at authored scale")
+	print("Bridge probes ",spans,"  Peak km/h ",peak,"  Lean degrees ",rad_to_deg(tip))
 	check(not t.track.stream.visible,"Tower shuts off after leaving")
 	check(t.distance>t.route.length and t.water<91. and t.speed>0.,"Full lap under steam")
 	press(s,KEY_F)
 	check(t.riding,"No jumping off at speed")
+	for i in 11:
+		t.drive(1./30.,0.,true)
+		t.pose(1./30.)
+	check(t.locked and is_zero_approx(t.wheel_speed) and t.speed>0. and t.engine.sparks.visible,"Braking locks drivers while sliding")
 	press(s,KEY_C)
 	world.update_camera(0.)
 	check(not t.cab and world.camera.global_transform.is_finite(),"Exterior view")
 	s.save()
 	check(state.load_slot(0),"Load the rolling save")
 	var saved:Dictionary=state.save.get_value("trip","sandbox_data")
-	check(saved.train==t.snapshot(),"Save engine and seat")
+	var live:Dictionary=t.snapshot()
+	check(saved.train.size()==live.size(),"Save all engine fields")
+	for key in live:
+		var value=saved.train.get(key)
+		# ConfigFile writes decimal text. Allow sub-nanometre roundoff in
+		# distance and similarly small errors in the other continuous values.
+		if live[key] is float and value is float:
+			var error:float=absf(value-live[key])
+			if error>0.:print("Save roundoff ",key," ",String.num(error,17))
+			check(error<1.e-9,"Save engine "+key)
+		else:
+			check(value==live[key],"Save engine "+key)
 	world.session=null
 	world.free()
 	world=scene.instantiate()
@@ -65,12 +200,30 @@ func run():
 	s=world.sandbox
 	t=s.train
 	check(t.snapshot()==saved.train and t.speed==0.,"Reload aboard, parked")
+	# A normal departure with the banked fire must slip even below the old
+	# pressure threshold, then regain traction without another burst.
+	t.pressure=91.
 	t.drive(.2,-1.,false)
-	check(t.speed<0.,"Reverse")
+	t.pose(.2)
+	check(t.speed<0. and t.wheel_speed<t.speed-3. and t.engine.sparks.visible,"Reverse start breaks adhesion")
 	t.drive(.2,0.,true)
-	check(t.speed==0.,"Brake")
+	t.pose(.2)
+	check(t.speed==0. and t.slip==0. and not t.engine.sparks.visible,"Brake cancels slip")
+	var start:float=t.distance
+	var rim_start:float=t.wheel_travel
+	for i in 24:t.drive(1./60.,1.,false)
+	check(t.wheel_travel-rim_start>t.distance-start+1. and t.speed<.65,"Normal start spins drivers before picking up speed")
+	for i in 57:t.drive(1./60.,1.,false)
+	check(t.slip==0. and is_equal_approx(t.wheel_speed,t.speed),"Adhesion recovers")
+	t.drive(.12,0.,false)
+	t.drive(.12,1.,false)
+	check(t.slip==0.,"Reopening regulator while rolling keeps grip")
+	for i in 30:t.drive(1./60.,0.,true)
+	# Return to the saved dismount point for the remaining checks.
+	t.distance=start
+	t.pose(.1)
 	press(s,KEY_V)
-	check(t.water==100.,"Refill")
+	check(t.water>=20. and t.coal==10,"No coal away from tower")
 	t.pose(.1)
 	press(s,KEY_F)
 	check(not t.riding and world.can_walk(world.walker),"Safe dismount")

@@ -29,18 +29,23 @@ The bow and shiv are collectibles only. Multiplayer, building, crafting and vehi
 
 ## Bellwether Railway
 
-Walk inland past the first supply case to Bellwether Quay. Look for **No. 28**, the black steam locomotive with a coal tender beside the timber water tower. Press **F** beside the cab, hold **W** and listen for four exhaust beats each turn of the wheels. The fire is tended automatically. Press **M** to see the 1.10 km island loop and the engine’s current position.
+Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2-8-0 with four coupled driving axles. Its coal tender sits beneath the water tower. Press **F** at the side steps, walk around the cab, then press **E** to drive. The 1.10 km circuit appears on the map. Footsteps and 4×4 tyres ride over the sleepers and rail heads. Keep the line clear when parking the truck.
 
-| Cab control | Action |
+| Control | Action |
 | --- | --- |
-| W / S | Drive forward or reverse. Release to coast. |
-| Space / F | Hold Space to brake, then press F to step onto solid ground. |
-| C / mouse | Switch between the cab and an outside view. Move the mouse to look around. |
-| Hold Shift in the cab | Lean out to see past the boiler. |
-| H / G | Pull the whistle or ring the bell. |
-| T / V | Stoke the fire for extra pressure or refill the water tanks while stopped. |
+| F | Board or leave when stopped. Stand at the tower ladder to grab it instead. |
+| E | Switch between walking inside the cab and driving. The train coasts while you walk. |
+| WASD, mouse | Walk and look around. Click the regulator, brake wheel, boost valve, whistle pull or fire doors. |
+| W / S while driving | Drive forward or reverse. The drivers briefly slip when starting from rest. Release to coast. |
+| R | Toggle turbo. Cruise at about 35 km/h or reach 50 km/h under boost. The body tips outward through fast bends and settles as you slow. |
+| Space | Brake or release the latched handbrake. Hard braking can lock the drivers and throw sparks. |
+| C / Hold Shift | Switch exterior and driver views. Hold Shift in the driving view to look back inside. |
+| H / G | Whistle or ring the bell. |
+| X / T | Open the fire doors or shovel coal while moving. Each shovelful lowers the coal pile and raises fire temperature and steam pressure over time. |
+| V while stopped | Fill water and replenish 12 shovels of coal under the quay spout. Elsewhere, use reserve water to bring a low tank up to 20%. |
+| W / S on the tower ladder | Climb or descend. Use E at the top to refill a lined-up tender. Press F to descend automatically. |
 
-The dials show speed in km/h, boiler pressure in psi and water remaining. A low tank slows the engine. At the quay, press **V** when “Use tower” appears to watch the spout fill the tender. You can still top up at any stop, including on the trestle. Saving aboard lets you resume at the same spot with the engine stopped. When you load a save from the old coastal loop, the train starts at the quay and keeps its pressure and water.
+The centre lamp lights the track automatically at night. The flat wagon and open goods wagon follow the tender. Cargo handling is planned. Saves keep coal, heat, pressure, water and the current firing cycle. The engine loads at rest. Older route saves return to Bellwether Quay.
 
 ## Start from a fresh clone
 

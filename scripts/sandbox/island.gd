@@ -146,7 +146,7 @@ func spawn_drop(id:String,p:Vector2):
 
 func discard(id:String)->String:
 	if player.count(id)<=0:return "No loose items of this kind"
-	if game.driving or train.riding:return "Step out to drop items"
+	if game.driving or train.riding or train.on_ladder:return "Step out to drop items"
 	for angle in [0.,.42,-.42,.81,-.81]:
 		var p:Vector2=actor()+game.forward(game.view_yaw+angle)*1.3
 		if not game.can_walk(p) or absf(game.ground_at(p)-game.ground_at(actor()))>1.2:continue
@@ -165,7 +165,7 @@ func actor()->Vector2:
 	return game.here if game.driving else game.walker
 
 func nearest()->Cache:
-	if game.driving or train.riding:return null
+	if game.driving or train.riding or train.on_ladder:return null
 	var best:Cache
 	var distance:=2.85
 	for c in cases+drops:
@@ -179,7 +179,7 @@ func nearest()->Cache:
 	return best
 
 func blocked()->bool:
-	return train.riding or player.health<=0. or hand.visible or pack or game.hud.large
+	return train.riding or train.on_ladder or player.health<=0. or hand.visible or pack or game.hud.large
 
 func handle(event:InputEvent)->bool:
 	var key:=0
@@ -324,11 +324,10 @@ func advance(dt:float):
 	director.advance(self,dt)
 	if player.health<=0.:
 		# A death over water must not strand the only engine on the trestle.
+		train.on_ladder=false
 		if train.riding:
-			train.riding=false
+			train.park()
 			train.distance=0.
-			train.speed=0.
-			train.throttle=0.
 			train.pose(0.)
 		chime.stop()
 		if hand.visible:hand.advance(1.)

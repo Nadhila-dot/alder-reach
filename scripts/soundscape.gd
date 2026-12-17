@@ -34,17 +34,18 @@ func update(game,dt:float):
 	if DisplayServer.get_name()=="headless":return
 	var moving:float=absf(game.speed) if game.driving else 0.
 	var rate:=1.-exp(-dt*5.)
+	var aboard:bool=game.sandbox!=null and game.sandbox.train.riding
 	if surf:
 		var eye:Vector3=game.camera.global_position
 		var coast:=smoothstep(155.,198.,maxf(absf(eye.x),absf(eye.z)))
 		var near_sea:=coast*(1.-smoothstep(4.,22.,eye.y))
-		surf.volume_db=lerpf(surf.volume_db,linear_to_db(.0003+near_sea*.45),rate)
+		surf.volume_db=lerpf(surf.volume_db,linear_to_db(.0003+near_sea*(.021 if aboard else .224)),rate)
 	var gear:=floorf(moving/8.)
 	var rpm:=.79+.108*moving-.43*gear
 	rpm+=.32*game.low_range*smoothstep(.1,1.6,moving)
 	motor.pitch_scale=lerpf(motor.pitch_scale,rpm,rate)
 	motor.volume_db=lerpf(motor.volume_db,(-23.+minf(9.,moving)) if game.driving else -63.,rate)
-	air.volume_db=lerpf(air.volume_db,-18.+moving*.25 if game.driving else -12.,rate)
+	air.volume_db=lerpf(air.volume_db,-18.+moving*.25 if game.driving else (-23. if aboard else -12.),rate)
 	trail.volume_db=lerpf(trail.volume_db,linear_to_db(.001+minf(moving*.013,.31)),rate)
 	trail.pitch_scale=clampf(.54+moving*.04,.54,1.54)
 	if game.driving:return
