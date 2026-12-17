@@ -38,6 +38,9 @@ void vertex(){
 }
 void fragment(){
 	float fade=snag ? vanish : smoothstep(.39,1.,vanish);
+	if(driving_target.w>0. && length(VERTEX)<14.){
+		fade=max(fade,1.-sight_clearance(wp,CAMERA_POSITION_WORLD));
+	}
 	if(fade>0. && lod_sample(FRAGCOORD.xy)<fade)discard;
 	vec2 uv=UV+fract(MODEL_MATRIX[3].xz*vec2(2.89,4.15));
 	float close_up=1.-smoothstep(1.2,4.7,length(VERTEX));

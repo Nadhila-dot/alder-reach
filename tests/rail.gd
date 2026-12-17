@@ -25,6 +25,19 @@ func run():
 	t.pose(0.)
 	check(not t.engine.lamp.visible,"Daylight saves the spotlight pass")
 	check(t.route.length>1000. and t.route.area.encloses(Rect2(-150,-150,285,315)),"Island circuit")
+	var joints:=0
+	var ties:=0
+	var rails:=0
+	for batch in t.track.get_children():
+		if not batch is MultiMeshInstance3D:continue
+		var mesh:Mesh=batch.multimesh.mesh
+		var count:int=batch.multimesh.instance_count
+		if mesh==t.track.profiles.joint:joints+=count
+		if mesh==t.track.profiles.sleeper:ties+=count
+		if mesh==t.track.profiles.rail:rails+=count
+	check(ties==t.route.trestle.size() and rails==2*ties,"Track meshes cover the circuit")
+	check(joints>0 and is_equal_approx(joints*t.route.joint_spacing(),t.route.length),"Rail joints line up with the sound")
+	check(is_zero_approx(t.track.profiles.rail.get_aabb().end.y),"Rail head and tyre contact heights agree")
 	check(t.engine.drivers.size()==8 and t.engine.small_wheels.size()==10,"All wheel sets")
 	for z in t.EngineModel.DRIVER_AXLES:
 		var pair:=0
@@ -145,6 +158,11 @@ func run():
 	var spun:=false
 	var peak:=0.
 	var tip:=0.
+	var exhaust=t.engine.smoke
+	var peak_clouds:=0
+	var vented:=false
+	var trailing:=false
+	var idle_soot:float=exhaust.live.back().soot
 	press(s,KEY_R)
 	for i in 3600:
 		if i==180 or i==580:press(s,KEY_T)
@@ -153,6 +171,13 @@ func run():
 		peak=maxf(peak,t.speed*3.6)
 		tip=maxf(tip,absf(t.roll))
 		if t.wheel_speed>t.speed+.3:spun=true
+		peak_clouds=maxi(peak_clouds,exhaust.live.size())
+		if i==19:
+			for puff in exhaust.live:
+				if puff.drain and puff.strength>.14:vented=true
+		if i==147:
+			for puff in exhaust.live:
+				if puff.soot>idle_soot+.2 and puff.source.distance_to(t.engine.position)>10.:trailing=true
 		if i%30==0:
 			check(t.engine.tender.global_position.distance_to(t.route.point(t.distance-t.engine.DRAWBAR))<.01,"Tender follows the line")
 			for j in 2:
@@ -161,6 +186,8 @@ func run():
 		if t.distance>t.route.length:break
 	check(t.engine.cab.parts.BunkerLoad.position.y<-.06 and is_zero_approx(t.engine.cab.parts.Filler.rotation.x),"Coal pile drops and lid closes")
 	check(spun and t.coal==10,"Wheel slip and firing while moving")
+	check(vented and trailing,"Cylinder drains on launch and a darker wake under load")
+	check(peak_clouds>0 and peak_clouds<exhaust.LIMIT,"Puffs fit the fixed pool")
 	check(peak>=49.99 and peak<=50.01 and tip>.26 and tip<=t.MAX_ROLL,"Turbo and bounded corner lift")
 	check(t.engine.cab.parts.Boiler.global_basis.get_scale().is_equal_approx(Vector3.ONE),"Boiler at authored scale")
 	print("Bridge probes ",spans,"  Peak km/h ",peak,"  Lean degrees ",rad_to_deg(tip))
@@ -175,6 +202,12 @@ func run():
 	press(s,KEY_C)
 	world.update_camera(0.)
 	check(not t.cab and world.camera.global_transform.is_finite(),"Exterior view")
+	var wheel:=InputEventMouseButton.new()
+	wheel.button_index=MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed=true
+	var radius:float=t.orbit_distance
+	s.handle(wheel)
+	check(t.orbit_distance<radius and t.orbit_distance>=5.,"Zoom in from the tender")
 	s.save()
 	check(state.load_slot(0),"Load the rolling save")
 	var saved:Dictionary=state.save.get_value("trip","sandbox_data")

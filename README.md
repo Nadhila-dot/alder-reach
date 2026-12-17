@@ -39,11 +39,13 @@ Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2
 | W / S while driving | Drive forward or reverse. The drivers briefly slip when starting from rest. Release to coast. |
 | R | Toggle turbo. Cruise at about 35 km/h or reach 50 km/h under boost. The body tips outward through fast bends and settles as you slow. |
 | Space | Brake or release the latched handbrake. Hard braking can lock the drivers and throw sparks. |
-| C / Hold Shift | Switch exterior and driver views. Hold Shift in the driving view to look back inside. |
+| C / Hold Shift | Switch between the cab and a view over the tender. Move the mouse to orbit and scroll to zoom outside. Hold Shift in the driving view to look back inside. |
 | H / G | Whistle or ring the bell. |
 | X / T | Open the fire doors or shovel coal while moving. Each shovelful lowers the coal pile and raises fire temperature and steam pressure over time. |
 | V while stopped | Fill water and replenish 12 shovels of coal under the quay spout. Elsewhere, use reserve water to bring a low tank up to 20%. |
 | W / S on the tower ladder | Climb or descend. Use E at the top to refill a lined-up tender. Press F to descend automatically. |
+
+Watch the cylinder drains vent as you pull away. The exhaust thickens under power and hangs over the track on bends. Listen for the change from wheel slip to a steady rumble and the paired strikes at each rail joint.
 
 The centre lamp lights the track automatically at night. The flat wagon and open goods wagon follow the tender. Cargo handling is planned. Saves keep coal, heat, pressure, water and the current firing cycle. The engine loads at rest. Older route saves return to Bellwether Quay.
 

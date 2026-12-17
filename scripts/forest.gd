@@ -237,6 +237,8 @@ func build(map:Land,cache:Resource=null):
 		if cache:land.heights=land.heights.duplicate()
 		route.grade(land)
 		route.clear_verge(groups)
+		# Grass roots sample the cut embankment, including in cached worlds.
+		relief.update(Image.create_from_data(Land.N,Land.N,false,Image.FORMAT_RF,land.heights.to_byte_array()))
 	_gorge()
 	_road_cut()
 	_abutments()
@@ -268,6 +270,7 @@ func build(map:Land,cache:Resource=null):
 	add_child(foliage_detail)
 	add_child(climbers)
 	_batch()
+	if land.railway:preload("res://scripts/rail/verge.gd").plant(self,land.railway)
 	_drift()
 
 # The west approach cuts through a seam dipping towards the river. The

@@ -1,21 +1,41 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 
-uniform sampler2D turbulence : filter_linear_mipmap, repeat_enable;
+global uniform vec4 daylight;
+uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
+uniform sampler2D eddies : filter_linear, repeat_enable;
+uniform float ambient = 1.;
+varying vec4 cloud;
+varying vec3 sun;
+varying vec2 seed;
 
 void vertex() {
-	// Face camera while preserving each particle's size and world position.
-	float size = length(MODEL_MATRIX[0].xyz);
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * size, INV_VIEW_MATRIX[1] * size,
-		INV_VIEW_MATRIX[2] * size, MODEL_MATRIX[3]);
+	float diameter = length(MODEL_MATRIX[0].xyz);
+	vec3 centre = (VIEW_MATRIX * MODEL_MATRIX[3]).xyz;
+	float angle = INSTANCE_CUSTOM.y;
+	mat2 spin = mat2(vec2(cos(angle),sin(angle)),vec2(-sin(angle),cos(angle)));
+	MODELVIEW_MATRIX = mat4(1.);
+	VERTEX = centre + vec3(spin * VERTEX.xy * diameter, 0.);
+	sun = mat3(VIEW_MATRIX) * daylight.xyz;
+	sun.xy = transpose(spin) * sun.xy;
+	cloud = INSTANCE_CUSTOM;
+	cloud.z *= smoothstep(.35, .9 + diameter*.46, -centre.z);
+	seed = vec2(mod(cloud.x,4.),floor(cloud.x*.25));
 }
 
 void fragment() {
-	vec2 flow = UV * .71 + vec2(.02, .12) * TIME;
-	float eddy = texture(turbulence, flow).r;
-	float billow = texture(turbulence, flow * 2.34 - vec2(TIME * .08, eddy * .21)).r;
-	float radius = length(UV - .5) * 2.;
-	float fade = 1. - smoothstep(.09, .95, radius + .31 * (eddy - .5));
-	ALBEDO = COLOR.rgb * (.55 + .58 * billow);
-	ALPHA = COLOR.a * fade * smoothstep(.17, .86, mix(eddy, billow, .48));
+	vec2 uv = UV;
+	vec2 flow = UV*.39+seed*.24+vec2(.036,.048)*TIME;
+	vec2 swirl = vec2(texture(eddies,flow).r,texture(eddies,flow.yx-.41).r)-.5;
+	uv += swirl * vec2(.067,.06);
+	vec3 volume = texture(atlas, (seed+clamp(uv,.016,.984))*.25).rgb;
+	vec2 slope = volume.gb*2.-1.;
+	vec3 normal = normalize(vec3(slope,sqrt(max(.02,1.-dot(slope,slope)))));
+	float light = .5+.5*dot(normal,sun);
+	float rim = (1.-volume.r)*(.4+.6*light);
+	vec3 ash = mix(vec3(.52,.537,.55), vec3(.024,.021,.019),sqrt(cloud.w));
+	ash *= .38+.53*light*light*daylight.w+.17*(1.-volume.r);
+	ash += vec3(1.,.88,.68)*daylight.w*(.067*rim+.054*pow(light,5.));
+	ALBEDO = ash * ambient;
+	ALPHA = cloud.z * volume.r;
 }

@@ -20,7 +20,7 @@ var tender:=Node3D.new()
 var trucks:Array[Node3D]=[Node3D.new(),Node3D.new()]
 var pilot:=Node3D.new()
 var cab:=preload("res://scripts/rail/cab.gd").new()
-var smoke:=GPUParticles3D.new()
+var smoke:=preload("res://scripts/rail/exhaust.gd").new()
 var lamp:=SpotLight3D.new()
 var sparks:=MeshInstance3D.new()
 var shower:=ShaderMaterial.new()
@@ -80,9 +80,11 @@ func _ready():
 		glass.position=lamp.position
 		glass.rotation.y=PI
 		add_child(glass)
-	make_steam()
+	add_child(smoke)
 
 func fit_running_gear(library:Node3D):
+	var tyre:=ShaderMaterial.new()
+	tyre.shader=preload("res://shaders/driver.gdshader")
 	for id in ["BarL","BarR"]:
 		var bar:MeshInstance3D=cab.parts[id]
 		bar.reparent(self,false)
@@ -120,7 +122,12 @@ func fit_running_gear(library:Node3D):
 			small_wheels.append(copy)
 		else:
 			add_child(copy)
-			if part.begins_with("Driver"):drivers.append(copy)
+			if part.begins_with("Driver"):
+				if drivers.is_empty():
+					var steel:StandardMaterial3D=obj.mesh.surface_get_material(0)
+					tyre.set_shader_parameter("steel",steel.albedo_texture)
+				copy.material_override=tyre
+				drivers.append(copy)
 			elif part.begins_with("Main"):rods.append(copy)
 			elif part.begins_with("Slide"):slides.append(copy)
 
@@ -200,41 +207,6 @@ func make_sparks():
 	sparks.material_override=shower
 	sparks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func make_steam():
-	add_child(smoke)
-	if DisplayServer.get_name()=="headless":return
-	smoke.position=Vector3(0,2.761,-1.846)/Route.SCALE
-	smoke.amount=55
-	smoke.lifetime=2.35
-	smoke.local_coords=false
-	smoke.visibility_aabb=AABB(Vector3(-32,-2,-32),Vector3(64,19,64))
-	var proc:=ParticleProcessMaterial.new()
-	proc.direction=Vector3.UP
-	proc.spread=16.
-	proc.initial_velocity_min=1.7
-	proc.initial_velocity_max=3.3
-	proc.gravity=Vector3(.78,.42,.32)
-	proc.scale_min=.69
-	proc.scale_max=1.16
-	var size_curve:=CurveTexture.new()
-	size_curve.curve=Curve.new()
-	size_curve.curve.add_point(Vector2(0,.19))
-	size_curve.curve.add_point(Vector2(1,1))
-	proc.scale_curve=size_curve
-	var ramp:=GradientTexture1D.new()
-	ramp.gradient=Gradient.new()
-	ramp.gradient.colors=PackedColorArray([Color(.16,.145,.136,.68),Color(.58,.58,.56,0)])
-	proc.color_ramp=ramp
-	smoke.process_material=proc
-	var quad:=QuadMesh.new()
-	quad.size=Vector2.ONE*2.5
-	var mat:=ShaderMaterial.new()
-	mat.shader=preload("res://shaders/rail_steam.gdshader")
-	mat.set_shader_parameter("turbulence",cab.GRAIN)
-	quad.material=mat
-	smoke.draw_pass_1=quad
-	smoke.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
 func animate(train,dt:float):
 	cab.animate(train,dt)
 	# A spinning tyre scrubs the rail in the opposite direction to a locked one.
@@ -280,5 +252,4 @@ func animate(train,dt:float):
 		rod.rotation.x=angle
 		rod.position=moving-rod.basis*pin
 	for slide in slides:slide.position=end-cross
-	if smoke.is_inside_tree():
-		smoke.amount_ratio=minf(1.,.074+.36*train.heat+.61*absf(train.throttle))
+	smoke.advance(train,dt)

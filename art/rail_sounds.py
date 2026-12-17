@@ -57,3 +57,19 @@ def stoke(t,n):
             v+=(n*.73+.53*sin(math.tau*f*u))*math.exp(-44*u)
     return v+(low+.17*n)*math.exp(-((t-1.03)/.28)**2)
 sound('stoke',1.82,stoke)
+
+# Steam at the cylinder drains and rolling steel stay independent of the
+# exhaust beat. A slipping driver must not speed up the rail noise.
+def drain(t,n):
+    global low
+    low=.63*low+.37*n
+    return (.44*(n-low)+.92*low)*(.89+.08*sin(32*t)+.035*sin(101*t))
+sound('drain',2.3,drain)
+slow=0.
+def rolling(t,n):
+    global low,slow
+    low=.87*low+.13*n
+    slow=.977*slow+.023*n
+    vibration=.075*sin(math.tau*57*t+.5*sin(43*t))+.052*sin(math.tau*96*t)
+    return (slow*3.55+low*.41+vibration)*(.71+.18*sin(18*t)+.11*sin(67*t))
+sound('rolling',4.7,rolling)

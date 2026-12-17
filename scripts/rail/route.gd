@@ -6,6 +6,7 @@ const DRAWBAR=5.43
 const FILLER=.998
 const HATCH=DRAWBAR+FILLER
 const GAUGE=1.59*SCALE
+const RAIL_CENTRE=(GAUGE+.06)*.5
 const COAST=[
 	# Bellwether Quay and the southern sea bridge
 	Vector3(-15,4.69,178),Vector3(-5,4.55,179),Vector3(8,4.05,190),
@@ -37,6 +38,9 @@ var area:=Rect2()
 var ties:=PackedVector3Array()
 var trestle:=PackedByteArray()
 var spacing:=0.
+func joint_spacing()->float:
+	return length/maxi(1,roundi(length/11.8))
+
 func prepare_track(land):
 	var count:=ceili(length/.64)
 	spacing=length/count
@@ -71,7 +75,7 @@ func surface(p:Vector2,base:float)->float:
 	# A continuous sleeper envelope prevents feet dropping into tie gaps.
 	var bed:=-.112 if s.x<1.34 or s.z>0. else -.227
 	if s.z==0.:bed=lerpf(bed,-.29,smoothstep(1.34,1.56,s.x))
-	var rail:=1.-smoothstep(.06,.235,absf(s.x-(GAUGE+.06)*.5))
+	var rail:=1.-smoothstep(.06,.235,absf(s.x-RAIL_CENTRE))
 	return maxf(base,s.y+lerpf(bed,.002,rail))
 
 func fence(p:Vector2,radius:float)->bool:

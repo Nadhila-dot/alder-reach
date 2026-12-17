@@ -46,6 +46,7 @@ var cab:=true
 var lean:=0.
 var look:=0.
 var pitch:=-.232
+var orbit_distance:=8.45
 var controls:=0.
 var beat:=AudioStreamPlayer3D.new()
 var whistle:=AudioStreamPlayer3D.new()
@@ -54,7 +55,9 @@ var fire:=AudioStreamPlayer3D.new()
 var joint:=AudioStreamPlayer3D.new()
 var slide:=AudioStreamPlayer3D.new()
 var scoop:=AudioStreamPlayer3D.new()
-var voices:=[beat,whistle,bell,fire,joint,slide,scoop]
+var drain:=AudioStreamPlayer3D.new()
+var rolling:=AudioStreamPlayer3D.new()
+var voices:=[beat,whistle,bell,fire,joint,slide,scoop,drain,rolling]
 var audio:=DisplayServer.get_name()!="headless"
 
 func setup(world,data:Dictionary):
@@ -83,11 +86,14 @@ func setup(world,data:Dictionary):
 		var voice:AudioStreamPlayer3D=voices[i]
 		engine.add_child(voice)
 		voice.position=Vector3(0,1.8,0)
-		voice.stream=load("res://assets/rail/"+["beat","whistle","bell","fire","joint","slide","stoke"][i]+".wav")
+		voice.stream=load("res://assets/rail/"+["beat","whistle","bell","fire","joint","slide","stoke","drain","rolling"][i]+".wav")
 		voice.unit_size=4.8
 		voice.max_db=-8.
 		voice.max_distance=92.
-		voice.volume_db=[-9.,-10.,-12.,-14.,-9.,-20.,-8.][i]
+		voice.volume_db=[-9.,-10.,-12.,-14.,-9.,-20.,-8.,-60.,-60.][i]
+	beat.position=engine.smoke.STACK/SCALE
+	drain.position=Vector3(0,.35,-1.68)/SCALE
+	rolling.position=Vector3(0,.25,2.04)/SCALE
 	joint.max_polyphony=4
 	beat.max_polyphony=3
 	fire.finished.connect(fire.play.bind(0.))
@@ -138,8 +144,8 @@ func climb_step(dt:float,input:float):
 func set_view(inside:bool):
 	cab=inside
 	lean=1. if inside and not walking else 0.
-	look=.01 if cab else 2.29
-	pitch=(-.388 if walking else -.298) if cab else -.29
+	look=.01 if cab else .55
+	pitch=(-.388 if walking else -.298) if cab else -.105
 	controls=6.
 
 func board():
@@ -243,7 +249,10 @@ func handle(event:InputEvent,key:int)->bool:
 		return false
 	if event is InputEventMouseMotion:
 		look-=event.relative.x*.003
-		pitch=clampf(pitch-event.relative.y*.003,-1.4,1.16 if cab else -.05)
+		pitch=clampf(pitch-event.relative.y*.003,-1.4,1.16 if cab else .1)
+	if not cab and event is InputEventMouseButton and event.pressed:
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP:orbit_distance=maxf(5.,orbit_distance-.55)
+		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:orbit_distance=minf(14.,orbit_distance+.55)
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
 		match aimed_control():
 			"Fire doors":key=KEY_X
@@ -292,6 +301,8 @@ func park():
 	locked=false
 	braking=false
 	slide.stop()
+	drain.stop()
+	rolling.stop()
 
 func tend_fire(dt:float):
 	heat=move_toward(heat,BASE_FIRE,dt*(.013+.012*absf(throttle)))
@@ -334,6 +345,10 @@ func launch(dt:float,power:float,stop:bool):
 	launch_left=maxf(0.,launch_left-dt)
 	var envelope:=smoothstep(0.,.16,SLIP_TIME-launch_left)*smoothstep(0.,.59,launch_left)
 	slip=envelope*absf(power)*minf(1.,water/6.)*clampf(pressure/110.,.15,1.)
+
+func drain_strength()->float:
+	var steam:=absf(throttle) if not braking and water>0. else 0.
+	return maxf(steam*(1.-smoothstep(1.,5.2,absf(speed))),skid*.34)
 
 func drive(dt:float,power:float,stop:bool):
 	braking=stop
@@ -382,7 +397,7 @@ func drive(dt:float,power:float,stop:bool):
 			beat.volume_db=-15.+4.*absf(throttle)-smoothstep(7.,22.,absf(speed))*2.5
 			beat.play()
 		# A closed line has an integer number of rail lengths, even at the seam.
-		var spacing:float=route.length/maxi(1,roundi(route.length/11.8))
+		var spacing:float=route.joint_spacing()
 		for i in joint_axles.size():
 			var offset:float=joint_axles[i]
 			if floori((old+offset)/spacing)==floori((distance+offset)/spacing):continue
@@ -394,6 +409,18 @@ func drive(dt:float,power:float,stop:bool):
 			slide.pitch_scale=1.14+.036*absf(wheel_speed) if slip>0. else .71+absf(speed)*.047
 			if not slide.playing:slide.play()
 		elif slide.playing:slide.stop()
+		var steam:=drain_strength()
+		if steam>.025:
+			drain.volume_db=-16.+linear_to_db(steam)
+			drain.pitch_scale=.87+.21*heat+.12*slip
+			if not drain.playing:drain.play()
+		elif drain.playing:drain.stop()
+		var pace:=absf(speed)/TOP_SPEED
+		if pace>.018:
+			rolling.volume_db=-13.+linear_to_db(sqrt(pace))
+			rolling.pitch_scale=.66+.63*pace
+			if not rolling.playing:rolling.play()
+		elif rolling.playing:rolling.stop()
 
 func advance(dt:float):
 	var game=island.game
@@ -443,7 +470,6 @@ func camera(cam:Camera3D):
 		cam.rotation=Vector3(clampf(pitch-top*1.04,-1.41,1.3),look-top*.64,0)
 		cam.fov=71.
 		return
-	var pose:=engine.global_transform.orthonormalized()
 	if cab:
 		var rock:=minf(1.,absf(speed)*.17)
 		var eye:=Vector3(foot.x,3.235+.016*sin(stride),foot.y) if walking else Vector3(.551,3.19,3.89)
@@ -457,12 +483,27 @@ func camera(cam:Camera3D):
 		cam.global_transform=view.rotated_local(Vector3.UP,look+.127*lean+.29*glance).rotated_local(Vector3.RIGHT,pitch+.186*lean-.424*glance).rotated_local(Vector3.BACK,.006*rock*sin(distance*1.45))
 		cam.fov=79.-lean*13.+smoothstep(8.,13.8,absf(speed))*6.
 	else:
-		var pivot:=pose*Vector3(0,1.48,2.37)
-		var back:=Basis(Vector3.UP,look)*Vector3(0,-sin(pitch),cos(pitch))
-		# Keep the horizon steady outside to show how far the body has tipped.
-		var direction:Vector3=route.frame(distance).basis*back
-		var radius:=9.6+smoothstep(7.,13.8,absf(speed))*2.5
-		var eye:=pivot+direction*radius
+		# Aim ahead from the tender quarter and keep the horizon independent
+		# of body roll. Lift clear of the roof when looking straight down the line.
+		var moving:=smoothstep(1.,13.8,absf(speed))
+		var trailing:=smoothstep(.53,.93,cos(look))
+		var frame:Transform3D=route.frame(distance,2.39*SCALE)
+		var aim:=Vector3(0,1.49+.63*trailing,1.26-trailing*(1.46+moving*.65))
+		var pivot:=frame*aim
+		var lift:=smoothstep(.94,.999,cos(look))
+		var angle:=lerpf(pitch,minf(pitch,-.35),lift)
+		var radius:=orbit_distance+moving*.61
+		var offset:=Basis(Vector3.UP,look)*Vector3(0,-sin(angle),cos(angle))*radius
+		var eye:=pivot+frame.basis*offset
+		# Round bends with the tender. A rigid boom sweeps through the
+		# outside trees as soon as the front axle starts to turn.
+		var follow:=smoothstep(.65,.85,cos(look))*(1.-smoothstep(9.25,12.,orbit_distance))
+		if follow>0.:
+			var aft:Transform3D=route.frame(distance-aim.z-offset.z,1.8)
+			var along:=aft.origin+aft.basis.x*clampf(offset.x,-3.62,3.62)
+			along.y+=aim.y+offset.y
+			eye=eye.lerp(along,follow)
+		var direction:=(eye-pivot)/radius
 		for i in range(3,ceili(radius)+1):
 			var probe:=pivot+direction*i
 			var bank:float=island.game.land.height(Vector2(probe.x,probe.z))
@@ -470,7 +511,7 @@ func camera(cam:Camera3D):
 		eye.y=maxf(eye.y,island.game.ground_at(Vector2(eye.x,eye.z))+1.1)
 		cam.global_position=eye
 		cam.look_at(pivot)
-		cam.fov=56.
+		cam.fov=48.+3.*moving
 
 func hud(ui,m:Vector2):
 	var at:=Vector2(m.x,m.y*2.-36.)

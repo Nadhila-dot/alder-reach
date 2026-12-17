@@ -7,6 +7,9 @@ var valve:MeshInstance3D
 var stream:MeshInstance3D
 var filling:=0.
 var groups:={}
+var profiles:={}
+var meshes:=preload("res://scripts/rail/track_mesh.gd").new()
+const CHUNK=56
 var materials:={}
 func material(id:String,tint:String,texture:Texture2D=null):
 	var m:=StandardMaterial3D.new()
@@ -33,8 +36,10 @@ func beam(a:Vector3,b:Vector3,w:float):
 
 func flush():
 	for id in groups:
-		var mesh:=BoxMesh.new()
-		mesh.material=materials[id]
+		var mesh:Mesh=profiles.get(id)
+		if not mesh:
+			mesh=BoxMesh.new()
+			mesh.material=materials[id]
 		var batch:=MultiMesh.new()
 		batch.transform_format=MultiMesh.TRANSFORM_3D
 		batch.mesh=mesh
@@ -42,38 +47,52 @@ func flush():
 		for i in batch.instance_count:batch.set_instance_transform(i,groups[id][i])
 		var node:=MultiMeshInstance3D.new()
 		node.multimesh=batch
-		node.visibility_range_end=145. if id!="steel" else 108.
-		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if id in ["steel","rust"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		node.visibility_range_end=57. if id in ["plates","joint"] else 149.
+		if id in ["steel","plates","joint","rail","sleeper"]:
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	groups.clear()
 
 func build(route,land):
 	material("oak","b48a63",preload("res://assets/surface/rough_wood_Diffuse.jpg"))
-	material("gravel","a7a39e",preload("res://assets/surface/rocky_trail_Diffuse.jpg"))
+	profiles.sleeper=meshes.sleeper()
+	profiles.plates=meshes.fasteners(false)
+	profiles.rail=meshes.rail()
+	profiles.joint=meshes.fasteners(true)
 	material("steel","a3a29b")
-	material("rust","513628")
 	material("paint","16483e")
 	route.prepare_track(land)
 	var count:int=route.trestle.size()
 	var step:float=route.spacing
+	var next_joint:=0.
+	var spacing:float=route.joint_spacing()
 	for i in count:
+		if i%CHUNK==0:
+			var bed:=meshes.bed(route,land,i,mini(i+CHUNK,count))
+			if bed:
+				var bank:=MeshInstance3D.new()
+				bank.mesh=bed
+				bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				bank.visibility_range_end=149.
+				add_child(bank)
 		var t:Transform3D=route.frame(i*step)
 		var bridge:bool=route.trestle[i]>0
-		piece("oak",t,Vector3(0,-.179,0),Vector3(2.68,.135,.214))
-		if not bridge:
-			piece("gravel",t,Vector3(0,-.564,0),Vector3(3.06,.674,step+.12))
+		var tie:=t.rotated_local(Vector3.UP,PI*.5+.014*sin(i*3.5))
+		piece("sleeper",tie,Vector3(0,-.179,.032*sin(i*8.1)),Vector3(1.+.077*sin(i*11.7),1.,1.+.023*cos(i*1.71)))
+		piece("plates",t,Vector3.ZERO,Vector3.ONE)
+		if next_joint<(i+1)*step and next_joint<route.length-.01:
+			piece("joint",route.frame(next_joint),Vector3.ZERO,Vector3.ONE)
+			next_joint+=spacing
 		var rail:Transform3D=route.frame((i+.5)*step)
 		var next:Transform3D=route.frame((i+1)*step)
 		for s in [-1.,1.]:
-			var x:float=s*(route.GAUGE+.06)*.5
-			piece("rust",t,Vector3(x,-.115,0),Vector3(.204,.035,.245))
+			var x:float=s*route.RAIL_CENTRE
 			# The outer rail has a longer arc than the inner one on a bend.
 			var a:=t*Vector3(x,0,0)
 			var b:=next*Vector3(x,0,0)
 			var segment:=Transform3D(Basis.looking_at(a.direction_to(b)),(a+b)*.5)
 			var reach:=a.distance_to(b)+.012
-			piece("rust",segment,Vector3(0,-.069,0),Vector3(.046,.087,reach))
-			piece("steel",segment,Vector3(0,-.018,0),Vector3(.068,.038,reach))
+			piece("rail",segment,Vector3.ZERO,Vector3(1.,1.,reach))
 			if not bridge:continue
 			piece("oak",rail,Vector3(x,-.43,0),Vector3(.24,.38,step+.13))
 			piece("oak",rail,Vector3(s*1.47,-.19,0),Vector3(.54,.133,step+.07))
@@ -85,7 +104,7 @@ func build(route,land):
 				beam(top,bottom,.24)
 				beam(top,Vector3(bottom.x-s*t.basis.x.x*2.16,bottom.y,bottom.z-s*t.basis.x.z*2.16),.127)
 				if s>0:piece("oak",t,Vector3(0,-.62,0),Vector3(3.6,.23,.24))
-		if i%56==55:flush()
+		if i%CHUNK==CHUNK-1:flush()
 	flush()
 	# Timber station board on the inland side of the beach crossing.
 	build_tower(route.frame(-route.HATCH),land)

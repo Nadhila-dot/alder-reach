@@ -1,5 +1,5 @@
 // Local sky occlusion beneath the chassis, including the four tire footprints.
-// Use the actual car transform even when the driver has walked away.
+// Follows the parked car on foot and the engine in the exterior train view.
 global uniform vec4 driving_target;
 global uniform vec3 axle_right;
 global uniform vec3 axle_back;

@@ -620,10 +620,12 @@ func update_camera(dt:float):
 		camera.position=eye
 		camera.rotation=Vector3(pitch,view_yaw,0)
 		camera.fov=60.
-	var target:=car.position+car.basis.y*1.4
-	RenderingServer.global_shader_parameter_set("axle_right",car.basis.x)
-	RenderingServer.global_shader_parameter_set("axle_back",car.basis.z)
-	RenderingServer.global_shader_parameter_set("driving_target",Vector4(target.x,target.y,target.z,1. if driving else 0.))
+	var rail_view:bool=sandbox!=null and sandbox.train.riding and not sandbox.train.cab
+	var vehicle:Transform3D=sandbox.train.engine.global_transform.orthonormalized() if rail_view else car.global_transform
+	var target:=vehicle.origin+vehicle.basis.y*1.4
+	RenderingServer.global_shader_parameter_set("axle_right",vehicle.basis.x)
+	RenderingServer.global_shader_parameter_set("axle_back",vehicle.basis.z)
+	RenderingServer.global_shader_parameter_set("driving_target",Vector4(target.x,target.y,target.z,1. if driving or rail_view else 0.))
 	if sky.mode_changed(economy,driving):
 		sky.configure(economy,driving)
 		get_viewport().mesh_lod_threshold=3.1 if low_spec else (2.6 if economy else (2.35 if driving else 1.85))
