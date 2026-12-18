@@ -37,6 +37,17 @@ func run():
 		if mesh==t.track.profiles.rail:rails+=count
 	check(ties==t.route.trestle.size() and rails==2*ties,"Track meshes cover the circuit")
 	check(joints>0 and is_equal_approx(joints*t.route.joint_spacing(),t.route.length),"Rail joints line up with the sound")
+	var sounds=t.sounds
+	check(sounds.beats.size()==4 and sounds.joints.size()==8,"Four exhaust strokes and eight engine/tender axle voices")
+	for i in sounds.joints.size():
+		var v=sounds.joints[i]
+		var offset:float=-v.position.z*t.SCALE if v.get_parent()==t.engine else -t.EngineModel.DRAWBAR-v.position.z
+		check(is_equal_approx(sounds.offsets[i],offset),"Joint strike comes from its axle")
+	for i in sounds.running.size():
+		var clip:AudioStreamWAV=sounds.running[i].stream
+		check(absf(clip.get_length()*sounds.RATES[i]-sounds.CYCLE)<.001,"Running take follows driver rotation")
+	for v in sounds.running+[sounds.rolling,sounds.drain,sounds.slide,sounds.fire,sounds.idle]:
+		check(v.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and v.stream.loop_end>0,"Continuous rail audio loops in the mixer")
 	check(is_zero_approx(t.track.profiles.rail.get_aabb().end.y),"Rail head and tyre contact heights agree")
 	check(t.engine.drivers.size()==8 and t.engine.small_wheels.size()==10,"All wheel sets")
 	for z in t.EngineModel.DRIVER_AXLES:

@@ -2,6 +2,7 @@ extends Node3D
 const EngineModel=preload("res://scripts/rail/engine.gd")
 const Track=preload("res://scripts/rail/permanent_way.gd")
 const SCALE=EngineModel.Route.SCALE
+const STROKE=TAU*EngineModel.DRIVER_RADIUS*SCALE/4.
 const COAL_CAPACITY=12
 const BASE_FIRE=.18
 const RELEASE=.70
@@ -12,7 +13,6 @@ const MAX_ROLL=.338
 const SLIP_TIME=1.08
 var launch_left:=0.
 var slip:=0.
-var joint_axles:=PackedFloat32Array()
 var on_ladder:=false
 var descending:=false
 var climb:=0.
@@ -48,17 +48,7 @@ var look:=0.
 var pitch:=-.232
 var orbit_distance:=8.45
 var controls:=0.
-var beat:=AudioStreamPlayer3D.new()
-var whistle:=AudioStreamPlayer3D.new()
-var bell:=AudioStreamPlayer3D.new()
-var fire:=AudioStreamPlayer3D.new()
-var joint:=AudioStreamPlayer3D.new()
-var slide:=AudioStreamPlayer3D.new()
-var scoop:=AudioStreamPlayer3D.new()
-var drain:=AudioStreamPlayer3D.new()
-var rolling:=AudioStreamPlayer3D.new()
-var voices:=[beat,whistle,bell,fire,joint,slide,scoop,drain,rolling]
-var audio:=DisplayServer.get_name()!="headless"
+var sounds:=preload("res://scripts/rail/sound.gd").new()
 
 func setup(world,data:Dictionary):
 	island=world
@@ -78,26 +68,7 @@ func setup(world,data:Dictionary):
 	track.build(route,island.game.land)
 	add_child(engine)
 	track.install_valve(engine.cab.parts.TowerValve)
-	for axle in EngineModel.DRIVER_AXLES:joint_axles.append(-axle*SCALE)
-	for side in [-1.,1.]:
-		for axle in [-.336,.336]:
-			joint_axles.append(-EngineModel.DRAWBAR+side*EngineModel.TRUCK_PIVOT+axle)
-	for i in voices.size():
-		var voice:AudioStreamPlayer3D=voices[i]
-		engine.add_child(voice)
-		voice.position=Vector3(0,1.8,0)
-		voice.stream=load("res://assets/rail/"+["beat","whistle","bell","fire","joint","slide","stoke","drain","rolling"][i]+".wav")
-		voice.unit_size=4.8
-		voice.max_db=-8.
-		voice.max_distance=92.
-		voice.volume_db=[-9.,-10.,-12.,-14.,-9.,-20.,-8.,-60.,-60.][i]
-	beat.position=engine.smoke.STACK/SCALE
-	drain.position=Vector3(0,.35,-1.68)/SCALE
-	rolling.position=Vector3(0,.25,2.04)/SCALE
-	joint.max_polyphony=4
-	beat.max_polyphony=3
-	fire.finished.connect(fire.play.bind(0.))
-	if audio:fire.play()
+	sounds.setup(self)
 	pose(0.)
 	if riding:set_view(cab)
 
@@ -206,7 +177,7 @@ func stoke():
 		coal-=1
 		hatch_open=false
 		stoking=.001
-		if audio:scoop.play()
+		sounds.play(sounds.scoop)
 
 # Pick physical controls in the moving cab's own coordinate system.
 func aimed_control()->String:
@@ -271,10 +242,10 @@ func handle(event:InputEvent,key:int)->bool:
 			set_view(true)
 		KEY_H:
 			engine.cab.pull=1.
-			if audio:whistle.play()
+			sounds.play(sounds.whistle)
 			pressure=maxf(0.,pressure-2.5)
 		KEY_G:
-			if audio:bell.play()
+			sounds.play(sounds.bell)
 		KEY_T:stoke()
 		KEY_X:
 			if stoking==0.:hatch_open=not hatch_open
@@ -300,9 +271,7 @@ func park():
 	wheel_speed=0.
 	locked=false
 	braking=false
-	slide.stop()
-	drain.stop()
-	rolling.stop()
+	sounds.park()
 
 func tend_fire(dt:float):
 	heat=move_toward(heat,BASE_FIRE,dt*(.013+.012*absf(throttle)))
@@ -317,7 +286,6 @@ func tend_fire(dt:float):
 	var supply:=draft*(1.-smoothstep(124.+22.*heat,132.+22.*heat,pressure))
 	var draw:=absf(throttle)*(8. if turbo else 4.6)+absf(speed)*.17
 	pressure=clampf(pressure+dt*(supply-draw),0.,155.)
-	fire.volume_db=-16.+heat*6.
 
 # The 4×4 stays parked while driving the train. Test the leading end of the
 # consist against its wheelbase in either direction, including long frames.
@@ -390,37 +358,7 @@ func drive(dt:float,power:float,stop:bool):
 	wheel_speed=move_toward(wheel_speed,rim,dt*(56. if locked else 24.))
 	var before:=wheel_travel
 	wheel_travel+=wheel_speed*dt
-	if audio:
-		var stroke:=TAU*EngineModel.DRIVER_RADIUS*SCALE/4.
-		if absf(throttle)>.04 and not stop and floori(wheel_travel/stroke)!=floori(before/stroke):
-			beat.pitch_scale=.84+.027*absf(wheel_speed)
-			beat.volume_db=-15.+4.*absf(throttle)-smoothstep(7.,22.,absf(speed))*2.5
-			beat.play()
-		# A closed line has an integer number of rail lengths, even at the seam.
-		var spacing:float=route.joint_spacing()
-		for i in joint_axles.size():
-			var offset:float=joint_axles[i]
-			if floori((old+offset)/spacing)==floori((distance+offset)/spacing):continue
-			joint.volume_db=-19.+minf(absf(speed),8.)-(4. if i>=EngineModel.DRIVER_AXLES.size() else 0.)
-			joint.pitch_scale=.86+.068*(i%3)+absf(speed)*.015
-			joint.play()
-		if slip>.015 or skid>.015:
-			slide.volume_db=-21.+maxf(10.*skid,7.*slip)
-			slide.pitch_scale=1.14+.036*absf(wheel_speed) if slip>0. else .71+absf(speed)*.047
-			if not slide.playing:slide.play()
-		elif slide.playing:slide.stop()
-		var steam:=drain_strength()
-		if steam>.025:
-			drain.volume_db=-16.+linear_to_db(steam)
-			drain.pitch_scale=.87+.21*heat+.12*slip
-			if not drain.playing:drain.play()
-		elif drain.playing:drain.stop()
-		var pace:=absf(speed)/TOP_SPEED
-		if pace>.018:
-			rolling.volume_db=-13.+linear_to_db(sqrt(pace))
-			rolling.pitch_scale=.66+.63*pace
-			if not rolling.playing:rolling.play()
-		elif rolling.playing:rolling.stop()
+	sounds.drive(self,dt,old,before)
 
 func advance(dt:float):
 	var game=island.game
@@ -460,6 +398,7 @@ func pose(dt:float):
 	frame=frame.translated_local(pivot).rotated_local(Vector3.BACK,roll).translated_local(-pivot)
 	engine.transform=frame.scaled_local(Vector3.ONE*SCALE)
 	engine.animate(self,dt)
+	sounds.boiler(self,dt)
 	engine.lamp.visible=island.night
 
 func camera(cam:Camera3D):
@@ -544,7 +483,7 @@ func hud(ui,m:Vector2):
 	ui.text("%s    /    %02d km/h    /    %d psi    /    %d%% water    /    %d%% fire    /    Coal ×%d"%[status,roundi(absf(speed)*3.6),roundi(pressure),ceili(water),roundi(heat*100.),coal],at-Vector2(0,8),15,ui.GOLD,true)
 
 func mute(value:bool):
-	for voice in voices:voice.stream_paused=value
+	sounds.mute(value)
 
 func _exit_tree():
-	for voice in voices:voice.stop()
+	sounds.stop()

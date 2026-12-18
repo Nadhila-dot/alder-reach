@@ -95,7 +95,7 @@ func advance(train,dt:float):
 	var motion:Vector3=-pose.basis.z*train.speed
 	var period:=1./(16.+10.*load+absf(train.speed)*.38)
 	if train.island.game.economy:period*=1.42
-	var stroke:float=TAU*train.engine.DRIVER_RADIUS*train.SCALE*.25
+	var stroke:float=train.STROKE
 	# Resample inside a long frame so the stack never leaves a dotted line.
 	interval-=dt
 	while interval<=0.:
