@@ -52,11 +52,12 @@ func prepare_track(land):
 		if i<count:trestle[i]=int(p.y-land.height(Vector2(p.x,p.z))>.68)
 
 # Horizontal distance to centre, rail head height, bridge flag.
-func section(p:Vector2)->Vector3:
+func section(p:Vector2,boot:=false)->Vector3:
 	var cell:Vector2=corridor.get(Vector2i(p.round()),Vector2(INF,0))
 	if cell.x>3.6 or ties.is_empty():return Vector3(INF,-INF,0)
 	var nearest:=roundi(cell.y/spacing)
 	var best:=Vector3(INF,-INF,0)
+	var tie:=0
 	for j in range(nearest-3,nearest+3):
 		if not closed and (j<0 or j>=trestle.size()):continue
 		var i:=posmod(j,trestle.size())
@@ -66,12 +67,38 @@ func section(p:Vector2)->Vector3:
 		var delta:=p-Vector2(a.x,a.z)
 		var f:=clampf(delta.dot(axis)/axis.length_squared(),0.,1.)
 		var gap:=(delta-axis*f).length()
-		if gap<best.x:best=Vector3(gap,lerpf(a.y,b.y,f),trestle[i])
+		if gap<best.x:
+			best=Vector3(gap,lerpf(a.y,b.y,f),trestle[i])
+			if boot:tie=i+int(f>.5)
+	if boot and best.x<=1.74 and best.z==0.:
+		best.y+=tread_offset(p,best.x,tie)
 	return best
 
-func surface(p:Vector2,base:float)->float:
-	var s:=section(p)
+# Visual sole contact only. Keep continuous collision for the camera,
+# vehicle and root. Trestles retain their safe continuous walkway.
+func tread_offset(p:Vector2,gap:float,i:int)->float:
+	if absf(gap-RAIL_CENTRE)<.034:return 0.
+	if closed:i%=trestle.size()
+	var a:=ties[i]
+	var b:=ties[i+1] if i<trestle.size() else 2.*a-ties[i-1]
+	var prev:=ties[i-1] if i>0 else (ties[trestle.size()-1] if closed else a)
+	var axis:=Vector2(b.x-prev.x,b.z-prev.z).normalized()
+	var delta:=p-Vector2(a.x,a.z)
+	var side:=axis.cross(delta)
+	var along:=delta.dot(axis)
+	# Match the sleeper layout in permanent_way and the crown of the bed
+	# in track_mesh. Allow the bevel under the tread, but not the tie gap.
+	var skew:=.014*sin(i*3.5)
+	var depth:=along*cos(skew)-side*sin(skew)
+	var width:=side*cos(skew)+along*sin(skew)-.032*sin(i*8.1)
+	if absf(depth)<.108*(1.+.077*sin(i*11.7)) and absf(width)<1.31*(1.+.023*cos(i*1.71)):
+		return -.1015 if absf(gap-RAIL_CENTRE)<.068 else -.1115
+	return -.173-.021*smoothstep(.86,1.45,gap)+.009*sin(a.x*1.79+a.z*1.23+side*5.2)-.096*smoothstep(1.5,1.74,gap)
+
+func surface(p:Vector2,base:float,boot:=false)->float:
+	var s:=section(p,boot)
 	if s.x>1.74:return base
+	if boot and s.z==0.:return maxf(base,s.y)
 	# A continuous sleeper envelope prevents feet dropping into tie gaps.
 	var bed:=-.112 if s.x<1.34 or s.z>0. else -.227
 	if s.z==0.:bed=lerpf(bed,-.29,smoothstep(1.34,1.56,s.x))

@@ -71,7 +71,8 @@ func paint(hud):
 		if game.paused:
 			text("Mercy House",m,50,BONE,true,true)
 			text("Esc   Resume         Backspace   Save & leave         Q   Quit",m+Vector2(0,72),17,BONE,true)
-			text("E   Search      B   Eat      I   Pack      M   Map      F   Drive      R   Recover 4×4",m+Vector2(0,126),15,MIST,true)
+			text("E   Search      B   Eat      I   Pack      M   Map      C   View      F   Drive      R   Recover 4×4",m+Vector2(0,126),15,MIST,true)
+			text("On foot      Space   Jump      Shift   Sneak      Ctrl   Sprint      Walk into rocks to climb",m+Vector2(0,154),15,MIST,true)
 		else:
 			text("The island kept you.",m,44,BONE,true,true)
 			text("Enter   Return at dawn with your keepsakes",m+Vector2(0,66),18,GOLD,true)
@@ -130,17 +131,16 @@ func paint(hud):
 		text("Find the children’s keepsakes to weaken the curse before nightfall.",top+Vector2(0,80),17,Color(BONE,a),true)
 	var prompt:=""
 	var c=island.focus
-	if not island.hand.visible and not island.train.riding and not island.train.on_ladder:
+	if not game.jumping and not island.hand.visible and not island.train.riding and not island.train.on_ladder:
 		if island.train.near_ladder():prompt="F     Climb tower"
 		elif island.train.can_board():prompt="F     Board No. 28"
 		elif c:prompt="E     Take "+island.NAMES[c.kind] if c.opened else "E     Open supply case"
 		elif game.driving:prompt="F     Step out" if absf(game.speed)<1.8 else ""
-		elif game.climb_hint:prompt="Space    Hold to climb"
 		elif game.walker.distance_to(game.here)<3.9:prompt="F     Drive 4×4"
 	var a:=Vector2(m.x,size.y-57)
 	if prompt!="":
 		var words:=prompt.split(" ",false,1)
-		var box:=Rect2(a-Vector2(105,23),Vector2(52 if words[0]=="Space" else 29,29))
+		var box:=Rect2(a-Vector2(105,23),Vector2(29,29))
 		h.draw_rect(box,Color(INK,.72))
 		h.draw_rect(box,BONE,false,1.2)
 		text(words[0],box.get_center()+Vector2(0,5),14,BONE,true)
@@ -359,3 +359,6 @@ func atlas(m:Vector2):
 	text("4×4",car+Vector2(18,5),14,GOLD)
 	h.marker(m+island.actor()*k,-island.game.camera.rotation.y)
 	text("●   Supply cases      ◆   Landmarks      M   Close",m+Vector2(0,279),15,BONE,true)
+	if island.train.riding:
+		var train=island.train
+		text("No. 28     /     LEVER  %s     /     %02d km/h"%[train.lever_label(),roundi(absf(train.speed)*3.6)],m+Vector2(0,309),15,GOLD,true)

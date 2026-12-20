@@ -8,6 +8,9 @@ const Haunting=preload("res://scripts/haunting.gd")
 const Survival=preload("res://scripts/survival.gd")
 const Hud=preload("res://scripts/hud.gd")
 const SPAWN=Vector2(-61,95)
+const JUMP_SPEED:=6.7
+const GRAVITY:=20.
+const MAX_CLIMB:=2.3
 var sound:=preload("res://scripts/soundscape.gd").new()
 var sky:=Atmosphere.new()
 var economy:=false
@@ -28,8 +31,15 @@ var view_yaw:=-.2137
 var pitch:=-.213
 var orbit_delay:=0.
 var stride:=0.
+var walk_velocity:=Vector2.ZERO
 var walking_speed:=0.
-var climb_hint:=false
+var jumping:=false
+var jump_y:=0.
+var jump_speed:=0.
+var jump_takeoff:=false
+var jump_direction:=Vector2.ZERO
+var sneaking:=false
+var climb_left:=0.
 var step_offset:=0.
 var zoom:=8.48
 var canopy_reach:=11.
@@ -309,6 +319,7 @@ func switch_mode():
 					return
 		hud.notice("Move to level ground")
 	elif walker.distance_to(here)<3.9:
+		reset_foot_motion()
 		driving=true
 		view_yaw=yaw
 		pitch=-.213
@@ -316,6 +327,7 @@ func switch_mode():
 		hud.notice("Move closer to the 4×4")
 
 func recover():
+	reset_foot_motion()
 	var nearest:=INF
 	var actor:=here if driving else walker
 	for trail in land.trails:
@@ -524,16 +536,24 @@ func ground_at(p:Vector2)->float:
 	if not sandbox:return base
 	return forest.soil.surface_at(p,base)
 
-func can_walk(p:Vector2,climbing:=false) -> bool:
-	if sandbox and sandbox.train.occupies(p,.19):return false
+func walk_height(p:Vector2)->float:
+	var floor_y:=ground_at(p)
+	return maxf(floor_y,sandbox.platform_at(p)) if sandbox else floor_y
+
+func can_walk(p:Vector2,climbing:=false,feet_y:float=-INF,from_p:=Vector2.INF) -> bool:
+	if sandbox and sandbox.train.occupies(p,.19,feet_y,from_p):return false
 	if Land.edge_distance(p)<0.:return false
-	var h:=ground_at(p)
+	var h:=maxf(ground_at(p),feet_y)
 	if h<-.22 or (h<=land.height(p) and land.steep(p,3.2 if climbing else 1.05)):return false
 	if not land.clear(p,.31,h+.22):
 		if not sandbox:return false
 		for o in land.drive_obstacles(p,.31):
 			if o.w+land.height(Vector2(o.x,o.y))<=h+.22:continue
-			if o.z<.4 or o.w>2.35 or (o.z==.46 and o.w<.54):return false
+			if o.z==.46 and o.w<.54:
+				var center:=Vector2(o.x,o.y)
+				if from_p.is_finite() and p.distance_squared_to(center)>from_p.distance_squared_to(center):continue
+				return false
+			if o.z<.4 or o.w>2.35:return false
 	var foot:=Vector3(p.x,h+.14,p.y)
 	var eye:=foot+Vector3.UP*1.51
 	if forest.soil.intersects(foot,eye+Vector3.UP*.13):return false
@@ -542,39 +562,115 @@ func can_walk(p:Vector2,climbing:=false) -> bool:
 	var delta:=(p-here).rotated(yaw)
 	return absf(delta.x)>1.21 or absf(delta.y)>2.43
 
+func reset_foot_motion():
+	jumping=false
+	jump_speed=0.
+	sneaking=false
+	climb_left=0.
+	step_offset=0.
+	walk_velocity=Vector2.ZERO
+	walking_speed=0.
+
+func jump():
+	if not sandbox or driving or paused or sandbox.blocked() or jumping or climb_left>0.:return
+	jump_y=walk_height(walker)+step_offset
+	jump_speed=JUMP_SPEED
+	jump_takeoff=true
+	jump_direction=walk_velocity.normalized()
+	step_offset=0.
+	sneaking=false
+	jumping=true
+
 func _walk(dt:float):
 	var move:=Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
-	var v:=move.normalized().rotated(-view_yaw)*(6.1 if Input.is_physical_key_pressed(KEY_SHIFT) else 3.35)
+	var shift:=Input.is_physical_key_pressed(KEY_SHIFT)
+	var sprint:=Input.is_physical_key_pressed(KEY_CTRL) if sandbox else shift
+	move_on_foot(dt,move,sprint,shift)
+
+func move_on_foot(dt:float,move:Vector2,sprint:bool,sneak:bool):
+	climb_left=maxf(0.,climb_left-dt)
+	sneaking=sandbox!=null and sneak and not jumping and climb_left==0.
+	var pace:=6.1 if sprint else 3.35
+	if sneaking:pace=1.55
+	elif climb_left>0.:pace=1.85
+	var v:=move.normalized().rotated(-view_yaw)*pace
+	# Keep the body moving through acceleration and braking instead of
+	# starting a full jog in one tick while the first foot is still planted.
+	if sandbox and not jumping:
+		var braking:=v.dot(walk_velocity)<=0. or v.length_squared()<walk_velocity.length_squared()
+		v=walk_velocity.move_toward(v,dt*(34. if braking else 21.))
 	var from:=walker
-	var climbing:=sandbox!=null and Input.is_physical_key_pressed(KEY_SPACE)
-	climb_hint=false
 	step_offset=move_toward(step_offset,0.,dt*4.5)
-	if climbing:v=v.limit_length(1.85)
-	for offset in [Vector2(v.x,0),Vector2(0,v.y)]:
+	# Integrate in world space so the arc stays continuous over uneven ground.
+	if jumping:
+		if not move.is_zero_approx():jump_direction=v.normalized()
+		# Keep takeoff momentum with limited steering until touchdown.
+		v=walk_velocity.move_toward(v,dt*7.5)
+		jump_y+=jump_speed*dt-.5*GRAVITY*dt*dt
+		jump_speed-=GRAVITY*dt
+	for offset:Vector2 in [Vector2(v.x,0),Vector2(0,v.y)]:
 		if offset.is_zero_approx():continue
-		var dest:Vector2=walker+offset*dt
-		var h:=ground_at(walker)
-		var rise:=ground_at(dest)-h
-		var walkable:=can_walk(dest)
-		if sandbox and (rise>.35 or not walkable):
-			climb_hint=rise<=2.3 and can_walk(dest,true)
-		if not walkable and not (climbing and can_walk(dest,true)):continue
-		if rise>(2.3 if climbing else (.38 if sandbox else .205)) or rise<(-2.6 if sandbox else -.205):continue
-		var eye:=Vector3(walker.x,h+1.65,walker.y)
-		var next:=Vector3(dest.x,h+rise+1.65,dest.y)
-		if not climbing and forest.soil.intersects(eye,next+eye.direction_to(next)*.21):
-			climb_hint=true
-			continue
-		if sandbox and absf(rise)>.1:step_offset=clampf(step_offset-rise,-1.24,1.45)
+		var dest:=walker+offset*dt
+		var floor_y:=ground_at(walker)
+		var h:=maxf(floor_y,sandbox.platform_at(walker)) if sandbox else floor_y
+		var top:=ground_at(dest)
+		var platform:float=sandbox.platform_at(dest) if sandbox else -INF
+		var clearance:=maxf(jump_y,h) if jumping else h
+		# A collision margin can be crossed above the lip, never from below.
+		if platform>clearance+.015:continue
+		top=maxf(top,platform)
+		var rise:=top-h
+		if rise<(-2.6 if sandbox else -.205):continue
+		var scramble:=false
+		if jumping:
+			if top>clearance+.015 or not can_walk(dest,false,clearance,walker):continue
+		elif sandbox:
+			if rise>MAX_CLIMB+minf(step_offset,0.):continue
+			var support:=h if h>floor_y+.01 else -INF
+			scramble=rise>.38 or not can_walk(dest,false,support,walker)
+			if scramble and not can_walk(dest,true,support,walker):continue
+		elif absf(rise)>.205 or not can_walk(dest):continue
+		var eye:=Vector3(walker.x,(jump_y if jumping else h)+1.65,walker.y)
+		var next:=Vector3(dest.x,(jump_y if jumping else top)+1.65,dest.y)
+		if not scramble and forest.soil.intersects(eye,next+eye.direction_to(next)*.21):
+			# The eye probe reaches a high ledge before the feet. Only
+			# approach it if the surface ahead is a valid climb destination.
+			if not sandbox or jumping:continue
+			var ahead:=dest+offset.normalized()*.21
+			var ledge:=ground_at(ahead)-h
+			if ledge<=.38 or ledge>MAX_CLIMB or not can_walk(ahead,true):continue
+			scramble=true
+		if sandbox and not jumping and rise<-.38:
+			# Walk off a ledge with downward acceleration, never snap to the bed.
+			jumping=true
+			jump_speed=0.
+			jump_takeoff=false
+			jump_direction=v.normalized()
+			jump_y=h+step_offset
+			step_offset=0.
+			sneaking=false
+		if sandbox and not jumping and absf(rise)>.1:
+			step_offset=clampf(step_offset-rise,-MAX_CLIMB,1.45)
+		if scramble:
+			climb_left=maxf(.18,-step_offset/4.5)
+			sneaking=false
 		walker=dest
-	walking_speed=walker.distance_to(from)/dt
-	stride+=walking_speed*dt*2.07
+	if jumping and jump_speed<=0. and jump_y<=walk_height(walker):
+		jumping=false
+		jump_speed=0.
+	walk_velocity=(walker-from)/dt
+	walking_speed=walk_velocity.length()
+	if not jumping:stride+=walking_speed*dt*2.07
 
 func update_camera(dt:float):
 	if mercy and mercy.indoor:
 		mercy.camera()
 		return
 	var eye:Vector3
+	if sandbox and sandbox.train.riding:
+		sandbox.foot_view.ride(self,sandbox.train,dt)
+	elif sandbox and (driving or sandbox.train.on_ladder):
+		sandbox.foot_view.hide_actor()
 	if sandbox and (sandbox.train.riding or sandbox.train.on_ladder):
 		sandbox.train.camera(camera)
 	elif driving:
@@ -616,10 +712,13 @@ func update_camera(dt:float):
 		camera.look_at(pivot+Vector3.UP*lerpf(1.2,.48,steep)-orbit.x*.26)
 		camera.fov=lerpf(camera.fov,60.+absf(speed)*.32,1.-exp(-dt*4.))
 	else:
-		eye=Vector3(walker.x,ground_at(walker)+step_offset,walker.y)+Vector3.UP*(1.655+sin(stride*2.)*.025*minf(1.,walking_speed))
+		var feet:=Vector3(walker.x,jump_y if jumping else walk_height(walker)+step_offset,walker.y)
+		var bob:=0. if jumping else sin(stride*2.)*.025*minf(1.,walking_speed)
+		eye=feet+Vector3.UP*(1.655+bob)
 		camera.position=eye
 		camera.rotation=Vector3(pitch,view_yaw,0)
 		camera.fov=60.
+		if sandbox and sandbox.ready_to_play:sandbox.foot_view.camera(self,feet,dt)
 	var rail_view:bool=sandbox!=null and sandbox.train.riding and not sandbox.train.cab
 	var vehicle:Transform3D=sandbox.train.engine.global_transform.orthonormalized() if rail_view else car.global_transform
 	var target:=vehicle.origin+vehicle.basis.y*1.4

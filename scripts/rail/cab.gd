@@ -1,6 +1,9 @@
 extends Node3D
 const Dial=preload("res://scripts/rail/dial.gd")
 const GRAIN=preload("res://assets/rail/forge.png")
+# Local coordinates of the recessed crew deck and canopy in art/cab.py.
+const FLOOR=1.410
+const ROOF_RISE=.145
 const DIALS=[
 	[-.39,2.491,.117,"BOILER","PSI",160],
 	[-.656,2.382,.076,"WATER","%",100],
@@ -95,7 +98,7 @@ func _ready():
 	light.light_color=Color("ff9339")
 	var fill:=OmniLight3D.new()
 	fill.light_color=Color("ffe0ad")
-	fill.position=Vector3(0,3.483,2.975)
+	fill.position=Vector3(0,3.483+ROOF_RISE,2.64)
 	fill.omni_range=2.13
 	fill.light_energy=.79
 	add_child(fill)
@@ -107,7 +110,7 @@ func animate(train,dt:float):
 	brake=move_toward(brake,1. if train.braking else 0.,dt*3.75)
 	parts.Brake.rotation.z=-brake*4.81
 	parts.Manifold.rotation.z=move_toward(parts.Manifold.rotation.z,2.78 if train.turbo else 0.,dt*7.)
-	parts.Regulator.rotation.z=lerpf(1.22,-1.22,absf(train.throttle))
+	parts.Regulator.rotation.z=move_toward(parts.Regulator.rotation.z,-1.16*train.lever,dt*6.5)
 	var values:=[train.pressure/160.,train.water*.01,absf(train.speed)*.072,brake]
 	for i in 4:pointers[i].rotation.z=-deg_to_rad(137.+262.*values[i])
 	parts.Sight.position=Vector3(-.347,1.946,2.466)

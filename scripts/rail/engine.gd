@@ -53,14 +53,14 @@ func _ready():
 	make_carts()
 	attach_links()
 	make_sparks()
-	for data in [["B O O S T",0.,2.481],["BRAKE",.621,2.068],["FEED",-.692,2.018]]:
+	for data in [["REV",-.234,2.18],["N",0.,1.968],["FWD",.234,2.18],["B O O S T",0.,2.481],["BRAKE",.621,2.068],["FEED",-.692,2.018]]:
 		plate(data[0],cab.transform*Vector3(data[1],data[2],2.493),0,.00056)
 	plate("B  •  R     1 9 2 8",Vector3(0,1.873,1.46)/Route.SCALE,0,.00054)
 	plate("28",Vector3(0,1.876,-2.476)/Route.SCALE,PI,.00237)
 	for side in [-1.,1.]:
 		plate("28",cab.transform*Vector3(side*1.047,1.927,2.848),side*PI*.5,.0069)
 		plate("B E L L W E T H E R",Vector3(side*.819,1.362,.162)/Route.SCALE,side*PI*.5,.00152)
-	plate("BELLWETHER   •   No. 28",cab.transform*Vector3(0,3.465,2.103),0,.00143)
+	plate("BELLWETHER   •   No. 28",cab.transform*Vector3(0,3.465+cab.ROOF_RISE,2.103),0,.00143)
 	add_child(lamp)
 	lamp.position=HEADLAMP/Route.SCALE
 	lamp.light_color=Color("ffe1a5")

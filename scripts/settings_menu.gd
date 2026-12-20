@@ -12,6 +12,7 @@ const Haunting = preload("res://scripts/roaming.gd")
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox/Quality,
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox/Weather,
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox/Horror,
+	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox/Survivor,
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox/Back,
 ]
 
@@ -38,7 +39,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_up"):
 		_select((selected_index - 1 + buttons.size()) % buttons.size(), true)
 		_handle_input()
-	elif selected_index in [2,3,4] and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+	elif selected_index in [2,3,4,5] and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
 		_cycle(1 if event.is_action_pressed("ui_right") else -1)
 		_handle_input()
 	elif event.is_action_pressed("ui_left"):
@@ -90,14 +91,17 @@ func _on_button_pressed(index: int) -> void:
 		1:
 			GameState.set_music_muted(GameState.music_muted == false)
 			_refresh_labels()
-		2,3,4:
+		2,3,4,5:
 			_cycle(1)
-		5:
+		6:
 			_go_back()
 
 func _cycle(step:int):
 	if selected_index==2:GameState.quality=wrapi(GameState.quality+step,0,GameState.QUALITY.size())
 	elif selected_index==4:GameState.horror=wrapi(GameState.horror+step,0,Haunting.MODES.size())
+	elif selected_index==5:
+		var options:=GameState.SURVIVORS
+		GameState.survivor=options[wrapi(options.find(GameState.survivor)+step,0,options.size())]
 	else:GameState.weather=wrapi(GameState.weather+step,0,GameState.WEATHER.size())
 	_refresh_labels()
 
@@ -109,6 +113,7 @@ func _adjust_volume(delta: float) -> void:
 func _refresh_labels() -> void:
 	buttons[2].text = "Graphics   "+GameState.QUALITY[GameState.quality]
 	buttons[3].text = "Sky   "+GameState.WEATHER[GameState.weather]
+	buttons[5].text = "Survivor   "+GameState.survivor.capitalize()
 	buttons[4].text = "Legacy horror   "+Haunting.MODES[GameState.horror]
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/HorrorHint.text = Haunting.HINTS[GameState.horror]
 	$UI/Controller/Background.ink.set_shader_parameter("eerie", GameState.horror != 0)

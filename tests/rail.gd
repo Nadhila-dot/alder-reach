@@ -123,9 +123,14 @@ func run():
 	world.walker=Vector2(-17,180)
 	press(s,KEY_F)
 	check(t.riding and t.cab and s.blocked() and t.walking,"Board from the beach side")
+	var coach:MeshInstance3D=t.engine.cab.parts.Coachwork
+	var barrel:MeshInstance3D=t.engine.cab.parts.Boiler
+	var roof:float=(t.engine.cab.transform * coach.transform * coach.get_aabb()).end.y
+	var stack:float=(t.engine.cab.transform * barrel.transform * barrel.get_aabb()).end.y
+	check(roof<stack,"Cab canopy stays below the smokestack")
 	var old_foot:Vector2=t.foot
 	t.walk_cab(1.,Vector2.UP)
-	check(old_foot.distance_to(t.foot)>.8 and t.foot.y>=2.94,"Walk inside cab, stop at backhead")
+	check(old_foot.distance_to(t.foot)>.8 and is_equal_approx(t.foot.y,3.37),"Walk inside cab, stop before raised firebox apron")
 	press(s,KEY_E)
 	check(not t.walking and t.lean==1.,"Take controls at the window")
 	var hand:Vector3=t.engine.cab.to_global(Vector3(.625,1.845,2.602))
@@ -243,7 +248,7 @@ func run():
 	world.set_physics_process(false)
 	s=world.sandbox
 	t=s.train
-	check(t.snapshot()==saved.train and t.speed==0.,"Reload aboard, parked")
+	check(t.snapshot()==saved.train and t.speed==0. and t.lever==0,"Reload aboard, parked in neutral")
 	# A normal departure with the banked fire must slip even below the old
 	# pressure threshold, then regain traction without another burst.
 	t.pressure=91.
@@ -263,6 +268,53 @@ func run():
 	t.drive(.12,1.,false)
 	check(t.slip==0.,"Reopening regulator while rolling keeps grip")
 	for i in 30:t.drive(1./60.,0.,true)
+	# The regulator continues powering No. 28 independently of the camera and UI.
+	press(s,KEY_E)
+	world.update_camera(.016)
+	check(t.walking and t.cab,"Return to walking")
+	var regulator:Node3D=t.engine.cab.parts.Regulator
+	world.camera.look_at(regulator.to_global(Vector3(0,.208,.185)))
+	check(t.aimed_control()=="Regulator","Aim at the projecting grip")
+	s.handle(click)
+	for i in 24:t.advance(1./30.)
+	check(t.lever==1 and t.speed>0. and regulator.rotation.z< -1.,"Click once for forward in walk mode")
+	press(s,KEY_C)
+	world.update_camera(.016)
+	var survivor=s.foot_view.actor
+	check(t.walking and not t.cab and survivor.visible and not survivor.cold,"Orbit keeps the survivor aboard")
+	var old_position:Vector3=survivor.global_position
+	t.walk_cab(.23,Vector2.RIGHT)
+	world.update_camera(.016)
+	check(survivor.global_position.distance_to(old_position)>.1,"Walk the survivor around the moving cab")
+	for menu in [KEY_M,KEY_I]:
+		press(s,menu)
+		var entry_speed:float=t.speed
+		var feet:Vector2=t.foot
+		var before:Vector2=s.actor()
+		press(s,KEY_1)
+		for i in 30:
+			t.advance(1./30.)
+			world.update_camera(1./30.)
+		check(t.lever==1 and t.speed>entry_speed and t.foot==feet,"Menu consumes input without cutting steam")
+		check(s.actor().distance_to(before)>.4 and s.actor()==t.position_2d(),"Player marker follows the train")
+		var local:Vector3=t.engine.cab.to_local(survivor.global_position)
+		check(local.distance_to(Vector3(feet.x,t.engine.cab.FLOOR,feet.y))<.001 and survivor.global_basis.get_scale().is_equal_approx(Vector3.ONE),"Full-size survivor follows the cab floor")
+		press(s,menu)
+	press(s,KEY_C)
+	world.update_camera(.016)
+	world.camera.look_at(regulator.to_global(Vector3(0,.208,.185)))
+	click.button_index=MOUSE_BUTTON_RIGHT
+	s.handle(click)
+	t.advance(.02)
+	check(t.lever==-1 and t.braking and t.speed>0.,"Opposite selection brakes first")
+	for i in 66:t.advance(1./30.)
+	check(t.speed<0. and regulator.rotation.z>1.,"Reverse latches after stopping")
+	press(s,KEY_2)
+	check(t.lever==0 and t.throttle==0.,"Neutral cuts power")
+	press(s,KEY_3)
+	press(s,KEY_SPACE)
+	check(t.lever==0,"Brake cancels a latched selection")
+	for i in 60:t.drive(1./30.,0.,true)
 	# Return to the saved dismount point for the remaining checks.
 	t.distance=start
 	t.pose(.1)
@@ -271,6 +323,7 @@ func run():
 	t.pose(.1)
 	press(s,KEY_F)
 	check(not t.riding and world.can_walk(world.walker),"Safe dismount")
+	check(not s.foot_view.in_cab and survivor.floor_sample.is_valid() and survivor.global_basis.y.is_equal_approx(Vector3.UP),"Dismount restores the on-foot rig")
 	var line:=preload("res://scripts/rail/route.gd").new()
 	line.configure([Vector3.ZERO,Vector3.RIGHT*10.,Vector3.RIGHT*20.],false)
 	check(line.point(-1.).is_zero_approx() and line.point(23.).is_equal_approx(Vector3.RIGHT*20.),"Open line endpoints")

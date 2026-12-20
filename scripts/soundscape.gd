@@ -54,8 +54,10 @@ func update(game,dt:float):
 		next_call=rng.randf_range(8.2,19.7)
 		thrush.pitch_scale=rng.randf_range(.87,1.19)
 		thrush.play()
+	if game.jumping:return
 	distance+=game.walking_speed*dt
 	if distance>.92:
+		step.volume_db=-25. if game.sneaking else -13.
 		step.pitch_scale=rng.randf_range(.85,1.15)
 		step.play()
 		distance=0.

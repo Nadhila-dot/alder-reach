@@ -48,13 +48,29 @@ func run():
 		quit(1)
 		return
 	change_scene_to_file("res://main_menu.tscn")
+	await scene_changed
+	# A returning player can already have the pointer over the menu before
+	# the first layout frame. Exercise the same signal as an early hover.
+	var menu=current_scene.find_child("MenuArea",true,false)
+	menu.buttons[2].mouse_entered.emit()
+	check(menu.selected_index==2,"Early Settings hover")
+	menu.buttons[0].mouse_entered.emit()
 	await shot("home")
+	check(menu.tree_rest_positions.size()==menu.trees.size(),"Menu tree positions ready")
 	current_scene.find_child("Settings",true,false).pressed.emit()
 	await shot("settings")
 	current_scene._on_button_pressed(2)
 	current_scene._on_button_pressed(3)
 	check(state.quality==1 and state.weather==1,"Preset selection")
+	check(state.survivor=="finch","Default survivor")
+	current_scene._on_button_pressed(5)
+	check(state.survivor=="rowan","Switch to Rowan")
+	current_scene._cycle(-1)
+	check(state.survivor=="finch","Cycle back to Finch")
+	current_scene._cycle(1)
 	current_scene._go_back()
+	var prefs:=ConfigFile.new()
+	check(prefs.load(folder.path_join("preferences.cfg"))==OK and prefs.get_value("play","survivor")=="rowan","Local preference")
 	for i in 4:await process_frame
 	current_scene.find_child("Start",true,false).pressed.emit()
 	await shot("start")
@@ -63,6 +79,7 @@ func run():
 	await shot("load")
 	if not await wait_for_game():return
 	await shot("arrival")
+	check(current_scene.sandbox.foot_view.actor.model==preload("res://assets/characters/rowan.glb"),"Start as Rowan")
 	check(current_scene.sandbox!=null and not current_scene.driving and current_scene.sandbox.intro>0.,"Sandbox opening")
 	current_scene.inspecting=false
 	var start_event:=InputEventKey.new()
@@ -94,8 +111,10 @@ func run():
 	await shot("confirm")
 	current_scene._close_delete_confirm()
 	check(state.slot_exists(0),"Cancel deletion")
+	state.survivor="finch"
 	current_scene._activate(0)
 	if not await wait_for_game("restore-"):return
+	check(current_scene.sandbox.foot_view.actor.model==preload("res://assets/characters/finch.glb"),"Load same slot as Finch")
 	print("Restored ",current_scene.here)
 	check(current_scene.here==Vector2(6.,-114.) and is_equal_approx(current_scene.yaw,-PI*.5),"Restore pose")
 	current_scene.queue_free()

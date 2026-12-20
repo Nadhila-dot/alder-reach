@@ -346,11 +346,25 @@ disc('Steel',.625,1.845,2.55,.067,.296,32)
 union((.625,1.845,2.551),Z,.036)
 finish('Backhead')
 # Walk-in cab. Low iron steps, curved roof with timber lining and a rear coal gate.
+# Keep the hot apron clear of the last driving axle. Behind its casting the
+# oak boards sit directly on the solebars, leaving room under the low roof.
+floor=1.410
+joint=3.12
 for j in range(-6,7):
-    panel('Oak',(j*.151,1.529,4.635),.149,.05,2.674,.006)
-    for z in (2.79,4.49):
-        turn('Steel',(j*.151,1.551,z),Y,[(0,.009),(.005,.007)],8)
-panel('Steel',(0,1.456,4.644),1.969,.103,2.695,.022)
+    x=j*.151
+    panel('Oak',(x,1.529,joint),.149,.05,joint-1.961,.006)
+    panel('Oak',(x,floor-.025,4.635),.149,.05,4.635-joint,.006)
+    for z,h in [(2.79,1.554),(3.175,floor),(4.49,floor)]:
+        turn('Steel',(x,h-.003,z),Y,[(0,.009),(.005,.007)],8)
+panel('Steel',(0,1.456,joint),1.969,.103,joint-1.949,.022)
+panel('Steel',(0,floor-.064,4.644),1.969,.03,4.644-joint,.009)
+panel('Gunmetal',(0,1.444,joint+.004),1.969,.17,.036,.01)
+panel('Brass',(0,1.547,joint+.007),1.964,.015,.025,.004)
+panel('Livery',(0,1.487,4.609),1.948,.154,.084)
+for s in (-1,1):
+    panel('Livery',(s*.97,1.49,3.606),.073,.155,3.606-joint)
+    for z in (3.593,4.545):
+        panel('Oak',(s*.963,1.46,z+.048),.086,.111,.096,.006)
 panel('Gunmetal',(0,1.566,2.928),1.049,.024,.83)
 for j in range(-9,10):panel('Steel',(j*.05,1.58,2.888),.012,.009,.385,.003,.001)
 for s in (-1,1):
@@ -364,16 +378,16 @@ for s in (-1,1):
             bolt(s*.962,h,z+.058,.012,'Brass')
             rod('Brass',(s*1.006,h,z),(s*1.026,h,z),.011,8)
     panel('Oak',(s*.968,2.307,3.65),.135,.069,1.689)
-    panel('Livery',(s*.989,3.443,4.664),.067,.205,2.729)
+    panel('Livery',(s*.989,3.443,3.612),.067,.205,1.677)
     for h in (1.61,2.233,3.394):
         panel('Brass',(s*1.009,h,3.605),.008,.019,1.635,.002,.001)
     for z in (3.607,4.49):
-        pipe('Brass',.017,(s*.975,1.537,z),(s*1.072,1.538,z),(s*1.072,2.739,z),(s*.96,2.74,z))
-        for h in (1.61,2.676):union((s*1.072,h,z),Y,.018)
-        rod('Steel',(s*.93,.61,z),(s*.93,1.515,z),.023)
+        pipe('Brass',.017,(s*.975,1.395,z),(s*1.072,1.395,z),(s*1.072,2.739,z),(s*.96,2.74,z))
+        for h in (1.47,2.676):union((s*1.072,h,z),Y,.018)
+        rod('Steel',(s*.93,.61,z),(s*.93,1.395,z),.023)
     for j in range(3):
-        panel('Steel',(s*1.001,.622+j*.312,4.522),.269,.041,.969)
-        for i in range(4):panel('Nickel',(s*(.913+i*.059),.645+j*.312,4.492),.013,.009,.912,.003,.001)
+        panel('Steel',(s*1.001,.622+j*.262,4.522),.269,.041,.969)
+        for i in range(4):panel('Nickel',(s*(.913+i*.059),.645+j*.262,4.492),.013,.009,.912,.003,.001)
     # A small side lantern with protective wire cage.
     p=V((s*.849,3.141,3.568))
     rod('Steel',p+X*s*.12,p,.027)
@@ -399,7 +413,7 @@ for j in range(-9,10):
 for z in (1.801,4.8):
     pipe('Steel',.025,*[(j*.11,3.741-.142*(j*.11)**2,z) for j in range(-10,11)])
 # Flush ceiling light with a brass retaining ring and wire guard.
-p=V((0,3.648,2.975))
+p=V((0,3.648,2.64))
 turn('Gunmetal',p,-Y,[(-.012,.156),(.014,.158),(.029,.135),(.042,.131)],40)
 ring('Brass',p-Y*.038,Y,.133,.01,40)
 turn('Lamp',p,-Y,[(.039,.124),(.064,.117),(.085,.086),(.098,.042),(.1,.016)],40)
@@ -423,16 +437,17 @@ panel('Gunmetal',(0,2.009,2.146),1.144,1.038,.297,.33,.019)
 for s in [-1,1]:
     # Diagonal stays under the valance and deep solebars behind the steps.
     pipe('Steel',.033,(s*.93,2.964,2.053),(s*.93,3.074,2.053),(s*.645,3.406,2.053),(s*.462,3.406,2.053))
-    panel('Gunmetal',(s*.489,1.273,4.615),.147,.266,1.628,.016)
+    panel('Gunmetal',(s*.489,1.249,4.615),.147,.222,1.628,.016)
     rod('Steel',(s*.449,1.107,3.188),(s*.489,1.273,4.529),.054)
     panel('Steel',(s*.46,1.102,4.543),.176,.155,.253,.019)
-    for v in (1.111,1.233,1.382):bolt(s*.466,v,4.619,.018,'Steel')
+    for v in (1.111,1.233,1.329):bolt(s*.466,v,4.619,.018,'Steel')
     pipe('Copper',.016,(s*.735,1.522,2.36),(s*.735,1.626,2.75),(s*.894,1.626,2.79),(s*.894,1.626,3.423),(s*.894,1.512,3.473))
     for z in (2.847,3.344):union((s*.894,1.626,z),Z)
-panel('Livery',(0,1.307,4.666),1.83,.217,.133,.022)
+panel('Livery',(0,1.274,4.666),1.83,.156,.133,.022)
 for i in range(-5,6):bolt(i*.164,1.309,4.667,.014,'Brass')
 # Enameled works plates on the backhead.
-for x,y,w in [(0,2.481,.202),(.621,2.068,.144),(-.692,2.018,.137)]:
+for x,y,w in [(0,2.481,.202),(.621,2.068,.144),(-.692,2.018,.137),
+              (-.234,2.18,.118),(0,1.968,.083),(.234,2.18,.118)]:
     panel('Brass',(x,y,2.488),w,.047,.024,.008)
     panel('Gunmetal',(x,y,2.491),w-.005,.042,.012,.006)
     for s in [-1,1]:bolt(x+s*(w/2-.011),y,2.491,.004,'Brass')
@@ -446,12 +461,18 @@ for s in [-1,1]:
     for z in (2.062,3.51):
         sideplate('Jacket',s,1.028,2.895,z,.204,1.211,.118,.027)
         for j in range(9):rivet((s*1.03,2.449+j*.119,z),X*s,.012)
-    sideplate('Jacket',s,1.034,3.403,3.23,2.583,.343,.092,.029)
+    # The spectacle brow ends at the doorpost. A shallow rolled edge lets
+    # the crew see out above the gangway without lifting the whole canopy.
+    sideplate('Jacket',s,1.034,3.403,2.775,1.673,.343,.092,.029)
+    sideplate('Jacket',s,1.034,3.52,4.105,1.117,.105,.092,.018)
+    sideplate('Brass',s,1.042,3.477,3.297,2.663,.014,.013,.004,.001)
+    sideplate('Brass',s,1.045,2.556,2.792,1.294,.016,.021,.005,.001)
+    sideplate('Livery',s,1.038,2.504,2.792,1.294,.102,.05,.008)
     sideplate('Steel',s,1.042,2.835,2.845,.059,.864,.092,.012)
-    sideplate('Steel',s,1.055,2.463,2.808,1.388,.039,.14,.009)
+    sideplate('Steel',s,1.055,2.567,2.808,1.388,.039,.14,.009)
     for z in (2.154,3.417):
-        pipe('Nickel',.012,(s*1.039,2.459,z),(s*1.039,3.208,z),(s*1.039,3.245,2.852))
-    for j in range(16):rivet((s*1.034,3.356,2.054+j*.158),X*s,.012)
+        pipe('Nickel',.012,(s*1.039,2.567,z),(s*1.039,3.208,z),(s*1.039,3.245,2.852))
+    for j in range(10):rivet((s*1.034,3.356,2.054+j*.158),X*s,.012)
     # The front sheet leaves two arched openings above and beside the barrel.
     panel('Jacket',(s*.917,2.81,2.067),.194,1.393,.101,.034)
     panel('Jacket',(s*.486,3.422,2.046),.994,.236,.089,.023)
@@ -463,6 +484,14 @@ for s in [-1,1]:
     pipe('Nickel',.012,(s*.817,2.469,1.949),(s*.817,3.304,1.949),(s*.032,3.304,1.949))
 panel('Jacket',(0,2.906,2.047),.067,1.061,.115,.013)
 panel('Jacket',(0,2.896,4.638),.074,.908,.083,.016)
+# Extend the straight window posts above the grab irons for standing crew.
+# This cut crosses only upright spans. Keep the roof, lamps and trim rigid.
+rise=.145
+verts[:]=[(x,y,z+rise if z>2.83 else z) for x,y,z in verts]
+for s in (-1,1):
+    for z in (2.062,3.51):
+        rivet((s*1.03,2.938,z),X*s,.012)
+    bolt(s*.877,2.864,4.639,.016,'Steel')
 finish('Coachwork')
 handwheel((0,0,0),.21,6)
 finish('TowerValve')
@@ -479,7 +508,10 @@ turn('Red',p,Y,[(-.066,.016),(-.018,.033),(0,.034),(.042,.023),(.151,.013),(.207
 turn('Brass',p,Z,[(-.021,.036),(.016,.034),(.024,.027,.7)],28)
 bolt(0,2.071,2.51,.018,'Steel')
 turn('Red',p+Y*.208,Z,[(-.02,.019),(.048,.02),(.061,.016)],18)
-grip(p+Y*.208+Z*.059,Z,.148)
+# Red enamel grip and polished cap stand out against the black quadrant.
+turn('Red',p+Y*.208,Z,[(.058,.018),(.064,.027),(.083,.03),(.168,.027),(.19,.034),(.205,.028)],28)
+turn('Brass',p+Y*.208,Z,[(.199,.031),(.207,.03),(.216,.019),(.219,.009)],28)
+ring('Brass',p+Y*.208+Z*.08,Z,.03,.003)
 pipe('Nickel',.005,p+X*.018,p+X*.03+Y*.15,p+X*.029+Y*.188+Z*.113)
 finish('Regulator',p)
 p=V((.625,1.845,2.602))

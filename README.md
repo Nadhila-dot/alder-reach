@@ -8,11 +8,16 @@ Twenty-five years after escaping Mercy House, you return to Bellwether Island af
 
 Choose **Start** for a new single-player sandbox. Use **Load** to resume existing saves on their original routes. The sandbox has no mission gate. Explore on foot or drive the foundation’s 4×4. The first supply case is straight ahead, with the truck uphill. Check the field pack for a memory of the island.
 
+Choose **Settings → Survivor** to play as Finch or Rowan. Leave Settings with Back, then start or load any sandbox slot. Finch is the default. Your choice is saved on this device and keeps your progress, stats and inventory intact.
+
 | Input | Action |
 | --- | --- |
-| WASD, mouse, Shift | Move, look, sprint |
+| WASD, mouse, Ctrl | Move, look, sprint |
+| Hold Shift on foot | Sneak with a lower stance and quieter footsteps. Your clearance through gaps stays the same. |
+| C on foot, mouse wheel | Toggle first or third person. Scroll to zoom and move the mouse while stopped to orbit your survivor. |
 | E | Open a case, then press again to take its contents. Also picks up loose items. |
-| Hold Space while moving on foot | Scramble up rocks and steep slopes |
+| Space on foot | Jump. Move toward the open flatbed or a closed supply case and release movement over the top. |
+| Move into a climbable rock or steep slope | Scramble up automatically |
 | I, M | Field pack, island map |
 | Click or arrow keys | Select a stack in the pack |
 | E or double-click | Bind one keepsake or eat a selected ration |
@@ -29,17 +34,19 @@ The bow and shiv are collectibles only. Multiplayer, building, crafting and vehi
 
 ## Bellwether Railway
 
-Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2-8-0 with four coupled driving axles. Its coal tender sits beneath the water tower. Press **F** at the side steps, walk around the cab, then press **E** to drive. The 1.10 km circuit appears on the map. Footsteps and 4×4 tyres ride over the sleepers and rail heads. Keep the line clear when parking the truck.
+Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2-8-0 with four coupled driving axles. Its coal tender sits beneath the water tower. Press **F** at the side steps. The red lever between the gauges stays where you set it while you walk, check the map or use your pack. The 1.10 km circuit appears on the map. Footsteps and 4×4 tyres ride over the sleepers and rail heads. Keep the line clear when parking the truck.
 
 | Control | Action |
 | --- | --- |
 | F | Board or leave when stopped. Stand at the tower ladder to grab it instead. |
-| E | Switch between walking inside the cab and driving. The train coasts while you walk. |
-| WASD, mouse | Walk and look around. Click the regulator, brake wheel, boost valve, whistle pull or fire doors. |
-| W / S while driving | Drive forward or reverse. The drivers briefly slip when starting from rest. Release to coast. |
+| Red lever | Aim at the grip. Left-click for forward or right-click for reverse. Repeat the same click or middle-click for neutral. |
+| 1 / 2 / 3 | Select reverse, neutral (coast) or forward from either camera. Reversing under power brakes to a stop first. |
+| WASD, mouse | Walk and look around the cab. Click the brake wheel, boost valve, whistle pull or fire doors. |
+| E | Switch between walking and leaning out the driver's window. |
+| M / I | Open the map or field pack. The train keeps moving. The map tracks No. 28 and shows the lever position and speed. |
 | R | Toggle turbo. Cruise at about 35 km/h or reach 50 km/h under boost. The body tips outward through fast bends and settles as you slow. |
-| Space | Brake or release the latched handbrake. Hard braking can lock the drivers and throw sparks. |
-| C / Hold Shift | Switch between the cab and a view over the tender. Move the mouse to orbit and scroll to zoom outside. Hold Shift in the driving view to look back inside. |
+| Space | Return to neutral and hold to brake. A tap releases the latched brake wheel. Hard braking can lock the drivers and throw sparks. |
+| C / Hold Shift | Switch between the cab and an exterior orbit. Scroll to zoom outside. Hold Shift at the window to look back inside. |
 | H / G | Whistle or ring the bell. |
 | X / T | Open the fire doors or shovel coal while moving. Each shovelful lowers the coal pile and raises fire temperature and steam pressure over time. |
 | V while stopped | Fill water and replenish 12 shovels of coal under the quay spout. Elsewhere, use reserve water to bring a low tank up to 20%. |
@@ -47,7 +54,7 @@ Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2
 
 Watch the cylinder drains vent as you pull away. The exhaust thickens under power and hangs over the track on bends. Listen for the change from wheel slip to a steady rumble and the paired strikes at each rail joint.
 
-The centre lamp lights the track automatically at night. The flat wagon and open goods wagon follow the tender. Cargo handling is planned. Saves keep coal, heat, pressure, water and the current firing cycle. The engine loads at rest. Older route saves return to Bellwether Quay.
+The centre lamp lights the track automatically at night. The flat wagon and open goods wagon follow the tender. Cargo handling is planned. Saves keep coal, heat, pressure, water and the current firing cycle. The engine loads at rest in neutral. Older route saves return to Bellwether Quay.
 
 ## Start from a fresh clone
 

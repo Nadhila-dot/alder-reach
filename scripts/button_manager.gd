@@ -34,8 +34,7 @@ func _ready() -> void:
 		tree_rest_positions.append(tree.position)
 		tree_tweens.append(null)
 
-	_select(0, false)
-	buttons[0].grab_focus()
+	_select(selected_index, false)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_down"):
@@ -54,6 +53,10 @@ func _notification(what: int) -> void:
 
 func _select(index: int, animated: bool = true) -> void:
 	selected_index = index
+	# A pointer already over a button can enter on the first frame.
+	# Keep its selection until _ready has measured the tree positions.
+	if tree_rest_positions.is_empty():
+		return
 
 	if buttons[selected_index].has_focus() == false:
 		buttons[selected_index].grab_focus()
