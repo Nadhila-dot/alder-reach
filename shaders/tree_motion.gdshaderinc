@@ -17,7 +17,7 @@ vec3 local_wind(mat4 model,vec3 p,float height,float tip,float time) {
 	return transpose(axes)*crown_wind(p,height,tip,time);
 }
 
-// Distance to the car sightline. Only clear foliage in front of the vehicle.
+// Only clear foliage between the chase camera and the vehicle.
 global uniform bool driving_profile;
 float bough_transition(float d) {
 	return driving_profile ? smoothstep(29.,39.,d) : smoothstep(33.,45.,d);

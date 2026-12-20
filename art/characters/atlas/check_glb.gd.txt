@@ -1,0 +1,45 @@
+# Headless inspection of the unrigged study. Pass an absolute GLB path after --.
+extends SceneTree
+
+func _initialize() -> void:
+	var gltf := GLTFDocument.new()
+	var state := GLTFState.new()
+	var error := gltf.append_from_file(OS.get_cmdline_user_args()[0], state)
+	if error != OK:
+		quit(error)
+		return
+	var study := gltf.generate_scene(state)
+	if study == null:
+		quit(1)
+		return
+	root.add_child(study)
+	var bad := 0
+	var mesh_count := 0
+	for node in study.find_children("*", "MeshInstance3D", true, false):
+		var mesh := (node as MeshInstance3D).mesh
+		mesh_count += 1
+		for s in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(s)
+			var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			if pos.size() != normals.size() or pos.is_empty():
+				bad += 1
+			for n in normals:
+				if not n.is_finite() or absf(n.length()-1.0) > 0.01:
+					bad += 1
+			for p in pos:
+				if not p.is_finite():
+					bad += 1
+			for v in index:
+				if v < 0 or v >= pos.size():
+					bad += 1
+			var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
+			for i in range(0,tangents.size(),4):
+				var t := Vector3(tangents[i],tangents[i+1],tangents[i+2])
+				if not t.is_finite() or absf(t.dot(normals[i/4])) > 0.02 or absf(t.length()-1.) > 0.02:
+					bad += 1
+			print(node.name,"  positions ",pos.size(),"  normals ",normals.size(),"  tangents ",tangents.size()/4,"  triangles ", index.size()/3)
+	print("Static study only. Meshes ",mesh_count,"  failed checks ",bad)
+	study.free()
+	quit(0 if bad == 0 and mesh_count==6 else 1)

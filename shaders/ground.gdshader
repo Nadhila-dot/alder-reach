@@ -145,7 +145,9 @@ void fragment(){
 	soil=mix(soil,litter,smoothstep(1.25,2.72,verge)*leaves*.73);
 	float median=(1.-smoothstep(.0,.48,road))*(.23+micro.g*1.29);
 	col=mix(col,soil,bed*(1.-median));
+	float strand=smoothstep(167.,183.,max(abs(p.x),abs(p.y)))*shore;
 	col=mix(col,gravel*.56,shore);
+	col=mix(col,gravel*vec3(1.24,1.05,.82)+vec3(.055,.041,.028),strand);
 	n=mix(n,mix(texture(stony_dirt_path_n,p/3.35).rgb,texture(rocky_trail_n,p/3.6).rgb,rut),max(bed,shore));
 	n=mix(n,texture(grass_path_3_n,trail_uv).rgb,loam*bed);
 	n=mix(n,texture(rocky_trail_n,p*.58).rgb,rubble*bed*.64);

@@ -163,14 +163,14 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="MenuArea" type="Control" parent="UI/Controller/SafeArea/Center/SettingsStack" unique_id=476959452]
-custom_minimum_size = Vector2(640, 364)
+custom_minimum_size = Vector2(640, 392)
 layout_mode = 2
 
 [node name="HorrorHint" type="Label" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea"]
 layout_mode = 0
-offset_top = 330.0
+offset_top = 356.0
 offset_right = 640.0
-offset_bottom = 362.0
+offset_bottom = 388.0
 theme_override_colors/font_color = Color(1, 0.86, 0.63, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
 theme_override_constants/outline_size = 4
@@ -234,6 +234,13 @@ custom_minimum_size = Vector2(370, 62)
 layout_mode = 2
 theme = SubResource("Theme_settings")
 text = "Horror   Off"
+flat = true
+
+[node name="Survivor" type="Button" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox"]
+custom_minimum_size = Vector2(370, 62)
+layout_mode = 2
+theme = SubResource("Theme_settings")
+text = "Survivor   Finch"
 flat = true
 
 [node name="Back" type="Button" parent="UI/Controller/SafeArea/Center/SettingsStack/MenuArea/ButtonsVBox" unique_id=757364559]

@@ -15,6 +15,7 @@ var indirect:="--gi" in OS.get_cmdline_user_args()
 var hour:=0
 var eerie:=0.
 var water:=ShaderMaterial.new()
+var sea:=ShaderMaterial.new()
 var direction:=SUN.normalized()
 const DIRECTIONS=[SUN,Vector3(.45,1.,-.23),Vector3(.45,1.,-.23),Vector3(.76,.135,-.62)]
 
@@ -50,6 +51,7 @@ func weather(mode:int):
 	env.fog_light_energy=.59
 	sky_mat.set_shader_parameter("eerie",eerie)
 	water.set_shader_parameter("eerie",eerie)
+	sea.set_shader_parameter("eerie",eerie)
 	if eerie>0.:
 		sun.light_energy*=lerpf(1.,.052,eerie)
 		sun.light_color=sun.light_color.lerp(Color("afc9e8"),eerie)
@@ -205,6 +207,7 @@ func _ready():
 	lake.position = Vector3(12,0,-10)
 	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lake)
+	if get_parent().has_node("Sandbox"):_surf()
 	_cataract(Vector3(50.67,14.27,-124.8),4.61,6.47)
 	_cataract(Vector3(50.55,13.09,-129.36),3.14,5.98)
 	_cataract(Vector3(50.7,13.87,-122.87),1.14,5.94)
@@ -225,6 +228,7 @@ func _ready():
 # A continuous sheet, with the mesh concentrated in the turbulent stretch
 # beneath the crossing. The open lake needs far fewer vertices.
 func _river_grid() -> ArrayMesh:
+	var coast:=get_parent().has_node("Sandbox")
 	var sheet:=PlaneMesh.new()
 	sheet.size=Vector2(240,336)
 	sheet.subdivide_width=156
@@ -242,13 +246,40 @@ func _river_grid() -> ArrayMesh:
 		if v<.034:p.z=remap(v,0.,.034,-168.,-145.)
 		if v>.806:p.z=remap(v,.806,1.,-74.,168.)
 		# Stretch only the outermost strip to the horizon.
-		if absf(p.x)>119.:p.x=signf(p.x)*1620.
-		if absf(p.z)>167.:p.z=signf(p.z)*1620.
+		if absf(p.x)>119.:p.x=signf(p.x)*170.-12. if coast else signf(p.x)*1620.
+		if absf(p.z)>167.:p.z=signf(p.z)*170.+10. if coast else signf(p.z)*1620.
 		points[i]=p
 	data[Mesh.ARRAY_VERTEX]=points
 	var result:=ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	return result
+
+# Four shared trapezoids meet along the diagonals. Concentrate rows in
+# the surf zone, then spread them out rapidly towards the horizon.
+func _surf():
+	sea.shader=preload("res://shaders/surf.gdshader")
+	sea.set_shader_parameter("ripples",preload("res://assets/surface/grass_ground_nor_gl.jpg"))
+	var grid:=PlaneMesh.new()
+	grid.subdivide_width=271 if low_spec else 431
+	grid.subdivide_depth=67 if low_spec else 103
+	var data:=grid.get_mesh_arrays()
+	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var p:=vertices[i]
+		var v:=(p.z+1.)*.5
+		var r:=170.+83.*v+1400.*pow(maxf(0.,(v-.78)/.22),4.)
+		vertices[i]=Vector3(p.x*r,0,r)
+	data[Mesh.ARRAY_VERTEX]=vertices
+	var strip:=ArrayMesh.new()
+	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	for side in 4:
+		var waves:=MeshInstance3D.new()
+		waves.mesh=strip
+		waves.rotation.y=side*PI*.5
+		waves.extra_cull_margin=1.
+		waves.material_override=sea
+		waves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(waves)
 
 func _cataract(lip:Vector3,width:float,reach:float):
 	var sheet:=PlaneMesh.new()

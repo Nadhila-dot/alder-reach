@@ -230,6 +230,15 @@ func build(map:Land,cache:Resource=null):
 		for kind in ["fern_020","fern_022","spikes","dead_tree_trunk0"]+Array(soil.STONES):
 			if groups.has(kind):groups[kind]=groups[kind].duplicate(true)
 		land.cells=cache.get_meta("cells").duplicate(true)
+	if get_parent() and get_parent().has_node("Sandbox"):
+		var route:=preload("res://scripts/rail/route.gd").new()
+		route.configure(route.COAST,true)
+		land.railway=route
+		if cache:land.heights=land.heights.duplicate()
+		route.grade(land)
+		route.clear_verge(groups)
+		# Grass roots sample the cut embankment, including in cached worlds.
+		relief.update(Image.create_from_data(Land.N,Land.N,false,Image.FORMAT_RF,land.heights.to_byte_array()))
 	_gorge()
 	_road_cut()
 	_abutments()
@@ -261,6 +270,7 @@ func build(map:Land,cache:Resource=null):
 	add_child(foliage_detail)
 	add_child(climbers)
 	_batch()
+	if land.railway:preload("res://scripts/rail/verge.gd").plant(self,land.railway)
 	_drift()
 
 # The west approach cuts through a seam dipping towards the river. The
@@ -359,6 +369,7 @@ func _gorge():
 		place("rock_moss_set_01"+str(row[0]),p,Vector3(row[4],row[5],row[6]),deg_to_rad(row[7]),row[2]-land.height(p))
 
 func place(kind:String,p:Vector2,s:Vector3,angle:float,y_adjust:=0.0,shade:=Color.WHITE):
+	if land.railway and land.railway.clear_radius(p.x,p.y)<3.35:return
 	var tile_size:=48.0 if kind=="horizon" else 26.0
 	if Woodland.HERBS.has(kind) or kind in ["lady","sword"]:tile_size=12.
 	if kind=="meadow":tile_size=9.

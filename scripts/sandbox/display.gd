@@ -71,7 +71,8 @@ func paint(hud):
 		if game.paused:
 			text("Mercy House",m,50,BONE,true,true)
 			text("Esc   Resume         Backspace   Save & leave         Q   Quit",m+Vector2(0,72),17,BONE,true)
-			text("E   Search      B   Eat      I   Pack      M   Map      F   Drive      R   Recover 4×4",m+Vector2(0,126),15,MIST,true)
+			text("E   Search      B   Eat      I   Pack      M   Map      C   View      F   Drive      R   Recover 4×4",m+Vector2(0,126),15,MIST,true)
+			text("On foot      Space   Jump      Shift   Sneak      Ctrl   Sprint      Walk into rocks to climb",m+Vector2(0,154),15,MIST,true)
 		else:
 			text("The island kept you.",m,44,BONE,true,true)
 			text("Enter   Return at dawn with your keepsakes",m+Vector2(0,66),18,GOLD,true)
@@ -88,7 +89,7 @@ func paint(hud):
 	meter(left,"HP",player.health,BLOOD)
 	meter(left+Vector2(0,27),"FOOD",player.hunger,GOLD)
 	var compass:=Vector2(m.x,46)
-	var yaw:float=game.view_yaw if not game.driving else game.camera.rotation.y
+	var yaw:float=game.camera.rotation.y
 	for i in 48:
 		var diff:=wrapf(i*TAU/48.+yaw,-PI,PI)
 		if absf(diff)>1.1:continue
@@ -115,7 +116,8 @@ func paint(hud):
 	var stamp:="DAY  %02d     /     %02d:%02d"%[island.day,mins/60,mins%60]
 	text(stamp,Vector2(size.x-111,48),14,BONE,true)
 	text("N I G H T" if island.night else ("D U S K" if island.clock>=300. else "D A Y L I G H T"),Vector2(size.x-111,69),11,GOLD,true)
-	if game.driving:
+	if island.train.riding or island.train.on_ladder:island.train.hud(self,m)
+	elif game.driving:
 		text("%02d   km/h"%roundi(absf(game.speed)*3.6),size-Vector2(202,50),32,BONE,true,true)
 	else:
 		h.draw_circle(m,2.8,Color(INK,.65))
@@ -129,22 +131,23 @@ func paint(hud):
 		text("Find the children’s keepsakes to weaken the curse before nightfall.",top+Vector2(0,80),17,Color(BONE,a),true)
 	var prompt:=""
 	var c=island.focus
-	if not island.hand.visible:
-		if c:prompt="E     Take "+island.NAMES[c.kind] if c.opened else "E     Open supply case"
+	if not game.jumping and not island.hand.visible and not island.train.riding and not island.train.on_ladder:
+		if island.train.near_ladder():prompt="F     Climb tower"
+		elif island.train.can_board():prompt="F     Board No. 28"
+		elif c:prompt="E     Take "+island.NAMES[c.kind] if c.opened else "E     Open supply case"
 		elif game.driving:prompt="F     Step out" if absf(game.speed)<1.8 else ""
-		elif game.climb_hint:prompt="Space    Hold to climb"
 		elif game.walker.distance_to(game.here)<3.9:prompt="F     Drive 4×4"
 	var a:=Vector2(m.x,size.y-57)
 	if prompt!="":
 		var words:=prompt.split(" ",false,1)
-		var box:=Rect2(a-Vector2(105,23),Vector2(52 if words[0]=="Space" else 29,29))
+		var box:=Rect2(a-Vector2(105,23),Vector2(29,29))
 		h.draw_rect(box,Color(INK,.72))
 		h.draw_rect(box,BONE,false,1.2)
 		text(words[0],box.get_center()+Vector2(0,5),14,BONE,true)
 		text(words[1].strip_edges(),box.end+Vector2(11,-1),25,BONE,false,true)
 	if h.timer>0.:
 		var alpha:=smoothstep(0.,.4,h.timer)
-		text(h.message,Vector2(m.x,95+8*alpha),18,Color(GOLD,alpha),true)
+		text(h.message,Vector2(m.x,(136 if island.train.riding else 95)+8*alpha),18,Color(GOLD,alpha),true)
 	elif player.hunger<22.:text("Hungry   /   B to eat",a-Vector2(0,54),16,BLOOD,true)
 
 const ITEMS=["Tide","Ember","Pearl","Ration","Shiv","Bow"]
@@ -337,6 +340,13 @@ func atlas(m:Vector2):
 	h.draw_texture_rect(h.map,Rect2(origin,Vector2(490,490)),false,Color("c3c7af"))
 	text("Bellwether Island",m-Vector2(0,265),32,BONE,true,true)
 	var k:=490./512.
+	var route:=PackedVector2Array()
+	for pt in island.train.route.samples:route.append(m+Vector2(pt.x,pt.z)*k)
+	h.draw_polyline(route,INK,3.,true)
+	h.draw_polyline(route,GOLD,1.,true)
+	var engine:Vector2=m+island.train.position_2d()*k
+	diamond(engine,7,BLOOD)
+	text("No. 28",engine+Vector2(0,-12),14,BONE,true)
 	for site in island.SITES:
 		var pos:=m+Vector2(site[1],site[2])*k
 		diamond(pos,6,INK)
@@ -347,5 +357,8 @@ func atlas(m:Vector2):
 			h.draw_circle(m+c.point*k,2.3,BONE)
 	var car:Vector2=m+island.game.here*k
 	text("4×4",car+Vector2(18,5),14,GOLD)
-	h.marker(m+island.actor()*k,-island.game.view_yaw)
+	h.marker(m+island.actor()*k,-island.game.camera.rotation.y)
 	text("●   Supply cases      ◆   Landmarks      M   Close",m+Vector2(0,279),15,BONE,true)
+	if island.train.riding:
+		var train=island.train
+		text("No. 28     /     LEVER  %s     /     %02d km/h"%[train.lever_label(),roundi(absf(train.speed)*3.6)],m+Vector2(0,309),15,GOLD,true)
