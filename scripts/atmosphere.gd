@@ -2,6 +2,10 @@ extends Node3D
 
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
+const Land=preload("res://scripts/land.gd")
+const Scenery=preload("res://scripts/scenery_cache.gd")
+var scenery:Resource
+var lake:=MeshInstance3D.new()
 var sky_mat := ShaderMaterial.new()
 const SUN = Vector3(.471,.292,-.882)
 var correction:=ShaderMaterial.new()
@@ -11,6 +15,9 @@ var compatibility:=RenderingServer.get_current_rendering_method()=="gl_compatibi
 var forward_plus:=RenderingServer.get_current_rendering_method()=="forward_plus"
 
 var low_spec:=false
+var probe_light:CompositorEffect
+var hybrid:=false
+var cinematic_lighting:=false
 var indirect:="--gi" in OS.get_cmdline_user_args()
 var hour:=0
 var eerie:=0.
@@ -38,10 +45,10 @@ func weather(mode:int):
 	sky_mat.set_shader_parameter("cover",1. if cloudy else 0.)
 	RenderingServer.global_shader_parameter_set("daylight",Vector4(direction.x,direction.y,direction.z,0. if cloudy else lerpf(1.,.045,eerie)))
 	env.fog_light_color=Color(["b1bfd0","bacfe3","a5b4c1","dab6a0"][mode])
-	env.ambient_light_energy=[1.03,.88,1.01,.81][mode]*(.76 if env.sdfgi_enabled else 1.)
+	env.ambient_light_energy=[1.03,.88,1.01,.81][mode]*(.76 if cinematic_lighting else 1.)
 	env.tonemap_exposure=[.96,.86,.97,.97][mode]
 	env.volumetric_fog_albedo=Color(["ffe4c8","eff6ff","c3d2de","ffd3b5"][mode])
-	for light in canopy_lights:light.visible=mode==0 and current_mode==0 and env.sdfgi_enabled
+	for light in canopy_lights:light.visible=mode==0 and current_mode==0 and cinematic_lighting
 	correction.set_shader_parameter("shafts",not cloudy and eerie<.25)
 	# Recompute both variants when leaving the car, changing quality or cycling skies.
 	var close_up:=indirect and current_mode==0
@@ -65,6 +72,26 @@ func weather(mode:int):
 		if eerie>.25:
 			for light in canopy_lights:light.visible=false
 
+	if hybrid:probe_light.set_sky(direction,sun.light_energy*.25,env.ambient_light_energy)
+
+func prepare_light(probes:Image):
+	probe_light=preload("res://scripts/rail_light.gd").new()
+	probe_light.install(probes)
+
+func activate_light(camera:Camera3D):
+	if not probe_light.available() or camera.compositor:
+		probe_light=null
+		push_warning("Rail lighting unavailable. Keeping SDFGI.")
+		return
+	var compositor:=Compositor.new()
+	compositor.compositor_effects=[probe_light]
+	probe_light.set_sky(direction,sun.light_energy*.25,env.ambient_light_energy)
+	camera.compositor=compositor
+	hybrid=true
+	probe_light.enabled=cinematic_lighting
+	env.sdfgi_enabled=false
+	print("Rail lighting active")
+
 var current_mode:=-1
 func mode_changed(economy:bool,car:bool)->bool:
 	return current_mode!=int(economy)+2*int(car)
@@ -84,7 +111,9 @@ func configure(economy:bool,car:bool):
 	env.sdfgi_read_sky_light=true
 	env.sdfgi_bounce_feedback=.36
 	env.sdfgi_energy=.82
-	env.sdfgi_enabled=indirect and forward_plus and not economy
+	cinematic_lighting=indirect and forward_plus and not economy
+	env.sdfgi_enabled=cinematic_lighting and not hybrid
+	if hybrid:probe_light.enabled=cinematic_lighting
 	env.ssr_enabled=forward_plus and indirect and not economy
 	env.ssr_max_steps=32
 	env.ssr_fade_in=.2
@@ -198,8 +227,8 @@ func _ready():
 		_sunbreak(Vector3(-49.,19.,60.),Vector3(-61.,8.,82.),12.,3.26)
 		_sunbreak(Vector3(-58.,22.,43.),Vector3(-69.,9.,64.),13.,3.15)
 		_sunbreak(Vector3(32.,15.,-105.),Vector3(15.,2.,-110.),15.,2.45)
-	var lake := MeshInstance3D.new()
-	var surface := _river_grid()
+	var coast:=get_parent().has_node("Sandbox")
+	var surface:ArrayMesh=scenery.get_meta("inlet" if coast else "lake") if scenery else Scenery.river_grid(coast)
 	water.shader = preload("res://shaders/lake.gdshader")
 	water.set_shader_parameter("ripples",preload("res://assets/surface/grass_ground_nor_gl.jpg"))
 	lake.mesh = surface
@@ -207,7 +236,8 @@ func _ready():
 	lake.position = Vector3(12,0,-10)
 	lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lake)
-	if get_parent().has_node("Sandbox"):_surf()
+	if coast:_surf()
+	scenery=null
 	_cataract(Vector3(50.67,14.27,-124.8),4.61,6.47)
 	_cataract(Vector3(50.55,13.09,-129.36),3.14,5.98)
 	_cataract(Vector3(50.7,13.87,-122.87),1.14,5.94)
@@ -225,61 +255,48 @@ func _ready():
 	finish.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(finish)
 
-# A continuous sheet, with the mesh concentrated in the turbulent stretch
-# beneath the crossing. The open lake needs far fewer vertices.
-func _river_grid() -> ArrayMesh:
-	var coast:=get_parent().has_node("Sandbox")
-	var sheet:=PlaneMesh.new()
-	sheet.size=Vector2(240,336)
-	sheet.subdivide_width=156
-	sheet.subdivide_depth=182
-	var data:=sheet.get_mesh_arrays()
-	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
-	for i in points.size():
-		var p:=points[i]
-		var u:=p.x/240.+.5
-		var v:=p.z/336.+.5
-		p.x=remap(u,.13,.90,-12.,42.)
-		if u<.13:p.x=remap(u,0.,.13,-120.,-12.)
-		if u>.90:p.x=remap(u,.9,1.,42.,120.)
-		p.z=remap(v,.034,.806,-145.,-74.)
-		if v<.034:p.z=remap(v,0.,.034,-168.,-145.)
-		if v>.806:p.z=remap(v,.806,1.,-74.,168.)
-		# Stretch only the outermost strip to the horizon.
-		if absf(p.x)>119.:p.x=signf(p.x)*170.-12. if coast else signf(p.x)*1620.
-		if absf(p.z)>167.:p.z=signf(p.z)*170.+10. if coast else signf(p.z)*1620.
-		points[i]=p
-	data[Mesh.ARRAY_VERTEX]=points
-	var result:=ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	return result
+# Called only for the graded sandbox, within the uniform part of the
+# height grid. Keep the cached source mesh intact for legacy worlds.
+func partition_water(land:Land):
+	var args:=OS.get_cmdline_user_args()
+	if "--script-forest" in args or "--whole-water" in args or not ClassDB.class_exists(&"AlderWaterGrid"):return
+	var source:=lake.mesh.surface_get_arrays(0)
+	var pivot:=lake.mesh.get_aabb().get_center()
+	var solver=ClassDB.instantiate(&"AlderWaterGrid")
+	var pieces:Array=solver.shore(land.heights,Land.N,Land.STEP,source[Mesh.ARRAY_VERTEX],source[Mesh.ARRAY_INDEX],lake.position,pivot)
+	if pieces.is_empty():return
+	for i in range(0,pieces.size(),2):
+		var arrays:=[]
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX]=pieces[i]
+		arrays[Mesh.ARRAY_INDEX]=pieces[i+1]
+		var tile:=MeshInstance3D.new()
+		var mesh:=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		tile.mesh=mesh
+		tile.material_override=water
+		tile.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Sort every sheet from the original pivot against glass and spray.
+		tile.sorting_use_aabb_center=false
+		tile.position=lake.position+pivot
+		tile.extra_cull_margin=.8
+		add_child(tile)
+	lake.free()
+	lake=null
 
-# Four shared trapezoids meet along the diagonals. Concentrate rows in
-# the surf zone, then spread them out rapidly towards the horizon.
 func _surf():
 	sea.shader=preload("res://shaders/surf.gdshader")
 	sea.set_shader_parameter("ripples",preload("res://assets/surface/grass_ground_nor_gl.jpg"))
-	var grid:=PlaneMesh.new()
-	grid.subdivide_width=271 if low_spec else 431
-	grid.subdivide_depth=67 if low_spec else 103
-	var data:=grid.get_mesh_arrays()
-	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
-	for i in vertices.size():
-		var p:=vertices[i]
-		var v:=(p.z+1.)*.5
-		var r:=170.+83.*v+1400.*pow(maxf(0.,(v-.78)/.22),4.)
-		vertices[i]=Vector3(p.x*r,0,r)
-	data[Mesh.ARRAY_VERTEX]=vertices
-	var strip:=ArrayMesh.new()
-	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-	for side in 4:
-		var waves:=MeshInstance3D.new()
-		waves.mesh=strip
-		waves.rotation.y=side*PI*.5
-		waves.extra_cull_margin=1.
-		waves.material_override=sea
-		waves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(waves)
+	var strips:Array=scenery.get_meta("surf_low" if low_spec else "surf") if scenery else Scenery.surf_tiles(low_spec)
+	for strip:ArrayMesh in strips:
+		for side in 4:
+			var waves:=MeshInstance3D.new()
+			waves.mesh=strip
+			waves.rotation.y=side*PI*.5
+			waves.extra_cull_margin=1.
+			waves.material_override=sea
+			waves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(waves)
 
 func _cataract(lip:Vector3,width:float,reach:float):
 	var sheet:=PlaneMesh.new()

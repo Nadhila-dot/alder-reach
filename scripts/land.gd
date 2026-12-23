@@ -506,6 +506,14 @@ func drive_obstacles(p:Vector2,radius:float)->Array[Vector4]:
 # Each shared vertex is below the minimum of all adjacent source cells,
 # including the coarsest terrain LOD. Never bridge the river or a road cut.
 func occluder()->OccluderInstance3D:
+	var args:=OS.get_cmdline_user_args()
+	if ClassDB.class_exists(&"AlderTerrainOcclusion") and "--script-forest" not in args and "--legacy-occluder" not in args:
+		var solver=ClassDB.instantiate(&"AlderTerrainOcclusion")
+		var surface:Array=solver.surface(heights,N,HALF,STEP)
+		if surface.size()==2:return _occlusion_mesh(surface[0],surface[1])
+	return coarse_occluder()
+
+func coarse_occluder()->OccluderInstance3D:
 	const SPAN=12
 	const COUNT=2*HALF/SPAN
 	var points:=PackedVector3Array()
@@ -523,6 +531,9 @@ func occluder()->OccluderInstance3D:
 			if ix and iz:
 				var a:=k-COUNT-2
 				triangles.append_array(PackedInt32Array([a,a+1,k-1,k-1,a+1,k]))
+	return _occlusion_mesh(points,triangles)
+
+func _occlusion_mesh(points:PackedVector3Array,triangles:PackedInt32Array)->OccluderInstance3D:
 	var occlusion:=ArrayOccluder3D.new()
 	occlusion.set_arrays(points,triangles)
 	var instance:=OccluderInstance3D.new()

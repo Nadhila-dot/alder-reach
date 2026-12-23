@@ -48,9 +48,12 @@ var inspecting:=false
 signal world_ready
 var report_loading:Callable
 var loaded_land:Resource
+var loaded_scenery:Resource
+const Scenery=preload("res://scripts/scenery_cache.gd")
 var session
 var adaptive:="--adaptive" in OS.get_cmdline_user_args()
 var low_spec:="--low-spec" in OS.get_cmdline_user_args()
+var native_resolution:="--native-3d" in OS.get_cmdline_user_args()
 var pressure:=0.
 var headroom:=0.
 var resolution_step:=2
@@ -96,6 +99,13 @@ func _ready():
 	const BAKED="res://baked/bellwether.res"
 	if not cache and (not OS.has_feature("editor") or "--baked" in OS.get_cmdline_user_args()) and ResourceLoader.exists(BAKED):
 		cache=ResourceLoader.load(BAKED)
+	if cache and not session and Scenery.available():
+		# Direct previews skip the threaded loading scene.
+		loaded_scenery=ResourceLoader.load(Scenery.PATH,"",ResourceLoader.CACHE_MODE_IGNORE)
+	if Scenery.valid(loaded_scenery):
+		sky.scenery=loaded_scenery
+		forest.trees=loaded_scenery.get_meta("trees")
+	loaded_scenery=null
 	land=Land.new(cache)
 	add_child(sky)
 	var crossing:=Crossing.new()
@@ -110,6 +120,7 @@ func _ready():
 		report_loading.call(78, "Laying the trail")
 		await RenderingServer.frame_post_draw
 	add_child(land.make_ground(cache,low_spec))
+	if land.railway and DisplayServer.get_name()!="headless":sky.partition_water(land)
 	if DisplayServer.get_name()!="headless" and "--no-occlusion" not in OS.get_cmdline_user_args():
 		get_viewport().use_occlusion_culling=true
 		add_child(land.occluder())
@@ -152,7 +163,19 @@ func _ready():
 		sound.mute(true)
 		if haunting:haunting.mute(true)
 	if session:
+		var warmup:Node
+		if DisplayServer.get_name()!="headless" and not sky.compatibility and "--skip-warmup" not in OS.get_cmdline_user_args():
+			report_loading.call(98,"Preparing shaders")
+			warmup=preload("res://scripts/render_warmup.gd").new()
+			add_child(warmup)
+			warmup.prepare(forest,sandbox.display if sandbox else null)
+		if sandbox and sky.indirect and sky.forward_plus and "--hybrid-light" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
+			var probes:=preload("res://scripts/light_cache.gd").read(land,sandbox.SITES)
+			if probes:sky.prepare_light(probes)
+			else:push_warning("Missing or stale rail lighting. Keeping SDFGI.")
 		await RenderingServer.frame_post_draw
+		if sky.probe_light:sky.activate_light(camera)
+		if warmup:warmup.queue_free()
 		report_loading=Callable()
 		world_ready.emit()
 	if not inspecting and DisplayServer.get_name()!="headless":
@@ -168,7 +191,7 @@ func _scale_scene():
 	elif economy:step=1
 	elif sky.indirect:step=4
 	var budget:float=HEIGHTS[step]*HEIGHTS[step]*16./9.
-	var scale_3d:=minf(1.,sqrt(budget/maxi(1,pixels.x*pixels.y)))
+	var scale_3d:=1. if native_resolution else minf(1.,sqrt(budget/maxi(1,pixels.x*pixels.y)))
 	if not is_equal_approx(viewport.scaling_3d_scale,scale_3d):
 		viewport.scaling_3d_scale=scale_3d
 	if sky.forward_plus:
@@ -384,7 +407,7 @@ func _process(dt:float):
 		if autosave>=60.:
 			autosave=0.
 			if not session.checkpoint(self):hud.notice("Save failed")
-	if not inspecting and not economy and not sky.indirect:
+	if not inspecting and not native_resolution and not economy and not sky.indirect:
 		_track_frame_time(dt)
 	if mercy and mercy.indoor:
 		mercy.camera()

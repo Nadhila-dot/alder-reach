@@ -28,7 +28,6 @@ void vertex(){
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	vec2 p=pos.xz;
 	river=(1.-smoothstep(-110.,-81.,p.y))*smoothstep(-170.,-146.,p.y);
-	vec2 run=p-drift(p)*TIME*1.68;
 	crest=0.;
 	tilt=vec2(0.);
 	float motion=1.-smoothstep(44.,70.,distance(pos,CAMERA_POSITION_WORLD));
@@ -39,8 +38,12 @@ void vertex(){
 	}
 	splash=1.-smoothstep(.7,4.6,length((p-vec2(45.6,-126.))*vec2(1.,.66)));
 	float swell=.021*sin(pos.x*1.3+pos.z+TIME*1.6)+.012*cos(pos.z*2.4+TIME);
-	float broken=-.108+.39*crest+.049*field(run*6.)+.26*splash*crest;
-	VERTEX.y+=mix(swell,broken,river);
+	if(river>0.){
+		vec2 run=p-drift(p)*TIME*1.68;
+		float broken=-.108+.39*crest+.049*field(run*6.)+.26*splash*crest;
+		swell=mix(swell,broken,river);
+	}
+	VERTEX.y+=swell;
 	pos.y=VERTEX.y;
 }
 
@@ -59,20 +62,25 @@ void fragment(){
 	wave+=texture(ripples,p.yx*vec2(.075,.035)+TIME*vec2(.015,-.008)).gr;
 	wave-=1.;
 	float inlet=river;
-	vec2 flow=texture(ripples,p*vec2(.33,.74)-TIME*vec2(.035,.197)).rg-.5;
-	vec2 current=p+vec2(.09,.18)*sin(p.yx*2.76+p*1.12+TIME*.58);
-	current+=.026*sin(p.yx*7.4-p.xy*5.88+TIME);
-	vec2 chop=texture(ripples,current*vec2(.082,.146)-TIME*vec2(.019,.023)).rg-.5;
-	vec2 run=p-drift(p)*(TIME*1.68);
 	float swell=.5;
 	float lace=.5+wave.x*.34;
 	float bubbles=.0;
+	// Compute gradients before the river branch for the ripples at its mouth.
+	vec2 flow_uv=p*vec2(.33,.74)-TIME*vec2(.035,.197);
+	vec2 flow_dx=dFdx(flow_uv),flow_dy=dFdy(flow_uv);
+	vec2 current=p+vec2(.09,.18)*sin(p.yx*2.76+p*1.12+TIME*.58);
+	current+=.026*sin(p.yx*7.4-p.xy*5.88+TIME);
+	vec2 chop_uv=current*vec2(.082,.146)-TIME*vec2(.019,.023);
+	vec2 chop_dx=dFdx(chop_uv),chop_dy=dFdy(chop_uv);
 	if (inlet>.0) {
-	swell=folds(run*vec2(1.26,.63)+chop*.25);
-	lace=folds(run*vec2(4.,2.1)+swell*1.65+flow*.5);
-	bubbles=field(current*26.+TIME*2.2);
+		vec2 flow=textureGrad(ripples,flow_uv,flow_dx,flow_dy).rg-.5;
+		vec2 chop=textureGrad(ripples,chop_uv,chop_dx,chop_dy).rg-.5;
+		vec2 run=p-drift(p)*(TIME*1.68);
+		swell=folds(run*vec2(1.26,.63)+chop*.25);
+		lace=folds(run*vec2(4.,2.1)+swell*1.65+flow*.5);
+		bubbles=field(current*26.+TIME*2.2);
+		wave+=inlet*(flow*1.5+chop*1.62+vec2(swell-.5,lace-.5)*1.63);
 	}
-	wave+=inlet*(flow*1.5+chop*1.62+vec2(swell-.5,lace-.5)*1.63);
 	vec3 facing=normalize(vec3(tilt.x,1.,tilt.y));
 	vec3 normal=normalize(mix(vec3(0.,1.,0.),facing,inlet*.66)+vec3(wave.x*.27,0.,wave.y*.34));
 	vec3 view=mat3(INV_VIEW_MATRIX)*VIEW;
@@ -82,25 +90,27 @@ void fragment(){
 	// Trace a reflection through the opaque depth buffer, with a sky fallback
 	// outside the screen. Smaller steps near the bank keep the shore attached.
 	vec3 dir=mat3(VIEW_MATRIX)*ray;
+	// Projection is linear in the ray parameter. Reuse the two clip-space
+	// endpoints for the march and binary search, including off-axis lenses.
+	vec3 origin_clip=(PROJECTION_MATRIX*vec4(VERTEX,1.)).xyw;
+	vec3 delta_clip=(PROJECTION_MATRIX*vec4(dir,0.)).xyw;
 	float step_size=driving_profile ? 1.47 : .95;
 	float t=.48;
 	int samples=low_spec ? 5 : (driving_profile ? 8 : 13);
 	for(int i=0;i<samples;i++){
-		vec3 at=VERTEX+dir*t;
-		vec4 clip=PROJECTION_MATRIX*vec4(at,1.);
-		vec2 uv=clip.xy/clip.w*.5+.5;
-		if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.||clip.w<.1)break;
-		float excess=-at.z-view_distance(uv,INV_PROJECTION_MATRIX);
+		vec3 clip=origin_clip+delta_clip*t;
+		vec2 uv=clip.xy/clip.z*.5+.5;
+		if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.||clip.z<.1)break;
+		float excess=-(VERTEX.z+dir.z*t)-view_distance(uv,INV_PROJECTION_MATRIX);
 		if(excess>0.){
 			if(excess<3.0*step_size+1.){
 				float lo=t-step_size,hi=t;
 				int refinements=low_spec ? 1 : (driving_profile ? 2 : 4);
 				for(int j=0;j<refinements;j++){
 					float mid=(lo+hi)*.5;
-					at=VERTEX+dir*mid;
-					clip=PROJECTION_MATRIX*vec4(at,1.);
-					uv=clip.xy/clip.w*.5+.5;
-					if(-at.z>view_distance(uv,INV_PROJECTION_MATRIX))hi=mid;
+					clip=origin_clip+delta_clip*mid;
+					uv=clip.xy/clip.z*.5+.5;
+					if(-(VERTEX.z+dir.z*mid)>view_distance(uv,INV_PROJECTION_MATRIX))hi=mid;
 					else lo=mid;
 				}
 				float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));

@@ -1,5 +1,5 @@
 extends SceneTree
-# Cache only numeric data. Godot still builds native GPU resources at launch.
+# Bake terrain separately from the reusable tree meshes and leaf bounds.
 func _initialize():
 	var land=preload("res://scripts/land.gd").new()
 	var crossing=preload("res://scripts/crossing.gd").new()
@@ -22,6 +22,9 @@ func _initialize():
 	crossing.free()
 	forest.free()
 	print("Landscape cache ",error_string(error))
+	if error==OK:
+		error=preload("res://scripts/scenery_cache.gd").bake()
+		print("Scenery cache ",error_string(error))
 	quit(error)
 
 func pack_cell(items:Array)->PackedFloat32Array:

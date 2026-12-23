@@ -32,6 +32,7 @@ void vertex(){
 }
 void fragment(){
 	vec4 tex=texture(leaves,UV,-.48);
+	if(tex.a<cutoff)discard;
 	ALPHA=tex.a;
 	ALPHA_SCISSOR_THRESHOLD=cutoff;
 	float tip=1.-UV.y;

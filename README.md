@@ -161,6 +161,8 @@ Adaptive is the default on most machines. The 3D renderer uses a pixel budget an
 
 Performance caps the scene at 720p and simplifies detail on foot. Low spec caps it at 612p with lighter materials, shadows and bilinear scaling. The other presets use spatial FSR when the scale falls below 89% in Forward+. Cinematic caps the scene at 1080p and enables TAA, four-cascade SDFGI, screen-space reflections and extra effects. It has the highest GPU cost.
 
+For a sharpness check, launch with `godot -- --native-3d`. This keeps the selected preset’s lighting and detail, renders 3D at the window’s pixel dimensions, and bypasses automatic resolution changes. It can be expensive on a Retina display. Omit the flag to restore normal preset behavior.
+
 | Input | Action |
 | --- | --- |
 | W A S D or arrows | Drive or walk. Hold S to reverse |
@@ -249,6 +251,58 @@ Set `nightfall` and `stalking_distance` on the map’s Haunts node. A site’s `
 
 The Bellwether markers specify the hart’s route in scene order. The shore is cut after forest scatter to preserve the interior seeds. The export cache is `baked/bellwether.res`. The earlier valley cache is ignored. Launch from the main menu for the shipwreck opening. Direct scene loads retain the road start for terrain testing.
 
+### Render caches and native forest streaming
+
+Run `bun tools/build_native.ts` with Rust 1.87 or later on the target machine. The script builds the locked release crate in `native/forest` and installs the library and Godot manifest under `native/bin`. Restart the editor after replacing a loaded library. The extension plans resident vegetation, culls tree batches and packs the nearby leaf and needle instances. GDScript still owns the scene and the upload budget. It runs the original solvers on machines without the extension or with `--script-forest`. The macOS template and library are universal. Install the additional Rust target once with `rustup target add x86_64-apple-darwin` on Apple Silicon or `rustup target add aarch64-apple-darwin` on Intel before running the build script. Build the Windows library on Windows x86-64.
+
+Rust also filters resident grass, meadow blades, small stones and understory before submission. It keeps the full patch bounds for Godot’s mesh LOD, reserves the next two metres of camera travel and only uploads a changed set of instances. If a shader’s fade distance changes, update `COVER_ENDS` in `scripts/forest.gd` and the corresponding visibility tests. Use `--full-patches` to compare with this filter alone disabled.
+
+The native renderer also clips individual plants outside the camera view. It includes terrain displacement, bending, movement between scans and independent shadow casters. It packs changed tree, ivy, twig and pebble batches in Rust. After grading, it builds a terrain occluder below all four terrain detail levels and splits the sandbox water mesh into visible regions. The fallback uses the original water mesh, conservative terrain grid and script visibility checks. Restart the running game after replacing the native library.
+
+Use `--distance-cover`, `--legacy-occluder` or `--whole-water` to isolate each change. To compare the new visibility checks, terrain occlusion and water batches in one scene at fixed camera positions, run the following command. The result measures drawing cost with a stationary camera, excluding movement and upload spikes. Use the presented route below to assess frame pacing.
+
+```sh
+ALDER_TEST_DIR="$(mktemp -d)" godot --windowed --resolution 320x180 --disable-render-loop --disable-vsync --script res://tests/render_route.gd -- --baked --quality=1 --compare-view --frames=40
+```
+
+The terrain bake also generates `baked/scenery.res` with 21 tree forms, their shadows, crown frames, branch bounds and the lake and ocean meshes. Use `godot --headless --script res://tools/bake_scenery.gd` to refresh just this file. The loader reads it alongside terrain and binds each world's height map after grading. Editor runs check the generators for changes and fall back to live generation. Pass `--live-scenery` to bypass it. Rebuild before export after changing the generators. Keep the generated files and the driver caches local.
+
+After terrain or railway changes, run `ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tools/bake_rail.gd -- --baked`. This caches ballast and packed transforms for the track, sleepers, joints and bridges in `baked/track.res`. The game checks the final graded heights, route and generator version before using it. Missing or stale data uses live generation. The tower, train, saves and walking surface still use the live route.
+
+With the Rust extension installed, the same command also bakes `baked/rail_light.res`. The experimental Cinematic option `--hybrid-light` uses the imported `shaders/rail_light.glsl` compute shader to combine sky visibility and terrain horizons with current sunlight in the opaque render pass. It needs Forward+ and a matching sandbox cache. Leave it off for the reference SDFGI lighting. The approximation still changes the colour of shaded surfaces. Import the project in the graphical editor before testing or exporting the shader.
+
+Both export presets enable Godot's [shader baker](https://docs.godotengine.org/en/4.6/tutorials/performance/pipeline_compilations.html#shader-baker). Export with the target graphics API available. For Metal library compilation, verify that xcrun can find both metal and metallib. With just the command-line tools the baker can fall back to SPIR-V. Inspect the export log for skipped variants even on a successful exit. Godot keeps the device-specific pipeline cache on the player's machine. While the game loads, it creates the remaining streamed plant variants and draws the journal materials once offscreen. Compare first-open counters with and without `--skip-warmup`.
+
+```sh
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/scenery_cache.gd
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/forest_index.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/ground_cover.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/rail_cache.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/streaming.gd -- --baked
+ALDER_TEST_DIR="$(mktemp -d)" godot --windowed --resolution 320x180 --disable-render-loop --disable-vsync --script res://tests/render_warmup.gd -- --baked --route --quality=3
+```
+
+The route uses a 1920 × 1080 render target inside a small host window. Add `--retina` for 2940 × 1846. The quality indices are 0 Adaptive, 1 Full, 2 Performance, 3 Cinematic and 4 Low spec. Scripted runs hold the preset's starting resolution so frame-time differences cannot change the pixel count. Use wall-clock time for FPS and the headless checks for CPU costs.
+
+For a presented run with the selected preset’s normal resolution behavior, use the normal Godot render loop and a fresh test slot per run. Adding `--disable-render-loop` forces a manual draw and swap for each sample. Keep the same draw mode on both sides of a comparison. The following loop spends two minutes at each of five locations per preset. The test reports wall-clock timings and the requested internal 3D heights at 1920 × 1080 output. Add `--native-3d` to require full-resolution 3D throughout. Each location needs at least 60 FPS on average and 99% of frame intervals strictly below 16.67 ms. With `--enforce`, a missed target returns exit code 2.
+
+```sh
+for preset in 0 1 2 3 4; do
+  ALDER_TEST_DIR="$(mktemp -d)" godot --windowed --resolution 1920x1080 --disable-vsync --script res://tests/render_route.gd -- --baked --present --quality="$preset" --seconds=600 --enforce
+done
+```
+
+Add `--circuit` to a presented run to follow the locomotive along the entire island circuit with no pauses between districts. The harness advances the train’s position by elapsed time to finish one lap in the requested duration. Omit `--seconds` to use the normal cruise duration. Shorter laps stress streaming and can exceed the playable speed.
+
+For paired stills, run the next command twice with separate directories and the same preset. Use `--rail-views` for three third-person shots near the quay. The fixed simulation rate is only for captures. Remove `--fixed-fps 60` and swap `--capture` for `--frames=80` to time the offscreen route, `--diagnose` to isolate individual effects or `--compare-cover` to alternate whole and compacted patches in one scene.
+
+```sh
+captures="$(mktemp -d)"
+ALDER_TEST_DIR="$captures" godot --windowed --resolution 320x180 --disable-vsync --disable-render-loop --fixed-fps 60 --script res://tests/render_route.gd -- --baked --quality=3 --capture
+```
+
+### Baking and export
+
 After changing the terrain, road, or placement logic, regenerate the export cache with the bake script. From the project directory, with the Godot executable available as `godot`, use the following commands as needed.
 
 ```sh
@@ -261,7 +315,7 @@ ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/modes.gd -- 
 ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/survival.gd -- --baked
 ALDER_TEST_DIR="$(mktemp -d)" godot --headless --script res://tests/mercy.gd -- --baked
 mkdir -p release
-godot --headless --export-release macOS "release/Alder Reach.app"
+godot --export-release macOS "release/Alder Reach.app"
 ```
 
 Omit `-- --baked` when testing live generation. The traversal test exercises movement, braking, steering, reversing, entering and exiting the car, recovery, and samples the centerlines of both roads. It also checks walking routes to the upstream shelf, lower riverbank, pool and west ridge. The last two views have foreground clearance checks. The terrain captures show those positions first. Run `tests/views.gd` with the graphical renderer for in-engine captures. Set `ALDER_VIEWS` to an existing folder to choose where the JPEGs are saved.

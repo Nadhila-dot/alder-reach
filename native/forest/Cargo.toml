@@ -1,0 +1,16 @@
+[package]
+name = "alder_forest"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Bind only the core types used by the planner. Godot 4.6 can load the 4.5 ABI.
+godot = { version = "=0.4.5", default-features = false, features = ["api-4-5"] }
+
+[profile.release]
+strip = "debuginfo"

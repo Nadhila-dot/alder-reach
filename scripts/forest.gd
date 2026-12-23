@@ -7,6 +7,7 @@ const CrownAtlas=preload("res://scripts/crown_atlas.gd")
 const Margins=preload("res://scripts/margins.gd")
 const Arbor = preload("res://scripts/arbor.gd")
 const LeafSolver = preload("res://scripts/leaf_solver.gd")
+const Scenery=preload("res://scripts/scenery_cache.gd")
 var trees := {}
 var foliage_detail:Node3D
 var climbers:Node3D
@@ -178,14 +179,7 @@ func _talus():
 func build(map:Land,cache:Resource=null):
 	land=map
 	if not cache:scatter(map)
-	for species in ["pine","aspen"]:
-		for i in (4 if species=="pine" else 3):
-			var forms:=[]
-			for j in Arbor.FORMS:
-				var tree:=Arbor.new().make(species=="aspen",i,j)
-				if i<3:tree.frame=CrownAtlas.frame(tree.body,(9 if tree.broad else 0)+i*Arbor.FORMS+j)
-				forms.append(tree)
-			trees[species+str(i)]=forms
+	if trees.is_empty():trees=Scenery.grow()
 	models["grass"]=botany.grass_cards()
 	models["heath"]=models["grass"].duplicate()
 	var heath:=botany.grass_mat.duplicate() as ShaderMaterial
@@ -272,6 +266,7 @@ func build(map:Land,cache:Resource=null):
 	_batch()
 	if land.railway:preload("res://scripts/rail/verge.gd").plant(self,land.railway)
 	_drift()
+	_index_forest()
 
 # The west approach cuts through a seam dipping towards the river. The
 # long axes follow the contour. Bury the backs, then lay smaller fragments
@@ -550,6 +545,7 @@ func _split_stones(mesh:Mesh,material:ShaderMaterial,items:Array)->Array:
 		pebbles.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pebbles.lod_bias=.23
 		pebbles.visibility_range_end=27.+_padding(pebbles,small)
+		_index_draw(pebbles,small,Vector2(27.,27.))
 		add_child(pebbles)
 	return large
 
@@ -575,6 +571,7 @@ class TreeBatch:
 	var centers:=PackedVector3Array()
 	var extents:=PackedVector3Array()
 	var mask:=-1
+	var slot:=-1
 
 const TREE_STEP:=2.0
 var tree_batches:Array[TreeBatch]=[]
@@ -589,6 +586,12 @@ func _tree_lod(node:MultiMeshInstance3D,items:Array,broad:bool):
 	var padding:=_padding(node,items)
 	quality_ranges[node]=leave+Vector2.ONE*padding
 	node.lod_bias=.33 if low_spec else .62
+	_index_draw(node,items,leave)
+
+# Reuse the tree mask kernel for the short-range layers. Each of these
+# shaders already collapses at its own root distance. The caster stays
+# independent, and the original custom_aabb keeps the mesh LOD stable.
+func _index_draw(node:MultiMeshInstance3D,items:Array,leave:Vector2):
 	if items.size()>126:return # fallback to the ordinary cell bounds
 	var batch:=TreeBatch.new()
 	batch.mesh=node.multimesh
@@ -619,6 +622,11 @@ func _tree_lod(node:MultiMeshInstance3D,items:Array,broad:bool):
 # the cell bounds fixed so the engine's wood LOD and culling stay stable.
 func _trim_trees(eye:Vector3,planes:Array[Plane]):
 	tree_eye=eye
+	if planner:
+		var changes:PackedInt64Array=planner.tree_changes(eye,planes,lean_profile)
+		for i in range(0,changes.size(),2):
+			_submit_trees(tree_batches[changes[i]],changes[i+1])
+		return
 	var axes:=PackedVector3Array()
 	for plane in planes:axes.append(plane.normal.abs())
 	var key:=Vector2i((Vector2(eye.x,eye.z)/PAGE).floor())
@@ -642,14 +650,25 @@ func _trim_trees(eye:Vector3,planes:Array[Plane]):
 					break
 			if visible_tree:mask|=1<<j
 		if mask==batch.mask:continue
-		batch.mask=mask
-		var count:=0
-		for j in batch.mesh.instance_count:
-			if not (mask & (1<<j)):continue
-			batch.mesh.set_instance_transform(count,batch.items[j*2])
-			batch.mesh.set_instance_color(count,batch.items[j*2+1])
-			count+=1
+		_submit_trees(batch,mask)
+
+func _submit_trees(batch:TreeBatch,mask:int):
+	batch.mask=mask
+	var count:=0
+	if planner and batch.slot>=0:
+		if mask:
+			batch.mesh.buffer=planner.draw_rows(batch.slot)
+			while mask:
+				mask&=mask-1
+				count+=1
 		batch.mesh.visible_instance_count=count
+		return
+	for j in batch.mesh.instance_count:
+		if not (mask & (1<<j)):continue
+		batch.mesh.set_instance_transform(count,batch.items[j*2])
+		batch.mesh.set_instance_color(count,batch.items[j*2+1])
+		count+=1
+	batch.mesh.visible_instance_count=count
 
 func _batch():
 	var skyline_tiles:={}
@@ -695,12 +714,14 @@ func _batch():
 					vine.multimesh=_instances(tree.climber,items)
 					vine.visibility_range_end=11.+_padding(vine,items)
 					vine.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					_index_draw(vine,items,Vector2(11.,11.))
 					climbers.add_child(vine)
 				if tree.tips.get_surface_count()>0:
 					var extra:=MultiMeshInstance3D.new()
 					extra.multimesh=_instances(tree.tips,items)
 					extra.visibility_range_end=14.+_padding(extra,items)
 					extra.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					_index_draw(extra,items,Vector2(14.,14.))
 					foliage_detail.add_child(extra)
 			else:
 				if not horizon:mesh=models[kind]
@@ -747,6 +768,7 @@ func _batch():
 				node.lod_bias=.46
 			elif kind=="pine3":
 				node.visibility_range_end=120.+_padding(node,items)
+				_index_draw(node,items,Vector2(120.,120.))
 			elif pine or kind.begins_with("aspen"):
 				_tree_lod(node,items,kind.begins_with("aspen"))
 			elif kind.begins_with("pine_roots"):node.visibility_range_end=36.
@@ -979,6 +1001,7 @@ const STREAMED={
 	"spikes":Vector2(62,42),"yarrow":Vector2(43,38),"windfall":Vector2(34,0)
 }
 class Patch:
+	var slot:=-1
 	var kind:String
 	var items:Array
 	var buffer:PackedFloat32Array
@@ -986,6 +1009,7 @@ class Patch:
 	var node:MultiMeshInstance3D
 	var priority:float
 	var half_span:float
+	var fade_end:=Vector2.ZERO
 
 # Each page indexes every district that could be needed from anywhere in it.
 # Only transform references live here. The GPU sees the resident subset.
@@ -1000,9 +1024,70 @@ var previous:=Vector2.INF
 var pending:Array[Patch]=[]
 var stream_dirty:=true
 
+# The extension owns only numeric bounds. Keep Godot resources and the
+# actual residency flags here, including changes from speculative uploads.
+var planner:RefCounted
+# Keep these endpoints in sync with foliage, meadow and grit vertex fades.
+const COVER_ENDS:={
+	"grass":Vector2(52.,52.*.77),"meadow":Vector2(19.,10.),"scree":Vector2(25.,16.),
+	"heath":Vector2(86.,86.*.77),"coppice":Vector2(86.,67.),"windfall":Vector2(16.,16.),
+	"spikes":Vector2(42.,23.),"yarrow":Vector2(24.,19.),
+	"lady":Vector2(27.,17.),"sword":Vector2(27.,17.)
+}
+const COVER_STEP:=2.
+var ground_cover:RefCounted
+var clip_cover:=false
+var tree_up:=Vector3.ZERO
+var cover_eye:=Vector3.INF
+var cover_dirty:=false
+var new_cover:=false
+var district_centers:=PackedVector2Array()
+var indexed_patches:Array[Patch]=[]
+var resident:=PackedByteArray()
+
+func _index_forest():
+	if "--script-forest" in OS.get_cmdline_user_args():return
+	const INDEX=&"AlderForestIndex"
+	if not ClassDB.class_exists(INDEX):
+		# Direct --script runs can precede the editor's extension scan.
+		var file:="res://native/bin/"+OS.get_name().to_lower()+"/forest.gdextension"
+		if FileAccess.file_exists(file):GDExtensionManager.load_extension(file)
+	if not ClassDB.class_exists(INDEX):return
+	var index=ClassDB.instantiate(INDEX)
+	index.configure(TREE_STEP,RESCAN,KEEP)
+	var bulk:bool=index.has_method("bind_rows")
+	for slot in tree_batches.size():
+		var batch:=tree_batches[slot]
+		var roots:=PackedVector3Array()
+		for j in range(0,batch.items.size(),2):roots.append(batch.items[j].origin)
+		if not index.add_batch(batch.center,batch.reach,batch.exit,roots,batch.centers,batch.extents):return
+		if bulk and index.bind_rows(slot,batch.items):batch.slot=slot
+	for center:Vector2 in districts:
+		var ranges:=PackedVector2Array()
+		var spans:=PackedFloat64Array()
+		for patch:Patch in districts[center]:
+			patch.slot=indexed_patches.size()
+			indexed_patches.append(patch)
+			ranges.append(patch.ranges)
+			spans.append(patch.half_span)
+		if not index.add_district(center,ranges,spans):return
+		district_centers.append(center)
+	resident.resize(indexed_patches.size())
+	planner=index
+	if ClassDB.class_exists(&"AlderGroundCover") and "--full-patches" not in OS.get_cmdline_user_args():
+		var native=ClassDB.instantiate(&"AlderGroundCover")
+		if native.has_method("pack_items"):
+			ground_cover=native
+			if native.has_method("attach_view") and "--distance-cover" not in OS.get_cmdline_user_args():
+				clip_cover=native.set_relief(land.heights,Land.N,Land.STEP)
+	leaf_solver.index_forms(trees)
+
 func _register(kind:String,key:Vector2i,items:Array,buffer:=PackedFloat32Array()):
 	var patch:=Patch.new()
 	patch.kind=kind
+	patch.fade_end=COVER_ENDS.get(kind,Habitat.REACH.get(kind,Vector2.ZERO))
+	if Woodland.HERBS.has(kind):
+		patch.fade_end=Vector2(1.,.68)*float(Woodland.HERBS[kind][2])
 	patch.items=items
 	patch.buffer=buffer
 	patch.ranges=STREAMED.get(kind,Vector2(53,38))
@@ -1035,11 +1120,24 @@ func _retire(patch:Patch):
 	if patch.node:
 		patch.node.queue_free()
 		patch.node=null
+		if planner:resident[patch.slot]=0
+		if ground_cover and (clip_cover or patch.fade_end.x>0.):ground_cover.detach(patch.slot)
+
+func _attach_cover(patch:Patch,mesh:AABB)->bool:
+	if clip_cover:
+		# These two species may cast into the view from behind the camera.
+		var clip:=patch.kind not in ["sword","Reedmace"]
+		var conform:=patch.kind in ["meadow","grass","heath","windfall"]
+		return ground_cover.attach_view(patch.slot,patch.buffer,patch.kind=="meadow",patch.fade_end,mesh,clip,conform)
+	return ground_cover.attach(patch.slot,patch.buffer,patch.kind=="meadow",patch.fade_end,mesh)
 
 func _show_patch(patch:Patch):
 	var node:=patch.node
 	if not node:
 		node=MultiMeshInstance3D.new()
+		var compact:bool=ground_cover!=null and planner!=null and (clip_cover or patch.fade_end.x>0.)
+		if compact and patch.buffer.is_empty():
+			patch.buffer=ground_cover.pack_items(patch.items)
 		if patch.buffer.is_empty():
 			node.multimesh=_instances(models[patch.kind],patch.items)
 		else:
@@ -1048,7 +1146,13 @@ func _show_patch(patch:Patch):
 			multi.use_colors=true
 			multi.mesh=models[patch.kind]
 			multi.instance_count=patch.buffer.size()/16
-			multi.buffer=patch.buffer
+			if compact and _attach_cover(patch,multi.mesh.get_aabb()):
+				# Keep the original centre for Godot's LOD and visibility tests.
+				multi.custom_aabb=ground_cover.bounds(patch.slot)
+				multi.visible_instance_count=0
+				new_cover=true
+			else:
+				multi.buffer=patch.buffer
 			node.multimesh=multi
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if patch.kind.begins_with("fern") or patch.kind.begins_with("flower"):node.lod_bias=.58
@@ -1059,6 +1163,7 @@ func _show_patch(patch:Patch):
 				node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 		patch.node=node
+		if planner:resident[patch.slot]=1
 		add_child(node)
 	node.visibility_range_end=patch.ranges.y if lean_profile else patch.ranges.x
 	if patch.kind in ["spikes","yarrow"]:node.lod_bias=.06 if lean_profile else .29
@@ -1071,11 +1176,21 @@ func stream(eye:Vector3,camera:Camera3D=null):
 	var facing:=-camera.global_basis.z if camera else Vector3.ZERO
 	var size:=camera.get_viewport().get_visible_rect().size if camera else Vector2.ZERO
 	var fov:=camera.fov if camera else 0.
-	var turned:=facing.dot(tree_facing)<.996 if camera else tree_facing!=Vector3.ZERO
-	if stream_dirty or turned or size!=tree_size or absf(fov-tree_fov)>1. or eye.distance_squared_to(tree_eye)>=TREE_STEP*TREE_STEP:
+	var up:=camera.global_basis.y if camera else Vector3.ZERO
+	# The trace includes roll and simultaneous pitch/yaw. Limit the
+	# entire rotation to the angular margin reserved by the native test.
+	var turned:=tree_facing!=Vector3.ZERO
+	if camera:
+		var trace:=facing.dot(tree_facing)+up.dot(tree_up)+facing.cross(up).dot(tree_facing.cross(tree_up))
+		turned=trace<2.992
+	if stream_dirty or turned or size!=tree_size or absf(fov-tree_fov)>.5 or eye.distance_squared_to(tree_eye)>=TREE_STEP*TREE_STEP:
 		var planes:Array[Plane]=[]
 		if camera:planes=camera.get_frustum()
 		_trim_trees(eye,planes)
+		if clip_cover and ground_cover and planner:
+			ground_cover.set_view(eye,planes,TREE_STEP)
+			cover_dirty=true
+		tree_up=up
 		tree_facing=facing
 		tree_fov=fov
 		tree_size=size
@@ -1085,42 +1200,72 @@ func stream(eye:Vector3,camera:Camera3D=null):
 	if shift>=RESCAN*RESCAN or stream_dirty:
 		var heading:=Vector2.ZERO if warp else (p-previous).normalized()
 		previous=p
-		var next:=Vector2i((p/PAGE).floor())
-		var nearby:Dictionary=pages.get(next,{})
-		if page!=next:
-			for center:Vector2 in active.keys():
-				if nearby.has(center):continue
-				for patch:Patch in districts[center]:_retire(patch)
-				active.erase(center)
-			page=next
-		# Refresh outstanding requests against the new trajectory. Cover the
-		# current view and the entire next rescan interval before speculative work.
 		pending.clear()
-		for center:Vector2 in nearby:
-			var offset:=center-p
-			var d:=offset.length()
-			var ahead:=clampf(heading.dot(offset)/maxf(.01,d),0.,1.)*11.
-			var used:=false
-			for patch:Patch in nearby[center]:
-				var radius:=patch.ranges.y if lean_profile else patch.ranges.x
-				var gap:=d-radius-patch.half_span
-				if radius<=0. or gap>10.+ahead+(KEEP if patch.node else 0.):
-					_retire(patch)
-					continue
-				used=true
-				if patch.node:
-					if stream_dirty:_show_patch(patch)
-				elif warp or gap<=RESCAN+1.:
-					_show_patch(patch)
-				else:
-					patch.priority=gap-ahead
-					pending.append(patch)
-			if used:active[center]=true
-			else:active.erase(center)
+		if planner:_plan_native(p,heading,warp)
+		else:_plan_script(p,heading,warp)
+		cover_dirty=true
 		stream_dirty=false
-		pending.sort_custom(func(a:Patch,b:Patch):return a.priority>b.priority)
+	if not pending.is_empty():_prefetch()
+	if not ground_cover or not planner:return
+	var rescan:=cover_dirty or eye.distance_squared_to(cover_eye)>=COVER_STEP*COVER_STEP
+	if rescan or new_cover:
+		# Prefetches between scans use the previous centre. Otherwise a turn
+		# back toward it could move twice the reserved step before a rescan.
+		if rescan:cover_eye=eye
+		cover_dirty=false
+		new_cover=false
+		var changes:PackedInt32Array=ground_cover.scan(cover_eye,lean_profile,COVER_STEP,not rescan)
+		for i in range(0,changes.size(),2):
+			var id:=changes[i]
+			var multi:=indexed_patches[id].node.multimesh
+			if changes[i+1]>0:multi.buffer=ground_cover.packed(id)
+			multi.visible_instance_count=changes[i+1]
+
+func _prefetch():
 	# Bound speculative uploads by time as well as count on slower CPUs.
 	var budget:=Time.get_ticks_usec()+500
 	for i in mini(10,pending.size()):
 		_show_patch(pending.pop_back())
 		if Time.get_ticks_usec()>=budget:break
+
+func _plan_native(p:Vector2,heading:Vector2,warp:bool):
+	var changes:Dictionary=planner.plan(p,heading,resident,lean_profile,stream_dirty,warp)
+	for id in changes.leave:active.erase(district_centers[id])
+	for id in changes.enter:active[district_centers[id]]=true
+	for id in changes.retire:_retire(indexed_patches[id])
+	for id in changes.show:_show_patch(indexed_patches[id])
+	for id in changes.pending:pending.append(indexed_patches[id])
+
+func _plan_script(p:Vector2,heading:Vector2,warp:bool):
+	var next:=Vector2i((p/PAGE).floor())
+	var nearby:Dictionary=pages.get(next,{})
+	if page!=next:
+		for center:Vector2 in active.keys():
+			if nearby.has(center):continue
+			for patch:Patch in districts[center]:_retire(patch)
+			active.erase(center)
+		page=next
+	# Refresh outstanding requests against the new trajectory. Cover the
+	# current view and the entire next rescan interval before speculative work.
+	for center:Vector2 in nearby:
+		var offset:=center-p
+		var d:=offset.length()
+		var ahead:=clampf(heading.dot(offset)/maxf(.01,d),0.,1.)*11.
+		var used:=false
+		for patch:Patch in nearby[center]:
+			var radius:=patch.ranges.y if lean_profile else patch.ranges.x
+			var gap:=d-radius-patch.half_span
+			if radius<=0. or gap>10.+ahead+(KEEP if patch.node else 0.):
+				_retire(patch)
+				continue
+			used=true
+			if patch.node:
+				if stream_dirty:_show_patch(patch)
+			elif warp or gap<=RESCAN+1.:
+				_show_patch(patch)
+			else:
+				patch.priority=gap-ahead
+				pending.append(patch)
+		if used:active[center]=true
+		else:active.erase(center)
+	pending.sort_custom(func(a:Patch,b:Patch):return a.priority>b.priority)

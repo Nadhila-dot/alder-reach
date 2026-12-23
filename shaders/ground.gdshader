@@ -116,7 +116,9 @@ void fragment(){
 	float canopy=max(max(woodland,.92*shade),smoothstep(.32,.89,COLOR.g+.14-variation*.27));
 	float road=10.*COLOR.r+8.*(1.-smoothstep(14.,16.,abs(p.x-22.)))*(1.-smoothstep(3.,5.,abs(p.y+114.)));
 	float gravel_noise=mix(field(p*4.3),micro.r*2.8,.27);
-	float wander=field(p*.71);
+	// Beyond 4.3 m even the minimum possible verge is outside the
+	// trail. Keep the full rut solver through the entire blend.
+	float wander=road<4.3 ? field(p*.71) : .5;
 	float cuts=road-.94+.16*(wander-.5)+.14*(gravel_noise-.5);
 	float track=1.-smoothstep(.08,.41,abs(cuts));
 	float verge=road+(micro.g-.11)*5.9+(macro.r-.14)*2.7+(gravel_noise-.5)*1.14;
@@ -131,26 +133,37 @@ void fragment(){
 	vec3 col=mix(meadow*.79,litter*(.94-.24*roots),canopy);
 	vec3 n=mix(texture(grass_ground_n,p/4.3).rgb,texture(forest_ground_04_n,p/3.15).rgb,canopy);
 	vec3 gravel=texture(rocky_trail,p/3.6).rgb;
-	vec3 dirt=texture(stony_dirt_path,p/3.35).rgb;
 	n=mix(n,texture(forest_leaves_03_n,p/2.15).rgb,leaves*canopy);
-	float rut=clamp(.12+variation*.32+micro.g*.5,0.,1.);
-	vec3 soil=mix(dirt*vec3(2.27,2.14,1.92),gravel*vec3(1.04,.92,.77),rut);
+	// Evaluate the seven trail taps only where they affect the surface.
 	vec2 trail_uv=mat2(vec2(.83,.55),vec2(-.55,.83))*p/4.25;
-	float loam=smoothstep(.15,.71,micro.g*1.85+macro.r*1.82+track*.16);
-	soil=mix(soil,texture(grass_path_3,trail_uv).rgb*vec3(1.36,1.04,.84),loam);
-	float rubble=smoothstep(.41,.71,gravel_noise+.15*(wander-.5));
-	soil=mix(soil,texture(rocky_trail,p*.58).rgb*vec3(.91,.77,.62),rubble*.74);
-	soil*=mix(.38,.82,variation)*(1.-.51*track)*(.64+gravel_noise*.67);
-	soil*=1.-.26*(1.-smoothstep(.008,.063,abs(abs(cuts)-.118)));
-	soil=mix(soil,litter,smoothstep(1.25,2.72,verge)*leaves*.73);
-	float median=(1.-smoothstep(.0,.48,road))*(.23+micro.g*1.29);
-	col=mix(col,soil,bed*(1.-median));
-	float strand=smoothstep(167.,183.,max(abs(p.x),abs(p.y)))*shore;
-	col=mix(col,gravel*.56,shore);
-	col=mix(col,gravel*vec3(1.24,1.05,.82)+vec3(.055,.041,.028),strand);
-	n=mix(n,mix(texture(stony_dirt_path_n,p/3.35).rgb,texture(rocky_trail_n,p/3.6).rgb,rut),max(bed,shore));
-	n=mix(n,texture(grass_path_3_n,trail_uv).rgb,loam*bed);
-	n=mix(n,texture(rocky_trail_n,p*.58).rgb,rubble*bed*.64);
+	vec2 path_dx=dFdx(trail_uv),path_dy=dFdy(trail_uv);
+	vec2 dx=dFdx(p),dy=dFdy(p);
+	float rubble=0.;
+	if(bed>0. || shore>0.){
+		float rut=clamp(.12+variation*.32+micro.g*.5,0.,1.);
+		float loam=0.;
+		if(bed>0.){
+			vec3 dirt=textureGrad(stony_dirt_path,p/3.35,dx/3.35,dy/3.35).rgb;
+			vec3 soil=mix(dirt*vec3(2.27,2.14,1.92),gravel*vec3(1.04,.92,.77),rut);
+			loam=smoothstep(.15,.71,micro.g*1.85+macro.r*1.82+track*.16);
+			soil=mix(soil,textureGrad(grass_path_3,trail_uv,path_dx,path_dy).rgb*vec3(1.36,1.04,.84),loam);
+			rubble=smoothstep(.41,.71,gravel_noise+.15*(wander-.5));
+			soil=mix(soil,textureGrad(rocky_trail,p*.58,dx*.58,dy*.58).rgb*vec3(.91,.77,.62),rubble*.74);
+			soil*=mix(.38,.82,variation)*(1.-.51*track)*(.64+gravel_noise*.67);
+			soil*=1.-.26*(1.-smoothstep(.008,.063,abs(abs(cuts)-.118)));
+			soil=mix(soil,litter,smoothstep(1.25,2.72,verge)*leaves*.73);
+			float median=(1.-smoothstep(.0,.48,road))*(.23+micro.g*1.29);
+			col=mix(col,soil,bed*(1.-median));
+		}
+		float strand=smoothstep(167.,183.,max(abs(p.x),abs(p.y)))*shore;
+		col=mix(col,gravel*.56,shore);
+		col=mix(col,gravel*vec3(1.24,1.05,.82)+vec3(.055,.041,.028),strand);
+		n=mix(n,mix(textureGrad(stony_dirt_path_n,p/3.35,dx/3.35,dy/3.35).rgb,textureGrad(rocky_trail_n,p/3.6,dx/3.6,dy/3.6).rgb,rut),max(bed,shore));
+		if(bed>0.){
+			n=mix(n,textureGrad(grass_path_3_n,trail_uv,path_dx,path_dy).rgb,loam*bed);
+			n=mix(n,textureGrad(rocky_trail_n,p*.58,dx*.58,dy*.58).rgb,rubble*bed*.64);
+		}
+	}
 	float far=smoothstep(196.,354.,length(p));
 	vec3 crag_uv=pos*vec3(.231,.284,.231);
 	vec3 rock=vec3(0.);
@@ -184,12 +197,14 @@ void fragment(){
 			ledge_n+=stone_relief(w,grit)*(.83*close_detail);
 		}
 	}
-	rock=mix(rock,vec3(dot(rock,vec3(.33))),.65);
-	rock*=vec3(1.03,1.13,1.24)*(.65+macro.r*1.51);
-	float sediment=smoothstep(.24,.72,runoff+.15*roots)*(1.-smoothstep(.23,.55,slope));
-	rock=mix(rock,litter*.73,sediment*.74);
-	float moss=smoothstep(.45,.7,variation*.38+canopy*.2+gravel_noise*.32+.13*shade+.1*wet)*cliff*(1.-far);
-	rock=mix(rock,meadow*vec3(.82,.81,.68),moss*.59);
+	if(cliff>0. || far>0.){
+		rock=mix(rock,vec3(dot(rock,vec3(.33))),.65);
+		rock*=vec3(1.03,1.13,1.24)*(.65+macro.r*1.51);
+		float sediment=smoothstep(.24,.72,runoff+.15*roots)*(1.-smoothstep(.23,.55,slope));
+		rock=mix(rock,litter*.73,sediment*.74);
+		float moss=smoothstep(.45,.7,variation*.38+canopy*.2+gravel_noise*.32+.13*shade+.1*wet)*cliff*(1.-far);
+		rock=mix(rock,meadow*vec3(.82,.81,.68),moss*.59);
+	}
 	col=bank_surface(col,gravel,micro,shade,slope,road);
 	col=mix(col,rock,max(cliff,far));
 	float snow=smoothstep(113.,137.,pos.y+variation*38.-slope*64.-13.*(1.+ledge_n.r)+gravel_noise*16.)*far;
@@ -200,26 +215,29 @@ void fragment(){
 	vec2 detail=(n.xy*2.-1.)*.9;
 	// Fill the deepest patches first. Water masks respond to gravel and rut
 	// depth separately, leaving fragmented, polished edges outside the pool.
-	float low=field(p*.91)+.36*(field(p*.28)-.5);
-	// Compacted, damp gravel at the two abutments. Drain higher, sloping ground.
-	float crossing=1.-smoothstep(.6,8.7,abs(abs(p.x-22.)-16.));
-	float approach=crossing*(1.-smoothstep(1.9,3.2,abs(p.y+114.)))*bed;
-	low+=.16*approach-.25*smoothstep(.01,.11,slope);
-	float hollow=low+.235*track+.27*(gravel_noise-.5)-.13*rubble-.23*abs(cuts)
-		+.22*(field(p*13.)-.5)+.31*(field(p*.39+16.)-.5);
-	float ridge=field(p*18.2)*.71+field(p*7.3)*.29;
-	float strips=smoothstep(.045,.33,abs(fract(cuts*12.+.53*gravel_noise)-.5))*(1.-smoothstep(.08,.37,abs(cuts)));
-	col*=1.-.26*bed*strips*ridge;
-	float damp=smoothstep(.23,.74,hollow+.064*approach)*bed;
-	float washed=approach*(1.-smoothstep(.29,.71,abs(cuts)))*smoothstep(.19,.62,ridge);
-	col=mix(col,gravel*.47,washed*.48);
-	float pool=smoothstep(.735,.842,hollow)*bed;
+	float damp=0.,pool=0.,furrow=0.;
+	if(bed>0.){
+		float low=field(p*.91)+.36*(field(p*.28)-.5);
+		// Compacted, damp gravel at the two abutments. Drain higher, sloping ground.
+		float crossing=1.-smoothstep(.6,8.7,abs(abs(p.x-22.)-16.));
+		float approach=crossing*(1.-smoothstep(1.9,3.2,abs(p.y+114.)))*bed;
+		low+=.16*approach-.25*smoothstep(.01,.11,slope);
+		float hollow=low+.235*track+.27*(gravel_noise-.5)-.13*rubble-.23*abs(cuts)
+			+.22*(field(p*13.)-.5)+.31*(field(p*.39+16.)-.5);
+		float ridge=field(p*18.2)*.71+field(p*7.3)*.29;
+		float strips=smoothstep(.045,.33,abs(fract(cuts*12.+.53*gravel_noise)-.5))*(1.-smoothstep(.08,.37,abs(cuts)));
+		col*=1.-.26*bed*strips*ridge;
+		damp=smoothstep(.23,.74,hollow+.064*approach)*bed;
+		float washed=approach*(1.-smoothstep(.29,.71,abs(cuts)))*smoothstep(.19,.62,ridge);
+		col=mix(col,gravel*.47,washed*.48);
+		pool=smoothstep(.735,.842,hollow)*bed;
+		furrow=(.058*track+.013*strips+.018*ridge)*bed;
+	}
 	vec3 relief=mix((tangent*detail.x+bitangent*detail.y)*(1.+.65*bed),ledge_n*1.18,max(cliff,far));
 	vec3 face=normalize(surf+relief-surf*dot(surf,relief));
 	vec3 terrain_dx=dFdx(pos),terrain_dy=dFdy(pos);
 	vec3 run_x=cross(terrain_dy,surf),run_y=cross(surf,terrain_dx);
 	float det=dot(terrain_dx,run_x);
-	float furrow=(.058*track+.013*strips+.018*ridge)*bed;
 	vec3 bump=(run_x*dFdx(furrow)+run_y*dFdy(furrow))*sign(det)/max(abs(det),.00001);
 	face=normalize(face+clamp(bump,vec3(-.53),vec3(.53))*(1.-smoothstep(7.,27.,length(VERTEX))));
 	face=normalize(mix(face,vec3(detail.x*.032,1.,detail.y*.032),pool));
@@ -231,11 +249,14 @@ void fragment(){
 	ROUGHNESS=mix(.93-.48*wet-.31*damp,.29,pool);
 	SPECULAR=mix(.18,.32,pool);
 	AO=1.-.21*track*bed-.1*cliff-.27*roots*roots;
-	vec3 view=mat3(INV_VIEW_MATRIX)*VIEW;
-	vec3 ray=reflect(-view,face);
-	float facing=daylight.w*pow(max(dot(ray,daylight.xyz),0.),20.);
-	float sheen=pow(1.-max(dot(view,face),0.),3.);
-	EMISSION=pool*(.014+.076*sheen)*mix(vec3(.25,.32,.44),vec3(1.68,1.19,.69),facing);
+	EMISSION=vec3(0.);
+	if(pool>0.){
+		vec3 view=mat3(INV_VIEW_MATRIX)*VIEW;
+		vec3 ray=reflect(-view,face);
+		float facing=daylight.w*pow(max(dot(ray,daylight.xyz),0.),20.);
+		float sheen=pow(1.-max(dot(view,face),0.),3.);
+		EMISSION=pool*(.014+.076*sheen)*mix(vec3(.25,.32,.44),vec3(1.68,1.19,.69),facing);
+	}
 	EMISSION+=vec3(.037,.055,.094)*far;
 	ALBEDO=mix(ALBEDO,distant_color,smoothstep(39.,55.,range_m));
 	}

@@ -16,19 +16,24 @@ void vertex(){
 	vec2 p=world.xz;
 	vec2 a=abs(p);
 	float edge=max(a.x,a.y);
-	float r=edge+pow(max(0.,20.-abs(a.x-a.y)),2.)*.0125;
-	float curl=sin(.225*p.x+.158*p.y+TIME*.22)+.39*sin(p.x*.54-p.y*.3+TIME*.48);
-	float front=r*.85+TIME*1.54+curl;
-	float cross_sea=r*.44+TIME*1.12+.52*sin(dot(p,vec2(-.095,.133)));
-	float weight=smoothstep(170.,186.,edge)*(1.-smoothstep(258.,365.,edge));
-	float peak=pow(.5+.5*sin(front),3.);
-	breaker=weight*peak*(.77+.23*sin(cross_sea));
-	float wind=dot(p,vec2(.58,1.28))+TIME*1.84;
-	float h=(peak-.31)*.47+.141*sin(cross_sea)+.072*sin(wind);
-	vec2 radial=normalize(sign(p)*smoothstep(vec2(edge-20.),vec2(edge),a));
-	float steep=.599*cos(front)*pow(.5+.5*sin(front),2.)+.062*cos(cross_sea);
-	slope=weight*(radial*steep+vec2(.042,.092)*cos(wind));
-	VERTEX.y+=weight*h;
+	// The wave envelope is exactly zero on both sides of the swell.
+	breaker=0.;
+	slope=vec2(0.);
+	if(edge>170. && edge<365.){
+		float r=edge+pow(max(0.,20.-abs(a.x-a.y)),2.)*.0125;
+		float curl=sin(.225*p.x+.158*p.y+TIME*.22)+.39*sin(p.x*.54-p.y*.3+TIME*.48);
+		float front=r*.85+TIME*1.54+curl;
+		float cross_sea=r*.44+TIME*1.12+.52*sin(dot(p,vec2(-.095,.133)));
+		float weight=smoothstep(170.,186.,edge)*(1.-smoothstep(258.,365.,edge));
+		float peak=pow(.5+.5*sin(front),3.);
+		breaker=weight*peak*(.77+.23*sin(cross_sea));
+		float wind=dot(p,vec2(.58,1.28))+TIME*1.84;
+		float h=(peak-.31)*.47+.141*sin(cross_sea)+.072*sin(wind);
+		vec2 radial=normalize(sign(p)*smoothstep(vec2(edge-20.),vec2(edge),a));
+		float steep=.599*cos(front)*pow(.5+.5*sin(front),2.)+.062*cos(cross_sea);
+		slope=weight*(radial*steep+vec2(.042,.092)*cos(wind));
+		VERTEX.y+=weight*h;
+	}
 	world.y=VERTEX.y;
 }
 

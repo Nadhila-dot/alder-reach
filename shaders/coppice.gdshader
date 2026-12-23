@@ -20,7 +20,9 @@ void vertex(){
 }
 void fragment(){
 	vec4 lighting=texture(light_map,UV,-.23);
-	vec3 shape=texture(leaves,UV,-.24).rgb;
+	vec2 dx=dFdx(UV)*exp2(-.24),dy=dFdy(UV)*exp2(-.24);
+	if(lighting.a<.421)discard;
+	vec3 shape=textureGrad(leaves,UV,dx,dy).rgb;
 	ALPHA=lighting.a;
 	ALPHA_SCISSOR_THRESHOLD=.421;
 	vec3 n=normalize(up+vec3(shape.x-.5,.04,shape.y-.5)*1.19);

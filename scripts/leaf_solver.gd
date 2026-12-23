@@ -13,6 +13,7 @@ const CHUNK:=20
 var cells:={}
 var meshes:Array[MultiMesh]=[]
 var active:Array=[]
+var native_shoots:RefCounted
 var last:=Vector3.INF
 var direction:=Vector3.ZERO
 var radius:=0.
@@ -70,8 +71,7 @@ func _process(dt:float):
 		response+=velocity*h
 	RenderingServer.global_shader_parameter_set("leaf_motion",response)
 
-func include_tree(pose:Transform3D,tree:Dictionary,tint:Color):
-	if tree.shoots.is_empty():return
+static func prepare_tree(tree:Dictionary):
 	# One compact bounding sphere per run of adjacent shoots, shared across
 	# all instances of this shape. Never scan every leaf while driving.
 	if not tree.has("clusters"):
@@ -88,6 +88,21 @@ func include_tree(pose:Transform3D,tree:Dictionary,tint:Color):
 				spec.append(length)
 			bounds.append([box.get_center(),box.size.length()*.5+widest,j,end])
 		tree.clusters=bounds
+
+func index_forms(trees:Dictionary):
+	const BUFFER=&"AlderShootBuffer"
+	if not ClassDB.class_exists(BUFFER):return
+	var buffer=ClassDB.instantiate(BUFFER)
+	for forms:Array in trees.values():
+		for tree:Dictionary in forms:
+			if tree.shoots.is_empty():continue
+			tree.slot=buffer.add_form(tree.origins,tree.shoots,tree.clusters)
+			if tree.slot<0:return
+	native_shoots=buffer
+
+func include_tree(pose:Transform3D,tree:Dictionary,tint:Color):
+	if tree.shoots.is_empty():return
+	if not tree.has("clusters"):prepare_tree(tree)
 	var tile:=Vector2i((Vector2(pose.origin.x,pose.origin.z)/26.).floor())
 	var group:Array=cells.get_or_add(tile,[])
 	var b:=Branches.new()
@@ -169,7 +184,9 @@ func focus(camera:Camera3D,economy:bool):
 	var sx:=sqrt(1.+fx*fx)
 	var sy:=sqrt(1.+fy*fy)
 	var view:=camera.global_basis.transposed()
-	for list:Array in active:list.clear()
+	if native_shoots:native_shoots.begin_view(radius,STEP,fx,fy,economy)
+	else:
+		for list:Array in active:list.clear()
 	var cell:=Vector2i((Vector2(eye.x,eye.z)/26.).floor())
 	for x in range(cell.x-1,cell.x+2):
 		for z in range(cell.y-1,cell.y+2):
@@ -178,6 +195,9 @@ func focus(camera:Camera3D,economy:bool):
 				var reach:=radius+STEP+b.reach
 				if delta.x*delta.x+delta.z*delta.z>reach*reach:continue
 				var from_tree:=Transform3D(view*b.pose.basis,view*delta)
+				if native_shoots:
+					native_shoots.include_form(b.batch.slot,from_tree,b.pose,b.scale,b.tint,b.group)
+					continue
 				var origins:PackedVector3Array=b.batch.origins
 				var forms:Array=b.batch.shoots
 				for run:Array in b.batch.clusters:
@@ -202,6 +222,28 @@ func focus(camera:Camera3D,economy:bool):
 						dest.append(b)
 						dest.append(spec)
 	triangles=0
+	if native_shoots:
+		near_foliage=native_shoots.near_foliage()
+		_upload_buffers(native_shoots.buffers())
+	else:_upload_script()
+	refresh_usec=Time.get_ticks_usec()-started
+
+func _upload_buffers(buffers:Array):
+	# Keep the existing 128-instance allocation steps. Godot requires a full
+	# capacity buffer, including any unused instances after the visible prefix.
+	for i in meshes.size():
+		var data:PackedFloat32Array=buffers[i]
+		var pool:=meshes[i]
+		var count:=data.size()/20
+		if count==0 and pool.visible_instance_count==0:continue
+		if count>pool.instance_count:pool.instance_count=ceili(count/128.)*128
+		if count:
+			data.resize(pool.instance_count*20)
+			pool.buffer=data
+		pool.visible_instance_count=count
+		triangles+=count*pool.mesh.surface_get_array_index_len(0)/3
+
+func _upload_script():
 	for i in meshes.size():
 		var list:Array=active[i]
 		var pool:=meshes[i]
@@ -218,4 +260,3 @@ func focus(camera:Camera3D,economy:bool):
 			pool.set_instance_custom_data(j,Color(sag.x,sag.y,sag.z,tr.origin.y-b.pose.origin.y))
 		pool.visible_instance_count=count
 		triangles+=count*pool.mesh.surface_get_array_index_len(0)/3
-	refresh_usec=Time.get_ticks_usec()-started
