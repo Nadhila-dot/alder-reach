@@ -96,6 +96,33 @@ var current_mode:=-1
 func mode_changed(economy:bool,car:bool)->bool:
 	return current_mode!=int(economy)+2*int(car)
 
+func _build_canopy_lighting():
+	# Warm bounce from the open banks into the shadow of the gorge.
+	_bounce(Vector3(33.,15.,-118.),Vector3(21.,1.,-113.),1.56,36.,36.)
+	_bounce(Vector3(15.,8.,-109.),Vector3(12.,1.,-98.),1.83,29.,47.)
+	_bounce(Vector3(40.,10.,-121.),Vector3(52.,6.,-125.),.92,33.,58.)
+	_bounce(Vector3(42.,17.,-120.),Vector3(32.,6.,-127.),2.5,27.,36.)
+	_bounce(Vector3(-56.,13.,55.),Vector3(-65.,10.,60.),2.48,24.,33.)
+	_bounce(Vector3(-62.,14.,90.),Vector3(-68.,15.,97.),2.13,19.,39.)
+	_bounce(Vector3(-53.,14.,12.),Vector3(-65.,8.,5.),2.4,26.,34.)
+	_haze(Vector3(20.,3.1,-110.),Vector3(49.,11.,32.),.022)
+	_haze(Vector3(44.,2.4,-125.),Vector3(28.,9.,24.),.074)
+	_haze(Vector3(-59.,10.,60.),Vector3(75.,8.,28.),.026)
+	_haze(Vector3(-25.,3.,27.),Vector3(66.,9.,49.),.016)
+	_haze(Vector3(-57.,13.2,82.),Vector3(22.,16.,18.),.019)
+	_haze(Vector3(-145.,26.,-46.),Vector3(55.,6.,28.),.017)
+	# Cool skylight in the shade between trunks separates the near canopy
+	# from the opposite slope. The sun still colours the lit edges.
+	_haze(Vector3(-49.,10.,92.),Vector3(51.,15.,38.),.039,true)
+	_haze(Vector3(-91.,16.,52.),Vector3(72.,22.,69.),.022,true)
+	_haze(Vector3(-135.,23.,8.),Vector3(51.,15.,49.),.022,true)
+	_haze(Vector3(-44.,6.,29.),Vector3(47.,11.,43.),.016,true)
+	_bounce(Vector3(-66.,17.,60.),Vector3(-76.,10.,66.),.79,24.,26.)
+	# Leaf breaks casting narrow beams on the trail, plus a cooler pool at the creek.
+	_sunbreak(Vector3(-49.,19.,60.),Vector3(-61.,8.,82.),12.,3.26)
+	_sunbreak(Vector3(-58.,22.,43.),Vector3(-69.,9.,64.),13.,3.15)
+	_sunbreak(Vector3(32.,15.,-105.),Vector3(15.,2.,-110.),15.,2.45)
+
 func configure(economy:bool,car:bool):
 	current_mode=int(economy)+2*int(car)
 	var cruise:=not indirect
@@ -112,6 +139,7 @@ func configure(economy:bool,car:bool):
 	env.sdfgi_bounce_feedback=.36
 	env.sdfgi_energy=.82
 	cinematic_lighting=indirect and forward_plus and not economy
+	if cinematic_lighting and canopy_lights.is_empty():_build_canopy_lighting()
 	env.sdfgi_enabled=cinematic_lighting and not hybrid
 	if hybrid:probe_light.enabled=cinematic_lighting
 	env.ssr_enabled=forward_plus and indirect and not economy
@@ -201,32 +229,6 @@ func _ready():
 	sun.directional_shadow_max_distance = 81.0
 	sun.directional_shadow_blend_splits = true
 	sun.look_at(-SUN.normalized(),Vector3.UP)
-	if indirect and forward_plus:
-		# Warm bounce from the open banks into the shadow of the gorge.
-		_bounce(Vector3(33.,15.,-118.),Vector3(21.,1.,-113.),1.56,36.,36.)
-		_bounce(Vector3(15.,8.,-109.),Vector3(12.,1.,-98.),1.83,29.,47.)
-		_bounce(Vector3(40.,10.,-121.),Vector3(52.,6.,-125.),.92,33.,58.)
-		_bounce(Vector3(42.,17.,-120.),Vector3(32.,6.,-127.),2.5,27.,36.)
-		_bounce(Vector3(-56.,13.,55.),Vector3(-65.,10.,60.),2.48,24.,33.)
-		_bounce(Vector3(-62.,14.,90.),Vector3(-68.,15.,97.),2.13,19.,39.)
-		_bounce(Vector3(-53.,14.,12.),Vector3(-65.,8.,5.),2.4,26.,34.)
-		_haze(Vector3(20.,3.1,-110.),Vector3(49.,11.,32.),.022)
-		_haze(Vector3(44.,2.4,-125.),Vector3(28.,9.,24.),.074)
-		_haze(Vector3(-59.,10.,60.),Vector3(75.,8.,28.),.026)
-		_haze(Vector3(-25.,3.,27.),Vector3(66.,9.,49.),.016)
-		_haze(Vector3(-57.,13.2,82.),Vector3(22.,16.,18.),.019)
-		_haze(Vector3(-145.,26.,-46.),Vector3(55.,6.,28.),.017)
-		# Cool skylight in the shade between trunks separates the near canopy
-		# from the opposite slope. The sun still colours the lit edges.
-		_haze(Vector3(-49.,10.,92.),Vector3(51.,15.,38.),.039,true)
-		_haze(Vector3(-91.,16.,52.),Vector3(72.,22.,69.),.022,true)
-		_haze(Vector3(-135.,23.,8.),Vector3(51.,15.,49.),.022,true)
-		_haze(Vector3(-44.,6.,29.),Vector3(47.,11.,43.),.016,true)
-		_bounce(Vector3(-66.,17.,60.),Vector3(-76.,10.,66.),.79,24.,26.)
-		# Leaf breaks casting narrow beams on the trail, plus a cooler pool at the creek.
-		_sunbreak(Vector3(-49.,19.,60.),Vector3(-61.,8.,82.),12.,3.26)
-		_sunbreak(Vector3(-58.,22.,43.),Vector3(-69.,9.,64.),13.,3.15)
-		_sunbreak(Vector3(32.,15.,-105.),Vector3(15.,2.,-110.),15.,2.45)
 	var coast:=get_parent().has_node("Sandbox")
 	var surface:ArrayMesh=scenery.get_meta("inlet" if coast else "lake") if scenery else Scenery.river_grid(coast)
 	water.shader = preload("res://shaders/lake.gdshader")
@@ -284,11 +286,24 @@ func partition_water(land:Land):
 	lake.free()
 	lake=null
 
+var wave_tiles:Array[MeshInstance3D]=[]
+var surf_meshes:={}
+
+func set_low_spec(enabled:bool):
+	low_spec=enabled
+	env.sky.radiance_size=Sky.RADIANCE_SIZE_128 if low_spec else Sky.RADIANCE_SIZE_256
+	if wave_tiles.is_empty():return
+	if not surf_meshes.has(low_spec):surf_meshes[low_spec]=Scenery.surf_tiles(low_spec)
+	for i in wave_tiles.size():wave_tiles[i].mesh=surf_meshes[low_spec][i/4]
+
 func _surf():
 	sea.shader=preload("res://shaders/surf.gdshader")
 	sea.set_shader_parameter("ripples",preload("res://assets/surface/grass_ground_nor_gl.jpg"))
-	var strips:Array=scenery.get_meta("surf_low" if low_spec else "surf") if scenery else Scenery.surf_tiles(low_spec)
-	for strip:ArrayMesh in strips:
+	if scenery:
+		surf_meshes[false]=scenery.get_meta("surf")
+		surf_meshes[true]=scenery.get_meta("surf_low")
+	else:surf_meshes[low_spec]=Scenery.surf_tiles(low_spec)
+	for strip:ArrayMesh in surf_meshes[low_spec]:
 		for side in 4:
 			var waves:=MeshInstance3D.new()
 			waves.mesh=strip
@@ -296,6 +311,7 @@ func _surf():
 			waves.extra_cull_margin=1.
 			waves.material_override=sea
 			waves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			wave_tiles.append(waves)
 			add_child(waves)
 
 func _cataract(lip:Vector3,width:float,reach:float):
@@ -337,7 +353,7 @@ func _cataract(lip:Vector3,width:float,reach:float):
 func _spray(point:Vector3,amount:=1.):
 	# Skip the visual effects on the headless navigation server.
 	if DisplayServer.get_name()=="headless":return
-	if forward_plus and indirect:
+	if forward_plus:
 		var mist:=FogVolume.new()
 		mist.shape=RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
 		mist.size=Vector3(10.,5.,12.)*sqrt(amount)

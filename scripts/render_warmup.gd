@@ -12,6 +12,7 @@ func prepare(forest:Node3D,display:Control):
 			if patch.node:mask|=1<<patch.node.cast_shadow
 			resident[patch.kind]=mask
 	for kind:String in resident:
+		if not forest.models.has(kind):continue
 		var mask:int=resident[kind]
 		var casts:bool=kind=="Reedmace" and not forest.low_spec
 		if not casts and (mask & (1<<OFF))==0:prepare_mesh(forest.models[kind],OFF)

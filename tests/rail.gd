@@ -328,6 +328,13 @@ func run():
 		press(s,menu)
 	press(s,KEY_C)
 	world.update_camera(.016)
+	press(s,KEY_TAB)
+	press(s,KEY_DOWN)
+	press(s,KEY_DOWN)
+	press(s,KEY_RIGHT)
+	press(s,KEY_TAB)
+	survivor=s.foot_view.actor
+	check(t.cab and t.walking and survivor.model==survivor.ROWAN and s.foot_view.cab_first_person,"Change survivor in the moving cab")
 	for i in 150:t.advance(1./30.)
 	check(absf(t.speed*3.6-17.5)<1.,"Half steam holds a lower cruise")
 	press(s,KEY_R)

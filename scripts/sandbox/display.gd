@@ -1,5 +1,19 @@
 extends "res://scripts/sandbox/field/chart.gd"
 
+const State=preload("res://scripts/game_state.gd")
+const Option=State.Option
+enum Section { GAME, INTERFACE, KEYBOARD }
+const SECTIONS=["Game","Interface","Keyboard"]
+const GRAPHICS_NOTES=[
+	"Adjusts resolution to keep busy scenes running smoothly.",
+	"Detailed scenery with a higher minimum resolution.",
+	"Reduces fine detail and the cost of shadows.",
+	"Adds indirect lighting, reflections and atmospheric effects.",
+	"Simplifies terrain, water and shadows."
+]
+const GAME_ROWS=[Option.GRAPHICS,Option.SKY,Option.SURVIVOR,Option.VOLUME,Option.MUSIC,Option.HORROR]
+var section:=Section.GAME
+var profile:State
 var settings:=false
 var pause_open:=0.
 var help_open:=false
@@ -16,7 +30,8 @@ func _ready():
 	setup_ink()
 	setup_pack()
 	setup_map()
-	prefs.setup(get_node("/root/GameState").directory)
+	profile=get_node("/root/GameState")
+	prefs.setup(profile.directory)
 	$Journal/Sheet.draw.connect(draw_sheet)
 	$Click.stream=preload("res://assets/rail/joint_3.wav")
 
@@ -88,11 +103,18 @@ func section_rect(i:int)->Rect2:
 	return Rect2(SECTION_X-136,-13+i*65,272,62)
 
 func row(i:int)->Rect2:
-	return Rect2(-126,-232+59*(i%7),570,58)
+	return Rect2(-126,-232+59*i,570,58)
 
-func set_section(section:int):
-	if prefs.focus/7==section:return
-	prefs.focus=section*7
+func row_count()->int:
+	match section:
+		Section.GAME:return GAME_ROWS.size()
+		Section.KEYBOARD:return prefs.COMMANDS.size()
+	return prefs.NAMES.size()
+
+func set_section(next:int):
+	if section==next:return
+	section=next
+	prefs.focus=0
 	prefs.hint=""
 	adjusting=-1
 	cursors.erase("setting")
@@ -106,55 +128,101 @@ func adjust(i:int,x:float):
 		prefs.save()
 		click_sound()
 
+func game_hint(id:int)->String:
+	match id:
+		Option.GRAPHICS:
+			if island.game.graphics_locked():return "Low spec is required by the current renderer or launch options."
+			return GRAPHICS_NOTES[island.game.graphics_preset()]
+		Option.SKY:
+			if island.clock>=island.DUSK-60.:return "Your sky choice takes effect at dawn."
+			return "Set the daytime sky. Nightfall still follows the island clock."
+		Option.SURVIVOR:return "Switch survivors and keep your gear and progress."
+		Option.VOLUME:return "Adjust the volume of the title music."
+		Option.MUSIC:return "Turn the title music on or off."
+		Option.HORROR:return "Only affects older free-roam saves."
+	return ""
+
+func game_value(id:int)->String:
+	# F2, F3 and the daily weather can override the saved starting values.
+	match id:
+		Option.GRAPHICS:return State.QUALITY[island.game.graphics_preset()]
+		Option.SKY:return State.WEATHER[island.weather]
+	return profile.option_value(id)
+
+func change_setting(step:int,activate:=false):
+	if section==Section.KEYBOARD:
+		prefs.begin_bind()
+		return
+	if section==Section.INTERFACE:
+		prefs.change(step)
+		return
+	var id:int=GAME_ROWS[prefs.focus]
+	match id:
+		Option.GRAPHICS:
+			if island.game.graphics_locked():return
+			profile.quality=island.game.graphics_preset()
+		Option.SKY:profile.weather=island.weather
+	profile.change_option(id,step,.1,activate)
+	match id:
+		Option.GRAPHICS:island.game.apply_graphics(profile.quality)
+		Option.SKY:island.set_day_sky(profile.weather)
+		Option.SURVIVOR:
+			island.foot_view.select_survivor(island)
+			island.game.update_camera(0.)
+	profile.save_settings()
+
 func option_input(k:int,event:InputEvent,p:Vector2):
-	var section:int=prefs.focus/7
-	var start:=section*7
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		if event is InputEventMouseButton and not event.pressed:
 			adjusting=-1
 			return
-		if event is InputEventMouseMotion and adjusting>=0:
-			adjust(adjusting,p.x)
-			return
+		if event is InputEventMouseMotion:
+			if adjusting>=0:
+				adjust(adjusting,p.x)
+				return
+			# Showing the cursor can emit a stationary event over another row.
+			if event.relative.is_zero_approx():return
 		var click:=event is InputEventMouseButton
 		if click and event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:return
 		section_hover=-1
-		for i in 2:
+		for i in SECTIONS.size():
 			if section_rect(i).has_point(p):
 				section_hover=i
 				if click:set_section(i)
 				return
-		for i in range(start,start+7):
+		for i in row_count():
 			if not row(i).has_point(p):continue
 			prefs.focus=i
 			if not click:return
 			var x:=p.x-row(i).position.x
-			if i in SLIDERS and x>=TRACK_START-14. and x<=TRACK_START+TRACK_WIDTH+14. and event.button_index==MOUSE_BUTTON_LEFT:
+			if section==Section.INTERFACE and i in SLIDERS and x>=TRACK_START-14. and x<=TRACK_START+TRACK_WIDTH+14. and event.button_index==MOUSE_BUTTON_LEFT:
 				adjusting=i
 				adjust(i,p.x)
 			else:
-				prefs.change(-1 if event.button_index==MOUSE_BUTTON_RIGHT or (x>283. and x<377.) else 1)
+				var previous:bool=event.button_index==MOUSE_BUTTON_RIGHT or (x>283. and x<377.)
+				change_setting(-1 if previous else 1,not previous and x<483.)
 				click_sound()
 			return
 		return
 	if event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
-			JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER:k=KEY_Q
+			JOY_BUTTON_LEFT_SHOULDER:k=KEY_Q
+			JOY_BUTTON_RIGHT_SHOULDER:k=KEY_E
 			JOY_BUTTON_A:k=KEY_ENTER
 	if not k:return
 	section_hover=-1
 	match k:
 		KEY_Q,KEY_E:
-			set_section(1-section)
+			set_section(wrapi(section+(-1 if k==KEY_Q else 1),0,SECTIONS.size()))
 			return
-		KEY_DOWN,KEY_S:prefs.focus=wrapi(prefs.focus+1,start,start+7)
-		KEY_UP,KEY_W:prefs.focus=wrapi(prefs.focus-1,start,start+7)
+		KEY_DOWN,KEY_S:prefs.focus=wrapi(prefs.focus+1,0,row_count())
+		KEY_UP,KEY_W:prefs.focus=wrapi(prefs.focus-1,0,row_count())
 		KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
-			if section:return
-			prefs.change(-1 if k in [KEY_LEFT,KEY_A] else 1)
-		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:prefs.change(1)
+			if section==Section.KEYBOARD:return
+			change_setting(-1 if k in [KEY_LEFT,KEY_A] else 1)
+		KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:change_setting(1,true)
 		KEY_DELETE,KEY_BACKSPACE:
-			if not section:return
+			if section!=Section.KEYBOARD:return
 			prefs.keys=prefs.DEFAULTS.duplicate()
 			prefs.save()
 		_:return
@@ -164,16 +232,16 @@ func diamond(at:Vector2,r:float,tone:Color):
 	h.draw_colored_polygon(PackedVector2Array([at-Vector2(0,r),at+Vector2(r*.74,0),at+Vector2(0,r),at-Vector2(r*.74,0)]),tone)
 
 func setting_value(i:int,p:Vector2,tone:Color):
-	if i>=7:
+	if section==Section.KEYBOARD:
 		var center:=p+Vector2(410,29)
 		if prefs.listening and prefs.focus==i:
 			text("Press a key",center+Vector2(0,8),28,GOLD,true,true)
 		else:
 			brush(13,center,Vector2(63,45),Color.WHITE)
-			h.draw_string(body,center-Vector2(30,-7),OS.get_keycode_string(prefs.keys[i-7]),HORIZONTAL_ALIGNMENT_CENTER,60,21,tone)
+			h.draw_string(body,center-Vector2(30,-7),OS.get_keycode_string(prefs.keys[i]),HORIZONTAL_ALIGNMENT_CENTER,60,21,tone)
 		return
-	var value:String=prefs.VALUES[i][prefs.choices[i]]
-	if i in SLIDERS:
+	var value:String=game_value(GAME_ROWS[i]) if section==Section.GAME else prefs.VALUES[i][prefs.choices[i]]
+	if section==Section.INTERFACE and i in SLIDERS:
 		var origin:=p+Vector2(TRACK_START,29)
 		var fill:float=TRACK_WIDTH*float(prefs.choices[i])/(prefs.VALUES[i].size()-1)
 		rule(origin+Vector2(TRACK_WIDTH*.5,0),TRACK_WIDTH+12.,Color(BONE,.54))
@@ -193,32 +261,35 @@ func setting_value(i:int,p:Vector2,tone:Color):
 		text(value,p+Vector2(410,38),31,tone,true,true,171.)
 
 func options():
-	var section:int=prefs.focus/7
 	text("Settings",Vector2(SECTION_X,-128),64,BONE,true,true)
 	flower(Vector2(SECTION_X,-67),144.)
-	for i in 2:
+	for i in SECTIONS.size():
 		var at:=section_rect(i).get_center()
 		var tone:=GOLD if section==i else (BONE if section_hover==i else MIST)
-		text(["Interface","Keyboard"][i],at+Vector2(0,10),38,tone,true,true)
+		text(SECTIONS[i],at+Vector2(0,10),38,tone,true,true)
 		if section==i:
 			diamond(at-Vector2(98,0),6.,GOLD)
 			diamond(at+Vector2(98,0),6.,GOLD)
 	moving_picker("setting",row(prefs.focus).get_center(),590.,56.)
-	for i in range(section*7,section*7+7):
+	for i in row_count():
 		var pt:=row(i).position
 		var tone:=GOLD if i==prefs.focus else BONE
-		var title:String=prefs.NAMES[i] if not section else prefs.COMMANDS[i-7]
-		if i in [7,8]:title="Inventory" if i==7 else "Map"
+		var title:String
+		match section:
+			Section.GAME:title=State.OPTION_LABELS[GAME_ROWS[i]]
+			Section.INTERFACE:title=prefs.NAMES[i]
+			Section.KEYBOARD:title=["Inventory","Map"][i] if i<2 else prefs.COMMANDS[i]
 		text(title,pt+Vector2(36,38),32,tone,false,true,225.)
 		setting_value(i,pt,tone)
 	var hint:String=prefs.hint
-	if not hint and not section:
+	if not hint and section==Section.GAME:hint=game_hint(GAME_ROWS[prefs.focus])
+	if not hint and section==Section.INTERFACE:
 		hint=NOTES_UI[0][prefs.choices[0]] if prefs.focus==0 else NOTES_UI[prefs.focus]
 	if hint:text(hint,Vector2(row(0).get_center().x,222),23,MIST,true,true,620.)
 	if prefs.listening:return
 	prompt("LB / RB" if prefs.pad else "Q / E","Category",Vector2(-112,288),BONE,169.)
 	prompt("D-pad" if prefs.pad else "Up / Down","Select",Vector2(72,288),BONE,177.)
-	if section:
+	if section==Section.KEYBOARD:
 		prompt("A" if prefs.pad else "Enter","Rebind",Vector2(250,288),BONE,139.)
 		if not prefs.pad:prompt("Backspace","Reset keys",Vector2(386,288),BONE,190.)
 	else:prompt("A" if prefs.pad else "Left / Right","Change",Vector2(262,288),BONE,207.)

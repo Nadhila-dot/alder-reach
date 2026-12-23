@@ -39,17 +39,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_up"):
 		_select((selected_index - 1 + buttons.size()) % buttons.size(), true)
 		_handle_input()
-	elif selected_index in [2,3,4,5] and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+	elif selected_index < buttons.size()-1 and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
 		_cycle(1 if event.is_action_pressed("ui_right") else -1)
 		_handle_input()
-	elif event.is_action_pressed("ui_left"):
-		if selected_index == 0:
-			_adjust_volume(-volume_step)
-			_handle_input()
-	elif event.is_action_pressed("ui_right"):
-		if selected_index == 0:
-			_adjust_volume(volume_step)
-			_handle_input()
 	elif event.is_action_pressed("ui_accept"):
 		_on_button_pressed(selected_index)
 		_handle_input()
@@ -85,45 +77,21 @@ func _move_picker(animated: bool) -> void:
 func _on_button_pressed(index: int) -> void:
 	_select(index)
 
-	match index:
-		0:
-			_adjust_volume(-1. if GameState.volume>=1. else volume_step)
-		1:
-			GameState.set_music_muted(GameState.music_muted == false)
-			_refresh_labels()
-		2,3,4,5:
-			_cycle(1)
-		6:
-			_go_back()
+	if index == buttons.size()-1:
+		_go_back()
+	else:
+		_cycle(1, true)
 
-func _cycle(step:int):
-	if selected_index==2:GameState.quality=wrapi(GameState.quality+step,0,GameState.QUALITY.size())
-	elif selected_index==4:GameState.horror=wrapi(GameState.horror+step,0,Haunting.MODES.size())
-	elif selected_index==5:
-		var options:=GameState.SURVIVORS
-		GameState.survivor=options[wrapi(options.find(GameState.survivor)+step,0,options.size())]
-	else:GameState.weather=wrapi(GameState.weather+step,0,GameState.WEATHER.size())
-	_refresh_labels()
-
-func _adjust_volume(delta: float) -> void:
-	var volume := clampf(GameState.get_music_volume_linear() + delta, 0.0, 1.0)
-	GameState.set_music_volume_linear(volume)
+func _cycle(step:int, activate:=false):
+	GameState.change_option(selected_index, step, volume_step, activate)
 	_refresh_labels()
 
 func _refresh_labels() -> void:
-	buttons[2].text = "Graphics   "+GameState.QUALITY[GameState.quality]
-	buttons[3].text = "Sky   "+GameState.WEATHER[GameState.weather]
-	buttons[5].text = "Survivor   "+GameState.survivor.capitalize()
-	buttons[4].text = "Legacy horror   "+Haunting.MODES[GameState.horror]
+	for i in GameState.OPTION_LABELS.size():
+		var gap := " " if i < 2 else "   "
+		buttons[i].text = GameState.OPTION_LABELS[i] + gap + GameState.option_value(i)
 	$UI/Controller/SafeArea/Center/SettingsStack/MenuArea/HorrorHint.text = Haunting.HINTS[GameState.horror]
 	$UI/Controller/Background.ink.set_shader_parameter("eerie", GameState.horror != 0)
-	var volume_percent := int(round(GameState.get_music_volume_linear() * 100.0))
-	buttons[0].text = "Volume %d%%" % volume_percent
-
-	if GameState.music_muted:
-		buttons[1].text = "Music Disabled"
-	else:
-		buttons[1].text = "Music Enabled"
 
 func _go_back() -> void:
 	GameState.save_settings()

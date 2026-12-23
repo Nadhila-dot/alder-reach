@@ -174,7 +174,6 @@ func _colony(center:Vector2,first:String,other:String,count:int,radius:float):
 		var yaw:=random.randf()*TAU
 		var shade:=random.randf_range(.71,1.18)
 		var tint:=Color(shade,shade*(1.08-.16*land.sample(land.canopy,p)),shade*.94,1.)
-		# The lower budget keeps the lead plant and the same clearing shapes.
-		# Consume the same random values, so switching profiles never moves logs.
-		if forest.low_spec and j>1 and j%2==0:continue
-		forest.place(kind,p,Vector3.ONE*s,yaw,-.014,tint)
+		# Keep the lead plants in both profiles. The remaining transforms can
+		# be streamed back in without regenerating colonies or moving logs.
+		forest.place(kind,p,Vector3.ONE*s,yaw,-.014,tint,j>1 and j%2==0)

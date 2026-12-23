@@ -1,4 +1,5 @@
 extends Node3D
+const Graphics=preload("res://scripts/game_state.gd").Graphics
 const Land=preload("res://scripts/land.gd")
 const Forest=preload("res://scripts/forest.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
@@ -81,19 +82,15 @@ func _ready():
 	if report_loading.is_valid():
 		session=get_node("/root/GameState")
 		session.restore(self)
-		adaptive=session.quality==0
-		low_spec=low_spec or session.quality==session.LOW_SPEC
-		sky.indirect=session.quality==3 and not low_spec
-	if sky.compatibility and DisplayServer.get_name()!="headless":
-		low_spec=true
-		adaptive=false
+		_select_graphics(session.quality)
+	elif graphics_locked():
+		_select_graphics(Graphics.LOW_SPEC)
 	if adaptive:resolution_step=1
-	economy=low_spec or "--economy" in OS.get_cmdline_user_args() or (session!=null and session.quality==2)
+	economy=low_spec or economy or "--economy" in OS.get_cmdline_user_args()
 	sky.low_spec=low_spec
 	forest.low_spec=low_spec
-	RenderingServer.global_shader_parameter_set("low_spec",low_spec)
+	_update_graphics_budget()
 	if DisplayServer.get_name()!="headless":
-		RenderingServer.directional_shadow_atlas_set_size(1024 if low_spec else 2048,true)
 		get_viewport().size_changed.connect(_scale_scene)
 		_scale_scene()
 	const BAKED="res://baked/bellwether.res"
@@ -169,7 +166,7 @@ func _ready():
 			warmup=preload("res://scripts/render_warmup.gd").new()
 			add_child(warmup)
 			warmup.prepare(forest,sandbox.display if sandbox else null)
-		if sandbox and sky.indirect and sky.forward_plus and "--hybrid-light" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
+		if sandbox and sky.forward_plus and "--hybrid-light" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
 			var probes:=preload("res://scripts/light_cache.gd").read(land,sandbox.SITES)
 			if probes:sky.prepare_light(probes)
 			else:push_warning("Missing or stale rail lighting. Keeping SDFGI.")
@@ -181,6 +178,44 @@ func _ready():
 	if not inspecting and DisplayServer.get_name()!="headless":
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	print("Alder Reach ready in ",Time.get_ticks_msec()-start," ms")
+
+func graphics_locked()->bool:
+	return "--low-spec" in OS.get_cmdline_user_args() or (sky.compatibility and DisplayServer.get_name()!="headless")
+
+func graphics_preset()->int:
+	if low_spec:return Graphics.LOW_SPEC
+	if economy:return Graphics.PERFORMANCE
+	if sky.indirect:return Graphics.CINEMATIC
+	return Graphics.ADAPTIVE if adaptive else Graphics.FULL
+
+func _select_graphics(preset:int):
+	low_spec=graphics_locked() or preset==Graphics.LOW_SPEC
+	adaptive=preset==Graphics.ADAPTIVE and not low_spec
+	economy=low_spec or preset==Graphics.PERFORMANCE
+	sky.indirect=preset==Graphics.CINEMATIC and not low_spec
+
+func _update_graphics_budget():
+	RenderingServer.global_shader_parameter_set("low_spec",low_spec)
+	if DisplayServer.get_name()!="headless":
+		RenderingServer.directional_shadow_atlas_set_size(1024 if low_spec else 2048,true)
+
+func apply_graphics(preset:int):
+	var was_low:=low_spec
+	_select_graphics(preset)
+	pressure=0.
+	headroom=0.
+	resolution_step=1 if adaptive else 2
+	if was_low!=low_spec:
+		_update_graphics_budget()
+		sky.set_low_spec(low_spec)
+		forest.set_low_spec(low_spec)
+		var material:=land.ground_material(low_spec)
+		for tile:MeshInstance3D in $Moraine.get_children():
+			tile.material_override=material
+	# Full and Cinematic share a camera mode but use different lighting and AA.
+	sky.current_mode=-1
+	_scale_scene()
+	update_camera(0.)
 
 # Scale 3D alone. The map, menus and text always use the output resolution.
 func _scale_scene():

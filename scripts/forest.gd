@@ -21,6 +21,7 @@ var land: Land
 var rng := RandomNumberGenerator.new()
 var models := {}
 var groups := {}
+var colony_details:={}
 var botany := Botany.new()
 var soil:=preload("res://scripts/soil.gd").new()
 var stone_materials:={}
@@ -363,7 +364,7 @@ func _gorge():
 		var p:=Vector2(row[1],row[3])
 		place("rock_moss_set_01"+str(row[0]),p,Vector3(row[4],row[5],row[6]),deg_to_rad(row[7]),row[2]-land.height(p))
 
-func place(kind:String,p:Vector2,s:Vector3,angle:float,y_adjust:=0.0,shade:=Color.WHITE):
+func place(kind:String,p:Vector2,s:Vector3,angle:float,y_adjust:=0.0,shade:=Color.WHITE,detail:=false):
 	if land.railway and land.railway.clear_radius(p.x,p.y)<3.35:return
 	var tile_size:=48.0 if kind=="horizon" else 26.0
 	if Woodland.HERBS.has(kind) or kind in ["lady","sword"]:tile_size=12.
@@ -372,6 +373,7 @@ func place(kind:String,p:Vector2,s:Vector3,angle:float,y_adjust:=0.0,shade:=Colo
 	var tile:=Vector2i((p/tile_size).floor())
 	var batch: Dictionary = groups.get_or_add(kind,{})
 	var items: Array=batch.get_or_add(tile,[])
+	if detail:items=colony_details.get_or_add(kind,{}).get_or_add(tile,[])
 	var pos:=land.at(p)+Vector3.UP*y_adjust
 	var orientation:=Basis(Vector3.UP,angle)
 	if kind.begins_with("pine_roots") or kind=="dead_tree_trunk0":
@@ -581,11 +583,28 @@ var tree_facing:=Vector3.ZERO
 var tree_size:=Vector2.ZERO
 var tree_fov:=0.
 
+var tree_draws:Array[MultiMeshInstance3D]=[]
+var tree_casters:Array[MultiMeshInstance3D]=[]
+var colony_patches:Array[Patch]=[]
+
+func set_low_spec(enabled:bool):
+	low_spec=enabled
+	if not low_spec and not models.has("sorrel"):Woodland.new().install(models)
+	for node in tree_draws:node.lod_bias=.33 if low_spec else .62
+	for node in tree_casters:node.visibility_range_end=45. if low_spec else 54.
+	# Only the colony buffers depend on this preset. Keep the same spatial
+	# index and let the next stream pass repopulate visible patches.
+	for patch in colony_patches:
+		_retire(patch)
+		patch.buffer=PackedFloat32Array()
+	stream_dirty=true
+
 func _tree_lod(node:MultiMeshInstance3D,items:Array,broad:bool):
 	var leave:=Vector2(48.,41.) if broad else Vector2(45.,39.)
 	var padding:=_padding(node,items)
 	quality_ranges[node]=leave+Vector2.ONE*padding
 	node.lod_bias=.33 if low_spec else .62
+	tree_draws.append(node)
 	_index_draw(node,items,leave)
 
 # Reuse the tree mask kernel for the short-range layers. Each of these
@@ -673,7 +692,6 @@ func _submit_trees(batch:TreeBatch,mask:int):
 func _batch():
 	var skyline_tiles:={}
 	for kind:String in groups:
-		if low_spec and Woodland.HERBS.has(kind) and not models.has(kind):continue
 		if kind.begins_with("far"):continue # Legacy duplicate pine transforms.
 		var pine:=kind.begins_with("pine") and kind.length()==5
 		var habitat:=Habitat.REACH.has(kind) and kind not in Habitat.TIMBER
@@ -706,6 +724,7 @@ func _batch():
 				shadow.multimesh=_instances(tree.caster,items)
 				shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 				shadow.visibility_range_end=45. if low_spec else 54.
+				tree_casters.append(shadow)
 				add_child(shadow)
 				for j in range(0,items.size(),2):
 					leaf_solver.include_tree(items[j],tree,items[j+1])
@@ -786,6 +805,7 @@ func _batch():
 			add_child(node)
 	CrownAtlas.install(self,skyline_tiles)
 	groups={}
+	colony_details.clear()
 
 func _aspen(p:Vector2,kind:int,s:float):
 	if p.x< -134. and p.y< -4. and p.y> -56.:s*=.35
@@ -1004,6 +1024,7 @@ class Patch:
 	var slot:=-1
 	var kind:String
 	var items:Array
+	var compact_size:=-1
 	var buffer:PackedFloat32Array
 	var ranges:Vector2
 	var node:MultiMeshInstance3D
@@ -1089,6 +1110,10 @@ func _register(kind:String,key:Vector2i,items:Array,buffer:=PackedFloat32Array()
 	if Woodland.HERBS.has(kind):
 		patch.fade_end=Vector2(1.,.68)*float(Woodland.HERBS[kind][2])
 	patch.items=items
+	if colony_details.has(kind) and colony_details[kind].has(key):
+		patch.compact_size=items.size()
+		patch.items.append_array(colony_details[kind][key])
+		colony_patches.append(patch)
 	patch.buffer=buffer
 	patch.ranges=STREAMED.get(kind,Vector2(53,38))
 	if Woodland.HERBS.has(kind):
@@ -1134,12 +1159,17 @@ func _attach_cover(patch:Patch,mesh:AABB)->bool:
 func _show_patch(patch:Patch):
 	var node:=patch.node
 	if not node:
+		# Low spec defers loading small herb meshes until they are needed.
+		if not models.has(patch.kind) or (low_spec and patch.compact_size==0):return
+		var items:=patch.items
+		if low_spec and patch.compact_size>0 and patch.buffer.is_empty():
+			items=items.slice(0,patch.compact_size)
 		node=MultiMeshInstance3D.new()
 		var compact:bool=ground_cover!=null and planner!=null and (clip_cover or patch.fade_end.x>0.)
 		if compact and patch.buffer.is_empty():
-			patch.buffer=ground_cover.pack_items(patch.items)
+			patch.buffer=ground_cover.pack_items(items)
 		if patch.buffer.is_empty():
-			node.multimesh=_instances(models[patch.kind],patch.items)
+			node.multimesh=_instances(models[patch.kind],items)
 		else:
 			var multi:=MultiMesh.new()
 			multi.transform_format=MultiMesh.TRANSFORM_3D
@@ -1157,14 +1187,14 @@ func _show_patch(patch:Patch):
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if patch.kind.begins_with("fern") or patch.kind.begins_with("flower"):node.lod_bias=.58
 		if Woodland.HERBS.has(patch.kind):node.lod_bias=.37
-		if Habitat.REACH.has(patch.kind):
-			node.lod_bias=.18 if low_spec else .49
-			if not low_spec and patch.kind=="Reedmace":
-				node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 		node.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
 		patch.node=node
 		if planner:resident[patch.slot]=1
 		add_child(node)
+	if Habitat.REACH.has(patch.kind):
+		node.lod_bias=.18 if low_spec else .49
+		if patch.kind=="Reedmace":
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if low_spec else GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	node.visibility_range_end=patch.ranges.y if lean_profile else patch.ranges.x
 	if patch.kind in ["spikes","yarrow"]:node.lod_bias=.06 if lean_profile else .29
 	if patch.kind=="heath":node.lod_bias=.19

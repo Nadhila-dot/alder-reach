@@ -8,7 +8,7 @@ Twenty-five years after escaping Mercy House, you return to Bellwether Island af
 
 Choose **Start** for a new single-player sandbox. Use **Load** to resume existing saves on their original routes. The sandbox has no mission gate. Explore on foot or drive the foundation’s 4×4. The first supply case is straight ahead, with the truck uphill. Check the field pack for a memory of the island.
 
-Choose **Settings → Survivor** to play as Finch or Rowan. Leave Settings with Back, then start or load any sandbox slot. Finch is the default. Your choice is saved on this device and keeps your progress, stats and inventory intact.
+Press **Tab → Game** in the sandbox to change graphics, daytime sky, survivor, title music volume, music playback and legacy horror. These choices share `preferences.cfg` with the title screen. Graphics and survivor changes take effect immediately. Switching between Finch and Rowan keeps your progress, stats and inventory intact. Sky changes during sunset or night take effect at dawn. Legacy horror only affects older free-roam saves.
 
 | Input | Action |
 | --- | --- |
@@ -35,7 +35,7 @@ Choose **Settings → Survivor** to play as Finch or Rowan. Leave Settings with 
 | Esc, then Backspace | Pause, then save and return to the menu |
 | Enter after death | Wake on shore the next dawn with your keepsakes |
 
-The dynamic HUD fades during exploration. Persistent mode shows values continuously. Minimal mode keeps danger warnings and nearby actions visible. In **Settings**, click **Interface** or **Keyboard**, or use Q and E to switch between them. Use up and down to select a row. Use left and right to change a value, click a setting or drag a slider. To reassign a shortcut, click it or press Enter, then press a free key. Esc cancels rebinding. Backspace resets shortcuts while Keyboard is open. These preferences live in `field.cfg` separately from journey slots.
+The dynamic HUD fades during exploration. Persistent mode shows values continuously. Minimal mode keeps danger warnings and nearby actions visible. In **Settings**, click **Game**, **Interface** or **Keyboard**, or use Q and E to switch categories. Use up and down to select a row. Use left and right to change a value, click a setting or drag a slider. To reassign a shortcut, click it or press Enter, then press a free key. Esc cancels rebinding. Backspace resets shortcuts while Keyboard is open. Interface and keyboard preferences live in `field.cfg` separately from journey slots.
 
 With a gamepad, Y opens the pack, View opens the map, left stick click opens Settings and LB reveals the HUD. In Settings, use LB or RB to switch categories and the D-pad to select and adjust values. In the pack use the D-pad to select, A to use, X to drop, RB to release, right stick click to eat, and B to go back. On the map, use the D-pad to pan, LB and RB to zoom, A to cycle markers and X to reset the view. In the world, D-pad down eats a ration. The train keeps moving in the pack and map.
 

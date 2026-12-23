@@ -49,7 +49,7 @@ func valid(i:int,k:int)->bool:
 	return k in SPARES or (i>=4 and k in [KEY_E,KEY_X,KEY_R])
 
 func bind(k:int):
-	var i:=focus-NAMES.size()
+	var i:=focus
 	if k==KEY_ESCAPE:
 		listening=false
 		hint=""
@@ -89,10 +89,10 @@ func translate(event:InputEvent,k:int,pack:bool,menu:bool)->int:
 	if k in [KEY_I,KEY_M,KEY_B,KEY_O] or (pack and k in DEFAULTS):return 0
 	return k
 
+func begin_bind():
+	listening=true
+	hint="Press a keyboard key or Esc to cancel."
+
 func change(delta:int):
-	if focus>=NAMES.size():
-		listening=true
-		hint="Press a keyboard key or Esc to cancel."
-		return
 	choices[focus]=wrapi(choices[focus]+delta,0,VALUES[focus].size())
 	save()

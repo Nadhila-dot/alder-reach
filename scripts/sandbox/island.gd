@@ -33,6 +33,7 @@ var clock:=0.
 var night:bool:
 	get:return clock>=DUSK
 var weather:=0
+var sky_at_dawn:=false
 var intro:=0.
 var pack:=false
 var chill:=0.
@@ -72,6 +73,7 @@ func setup(world,data:Dictionary):
 	day=data.get("day",1)
 	clock=fposmod(data.get("clock",0.),CYCLE)
 	weather=data.get("weather",game.session.weather if game.session else 0)
+	sky_at_dawn=data.get("sky_at_dawn",false)
 	player.restore(data.get("player",{}))
 	var loot:Array=data.get("loot",[])
 	var states:Array=data.get("states",[])
@@ -149,8 +151,10 @@ func snapshot()->Dictionary:
 		loot.append(c.kind)
 	var dropped:=[]
 	for c in drops:dropped.append([c.kind,c.point])
-	return {"train":train.snapshot(),"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
+	var data:={"train":train.snapshot(),"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
 		"states":states,"weather":weather}
+	if sky_at_dawn:data["sky_at_dawn"]=true
+	return data
 
 func spawn_drop(id:String,p:Vector2):
 	var c:=Cache.new()
@@ -242,9 +246,9 @@ func handle(event:InputEvent)->bool:
 			intro=0.
 		return true
 	if key==KEY_F3:
-		weather=(weather+1)%4
-		game.sky.weather(weather)
-		game.hud.notice("Sky   ·   "+preload("res://scripts/game_state.gd").WEATHER[weather])
+		const Skies=preload("res://scripts/game_state.gd").WEATHER
+		set_day_sky((weather+1)%Skies.size())
+		game.hud.notice(("Next dawn" if sky_at_dawn else "Sky")+"   ·   "+Skies[weather])
 		return true
 	return key in [KEY_N,KEY_J,KEY_G]
 
@@ -281,6 +285,12 @@ func hurt(amount:float):
 	impact=1.
 	player.health=maxf(0.,player.health-amount*(.2+.008*player.curse))
 
+func set_day_sky(mode:int):
+	weather=mode
+	# The sunset and night lighting take priority until the next dawn.
+	sky_at_dawn=clock>=DUSK-60.
+	light_cycle()
+
 func light_cycle():
 	var dusk:=smoothstep(DUSK-60.,DUSK,clock)
 	var darkness:=dusk*(1.-smoothstep(CYCLE-45.,CYCLE,clock))
@@ -293,7 +303,8 @@ func light_cycle():
 func dawn():
 	day+=1
 	clock=0.
-	weather=director.rng.randi_range(0,2)
+	if not sky_at_dawn:weather=director.rng.randi_range(0,2)
+	sky_at_dawn=false
 	director.clear()
 	chime.stop()
 	quiet=false

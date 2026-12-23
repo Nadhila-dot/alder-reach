@@ -1,7 +1,12 @@
 extends Node
 
+const Haunting=preload("res://scripts/roaming.gd")
+# The title buttons follow this order. The field menu presents graphics first.
+enum Option { VOLUME, MUSIC, GRAPHICS, SKY, HORROR, SURVIVOR }
+const OPTION_LABELS=["Volume","Music","Graphics","Sky","Legacy horror","Survivor"]
+enum Graphics { ADAPTIVE, FULL, PERFORMANCE, CINEMATIC, LOW_SPEC }
 const QUALITY=["Adaptive","Full","Performance","Cinematic","Low spec"]
-const LOW_SPEC:=4
+const LOW_SPEC:=Graphics.LOW_SPEC
 const WEATHER=["Golden hour","Midday","Overcast","Sunset"]
 const FIELDS=["here","walker","driving","yaw","pitch","view_yaw","zoom","clues","sandbox_data","survival_data","mercy_data"]
 var directory:="user://"
@@ -33,7 +38,7 @@ func _ready():
 	if file.load(directory.path_join("preferences.cfg"))==OK:
 		quality=clampi(file.get_value("video","quality",quality),0,QUALITY.size()-1)
 		weather=clampi(file.get_value("video","weather",0),0,3)
-		horror=clampi(file.get_value("play","horror",0),0,preload("res://scripts/roaming.gd").MODES.size()-1)
+		horror=clampi(file.get_value("play","horror",0),0,Haunting.MODES.size()-1)
 		var choice := str(file.get_value("play", "survivor", SURVIVORS[0]))
 		survivor = choice if choice in SURVIVORS else SURVIVORS[0]
 		music_muted=file.get_value("audio","muted",false)
@@ -67,6 +72,26 @@ func quit_game():
 func _exit_tree():
 	music.stop()
 	music.stream=null
+
+func option_value(id:int)->String:
+	match id:
+		Option.VOLUME:return "%d%%"%roundi(volume*100.)
+		Option.MUSIC:return "Disabled" if music_muted else "Enabled"
+		Option.GRAPHICS:return QUALITY[quality]
+		Option.SKY:return WEATHER[weather]
+		Option.HORROR:return Haunting.MODES[horror]
+		Option.SURVIVOR:return survivor.capitalize()
+	return ""
+
+func change_option(id:int,step:int,volume_step:=.1,activate:=false):
+	match id:
+		Option.VOLUME:
+			set_music_volume_linear(0. if activate and volume>=1. else clampf(volume+step*volume_step,0.,1.))
+		Option.MUSIC:set_music_muted(not music_muted)
+		Option.GRAPHICS:quality=wrapi(quality+step,0,QUALITY.size())
+		Option.SKY:weather=wrapi(weather+step,0,WEATHER.size())
+		Option.HORROR:horror=wrapi(horror+step,0,Haunting.MODES.size())
+		Option.SURVIVOR:survivor=SURVIVORS[wrapi(SURVIVORS.find(survivor)+step,0,SURVIVORS.size())]
 
 func save_settings():
 	var file:=ConfigFile.new()
