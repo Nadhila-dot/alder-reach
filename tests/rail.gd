@@ -204,7 +204,7 @@ func run():
 	check(spun and t.coal==10,"Wheel slip and firing while moving")
 	check(vented and trailing,"Cylinder drains on launch and a darker wake under load")
 	check(peak_clouds>0 and peak_clouds<exhaust.LIMIT,"Puffs fit the fixed pool")
-	check(peak>=49.99 and peak<=50.01 and tip>.26 and tip<=t.MAX_ROLL,"Turbo and bounded corner lift")
+	check(peak>=49.99 and peak<=50.01 and tip>.26 and tip<=t.MAX_ROLL,"Boost and bounded corner lift")
 	check(t.engine.cab.parts.Boiler.global_basis.get_scale().is_equal_approx(Vector3.ONE),"Boiler at authored scale")
 	print("Bridge probes ",spans,"  Peak km/h ",peak,"  Lean degrees ",rad_to_deg(tip))
 	check(not t.track.stream.visible,"Tower shuts off after leaving")
@@ -223,7 +223,20 @@ func run():
 	wheel.pressed=true
 	var radius:float=t.orbit_distance
 	s.handle(wheel)
+	check(is_equal_approx(t.regulator,.1) and t.orbit_distance==radius,"Exterior wheel opens steam without zooming")
+	wheel.alt_pressed=true
+	s.handle(wheel)
+	check(is_equal_approx(t.regulator,.1),"Zoom keeps the regulator in place")
+	wheel.alt_pressed=false
 	check(t.orbit_distance<radius and t.orbit_distance>=5.,"Zoom in from the tender")
+	var pan:=InputEventPanGesture.new()
+	pan.delta=Vector2(0,-4)
+	s.handle(pan)
+	check(is_equal_approx(t.regulator,.2),"Trackpad opens the regulator")
+	press(s,KEY_MINUS)
+	check(is_equal_approx(t.regulator,.1),"Key closes one notch")
+	for i in 12:press(s,KEY_EQUAL)
+	check(t.regulator==1. and t.lever==0,"Regulator stops at full steam without changing direction")
 	s.save()
 	check(state.load_slot(0),"Load the rolling save")
 	var saved:Dictionary=state.save.get_value("trip","sandbox_data")
@@ -248,7 +261,7 @@ func run():
 	world.set_physics_process(false)
 	s=world.sandbox
 	t=s.train
-	check(t.snapshot()==saved.train and t.speed==0. and t.lever==0,"Reload aboard, parked in neutral")
+	check(t.snapshot()==saved.train and t.speed==0. and t.lever==0 and t.regulator==0.,"Reload aboard, parked in neutral")
 	# A normal departure with the banked fire must slip even below the old
 	# pressure threshold, then regain traction without another burst.
 	t.pressure=91.
@@ -272,12 +285,23 @@ func run():
 	press(s,KEY_E)
 	world.update_camera(.016)
 	check(t.walking and t.cab,"Return to walking")
-	var regulator:Node3D=t.engine.cab.parts.Regulator
-	world.camera.look_at(regulator.to_global(Vector3(0,.208,.185)))
-	check(t.aimed_control()=="Regulator","Aim at the projecting grip")
+	var reverser:Node3D=t.engine.cab.parts.Regulator
+	world.camera.look_at(reverser.to_global(Vector3(0,.208,.185)))
+	check(t.aimed_control()=="Reverser","Aim at the projecting grip")
 	s.handle(click)
 	for i in 24:t.advance(1./30.)
-	check(t.lever==1 and t.speed>0. and regulator.rotation.z< -1.,"Click once for forward in walk mode")
+	check(t.lever==1 and t.speed==0. and reverser.rotation.z< -1.,"Reverser alone admits no steam")
+	var grip:Node3D=t.engine.cab.steam_grip
+	world.camera.look_at(grip.to_global(Vector3(0,.208,.185)))
+	check(t.aimed_control()=="Steam","Aim at the independent brass regulator")
+	s.handle(click)
+	check(is_equal_approx(t.regulator,.1) and t.lever==1,"Brass handle opens one notch")
+	for i in 5:s.handle(wheel)
+	wheel.button_index=MOUSE_BUTTON_WHEEL_DOWN
+	s.handle(wheel)
+	check(is_equal_approx(t.regulator,.5) and t.lever==1,"Scroll meters steam in either direction")
+	for i in 24:t.advance(1./30.)
+	check(t.speed>0. and absf(grip.rotation.z)<.01,"Half-open regulator moves the train and grip")
 	press(s,KEY_C)
 	world.update_camera(.016)
 	var survivor=s.foot_view.actor
@@ -286,12 +310,14 @@ func run():
 	t.walk_cab(.23,Vector2.RIGHT)
 	world.update_camera(.016)
 	check(survivor.global_position.distance_to(old_position)>.1,"Walk the survivor around the moving cab")
-	for menu in [KEY_M,KEY_I]:
+	for menu in [KEY_M,KEY_I,KEY_TAB]:
 		press(s,menu)
 		var entry_speed:float=t.speed
 		var feet:Vector2=t.foot
 		var before:Vector2=s.actor()
 		press(s,KEY_1)
+		s.handle(wheel)
+		check(is_equal_approx(t.regulator,.5),"Menu consumes wheel input")
 		for i in 30:
 			t.advance(1./30.)
 			world.update_camera(1./30.)
@@ -302,18 +328,25 @@ func run():
 		press(s,menu)
 	press(s,KEY_C)
 	world.update_camera(.016)
-	world.camera.look_at(regulator.to_global(Vector3(0,.208,.185)))
+	for i in 150:t.advance(1./30.)
+	check(absf(t.speed*3.6-17.5)<1.,"Half steam holds a lower cruise")
+	press(s,KEY_R)
+	for i in 100:t.advance(1./30.)
+	check(absf(t.speed*3.6-25.)<1.,"Boost respects regulator setting")
+	press(s,KEY_R)
+	world.update_camera(.016)
+	world.camera.look_at(reverser.to_global(Vector3(0,.208,.185)))
 	click.button_index=MOUSE_BUTTON_RIGHT
 	s.handle(click)
 	t.advance(.02)
 	check(t.lever==-1 and t.braking and t.speed>0.,"Opposite selection brakes first")
 	for i in 66:t.advance(1./30.)
-	check(t.speed<0. and regulator.rotation.z>1.,"Reverse latches after stopping")
+	check(t.speed<0. and reverser.rotation.z>1.,"Reverse latches after stopping")
 	press(s,KEY_2)
-	check(t.lever==0 and t.throttle==0.,"Neutral cuts power")
+	check(t.lever==0 and t.throttle==0. and is_equal_approx(t.regulator,.5),"Neutral cuts power")
 	press(s,KEY_3)
 	press(s,KEY_SPACE)
-	check(t.lever==0,"Brake cancels a latched selection")
+	check(t.lever==0 and t.regulator==0.,"Brake cancels a latched selection")
 	for i in 60:t.drive(1./30.,0.,true)
 	# Return to the saved dismount point for the remaining checks.
 	t.distance=start

@@ -3,6 +3,7 @@ const Fabrication=preload("res://scripts/fabrication.gd")
 const AXLE=1.24
 const TRACK=.89
 const RADIUS=.436
+const STEER_LOCK=.42
 const STEP_HEIGHT=.62
 const HALF_WIDTH=1.
 const MAX_GRADE=4.5 # rise / run, about 77 degrees
@@ -278,7 +279,7 @@ func _trail():
 func animate(speed:float,steer:float,braking:bool,gravel:bool,dt:float):
 	rear.emission_energy_multiplier=3.4 if braking else .57
 	for tire in tires:
-		tire.rotation.y=-steer*.42 if tire.position.z<0 else 0.
+		tire.rotation.y=-steer*STEER_LOCK if tire.position.z<0 else 0.
 		tire.rotation.x-=speed*dt/RADIUS
 	body.rotation.z=lerpf(body.rotation.z,.036*steer*speed/16,dt*7.)
 	body.rotation.x=lerpf(body.rotation.x,-.044 if braking and speed>.5 else 0.,dt*6)

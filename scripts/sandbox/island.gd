@@ -19,7 +19,7 @@ const NAMES={"Tide":"Tide locket","Ember":"Ember seal","Pearl":"Pearl star","Rat
 var game
 var player:=Survivor.new()
 var director:=preload("res://scripts/sandbox/director.gd").new()
-var display:=preload("res://scripts/sandbox/display.gd").new()
+var display=preload("res://scripts/sandbox/field/field.tscn").instantiate()
 var foot_view:=preload("res://scripts/characters/foot_view.gd").new()
 var hand:=preload("res://scripts/sandbox/reach.gd").new()
 var cases:Array[Cache]=[]
@@ -48,6 +48,7 @@ var ready_to_play:=false
 func setup(world,data:Dictionary):
 	game=world
 	display.island=self
+	game.hud.add_child(display)
 	var rng:=RandomNumberGenerator.new()
 	rng.randomize()
 	director.rng.randomize()
@@ -192,8 +193,11 @@ func nearest()->Cache:
 		distance=d
 	return best
 
+func menu_open()->bool:
+	return pack or game.hud.large or display.settings
+
 func blocked()->bool:
-	return train.riding or train.on_ladder or player.health<=0. or hand.visible or pack or game.hud.large
+	return train.riding or train.on_ladder or player.health<=0. or hand.visible or menu_open()
 
 func handle(event:InputEvent)->bool:
 	var key:=0
@@ -210,31 +214,15 @@ func handle(event:InputEvent)->bool:
 			save()
 		return key!=KEY_ESCAPE
 	if hand.visible:return key!=KEY_ESCAPE
-	if key==KEY_ESCAPE and (pack or game.hud.large):
-		pack=false
-		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-		game.hud.large=false
-		return true
-	if key==KEY_I or key==KEY_M:
-		game.hud.visible=true
-		pack=key==KEY_I and not pack
-		game.hud.large=key==KEY_M and not game.hud.large
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if pack else Input.MOUSE_MODE_CAPTURED
-		display.open_time=0.
-		display.feedback=""
-		display.hot=-1
-		intro=0.
-		return true
-	if pack:
-		display.manage(event,key)
-		return true
+	key=display.command(event,key)
+	if key<0:return true
 	if game.jumping and key in [KEY_F,KEY_E]:return true
 	if not game.hud.large and train.handle(event,key):return true
 	if not game.driving and not game.hud.large and foot_view.handle(event,key):return true
 	if key==KEY_B:
 		game.hud.notice("Ate a ration" if player.eat() else ("Already full" if player.food else "No rations"))
 		return true
-	if pack or game.hud.large:return true
+	if menu_open():return true
 	if key==KEY_SPACE and not game.driving:
 		game.jump()
 		return true
@@ -355,6 +343,8 @@ func advance(dt:float):
 		if hand.visible:hand.advance(1.)
 		director.clear()
 		pack=false
+		display.settings=false
+		display.prefs.listening=false
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		game.hud.large=false
 		game.hud.visible=true

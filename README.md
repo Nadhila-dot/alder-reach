@@ -18,15 +18,28 @@ Choose **Settings → Survivor** to play as Finch or Rowan. Leave Settings with 
 | E | Open a case, then press again to take its contents. Also picks up loose items. |
 | Space on foot | Jump. Move toward the open flatbed or a closed supply case and release movement over the top. |
 | Move into a climbable rock or steep slope | Scramble up automatically |
-| I, M | Field pack, island map |
+| I, M | Open Inventory or Map directly. Press the same key or Esc to return to play. |
+| 1, 2, 3, 4 in the pack | Show all items, keepsakes, supplies or the ward circle. On a controller, LB cycles categories. The keepsake view includes the survivor’s memory. |
+| O | Reveal status values, shortcuts and the keepsake objective for five seconds. Hold to keep visible. On No. 28 this recalls the train guide and instrument readings. |
+| Drag or WASD on the map | Pan when zoomed in. Use the wheel, pinch or + and − to zoom. |
+| Click a map symbol or press E | Inspect a marker. Click a landmark, vehicle or water tower to locate it. Supply case selects the nearest available case. F centers the map on the player. Space resets the view. |
+| Tab | Open Settings from play, Inventory or Map. Tab or Esc closes Settings. |
 | Click or arrow keys | Select a stack in the pack |
 | E or double-click | Bind one keepsake or eat a selected ration |
-| R in the pack | Unbind the last keepsake. Click a filled socket to release that specific one. |
+| R in the pack | Unbind the last keepsake. In the ward circle, click a filled socket to release that specific one. |
 | X or right-click | Drop one loose item on foot. Press E outside the pack to retrieve it. |
 | B | Eat one ration |
 | F, Space, R | Enter or leave the 4×4, brake, recover to a road |
+| Esc | Pause or resume. Click a menu item or use the arrow keys and Enter. |
+| Esc, then C | View controls from the pause menu. Esc goes back. |
 | Esc, then Backspace | Pause, then save and return to the menu |
 | Enter after death | Wake on shore the next dawn with your keepsakes |
+
+The dynamic HUD fades during exploration. Persistent mode shows values continuously. Minimal mode keeps danger warnings and nearby actions visible. In **Settings**, click **Interface** or **Keyboard**, or use Q and E to switch between them. Use up and down to select a row. Use left and right to change a value, click a setting or drag a slider. To reassign a shortcut, click it or press Enter, then press a free key. Esc cancels rebinding. Backspace resets shortcuts while Keyboard is open. These preferences live in `field.cfg` separately from journey slots.
+
+With a gamepad, Y opens the pack, View opens the map, left stick click opens Settings and LB reveals the HUD. In Settings, use LB or RB to switch categories and the D-pad to select and adjust values. In the pack use the D-pad to select, A to use, X to drop, RB to release, right stick click to eat, and B to go back. On the map, use the D-pad to pan, LB and RB to zoom, A to cycle markers and X to reset the view. In the world, D-pad down eats a ration. The train keeps moving in the pack and map.
+
+The island map keeps north at the top. With **Your position** selected, the red compass needle shows which way you’re looking. Select another marker to see its bearing and straight-line distance. Hover over a symbol for its name and distance. The map draws contours every four metres from the island’s graded terrain. Roads, track and markers use live game positions. With the Bellwether cache available, run `godot --headless --script res://art/field_survey.gd -- --baked` to rebake the shoreline and scroll textures.
 
 Daylight lasts six minutes and night lasts four. Watch your hunger. Starvation costs health, while a full stomach restores it slowly. Food cases restock at dawn. There are three copies each of Tide, Ember and Pearl. The first seven keepsakes each remove 12 curse points. The last two remove two points each. Bind three of the same kind in the ward circle to halve the remaining curse. Bound items still count toward base protection and must be released before dropping. Less curse reduces supernatural damage and gives you longer breaks between encounters. Watch the Relative and keep away from the false bell.
 
@@ -34,25 +47,30 @@ The bow and shiv are collectibles only. Multiplayer, building, crafting and vehi
 
 ## Bellwether Railway
 
-Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2-8-0 with four coupled driving axles. Its coal tender sits beneath the water tower. Press **F** at the side steps. The red lever between the gauges stays where you set it while you walk, check the map or use your pack. The 1.10 km circuit appears on the map. Footsteps and 4×4 tyres ride over the sleepers and rail heads. Keep the line clear when parking the truck.
+Walk inland past the first supply case to Bellwether Quay. No. 28 is a compact 2-8-0 with four coupled driving axles. Its coal tender sits beneath the water tower. Press **F** at the side steps. Select forward with **3**, then scroll up to open the regulator. The red reverser and brass regulator stay where you set them while you walk, check the map or use your pack. The 1.10 km circuit appears on the map. Footsteps and 4×4 tyres ride over the sleepers and rail heads. Keep the line clear when parking the truck.
 
 | Control | Action |
 | --- | --- |
 | F | Board or leave when stopped. Stand at the tower ladder to grab it instead. |
-| Red lever | Aim at the grip. Left-click for forward or right-click for reverse. Repeat the same click or middle-click for neutral. |
+| Red reverser | Aim at the grip. Left-click for forward or right-click for reverse. Repeat the same click or middle-click for neutral. |
 | 1 / 2 / 3 | Select reverse, neutral (coast) or forward from either camera. Reversing under power brakes to a stop first. |
+| Wheel up / down or + / − | Raise or lower the regulator in either view. One wheel notch changes steam by 10%. Left-click the brass lever to open it, right-click to close it or middle-click to shut it completely. |
 | WASD, mouse | Walk and look around the cab. Click the brake wheel, boost valve, whistle pull or fire doors. |
 | E | Switch between walking and leaning out the driver's window. |
 | M / I | Open the map or field pack. The train keeps moving. The map tracks No. 28 and shows the lever position and speed. |
-| R | Toggle turbo. Cruise at about 35 km/h or reach 50 km/h under boost. The body tips outward through fast bends and settles as you slow. |
-| Space | Return to neutral and hold to brake. A tap releases the latched brake wheel. Hard braking can lock the drivers and throw sparks. |
-| C / Hold Shift | Switch between the cab and an exterior orbit. Scroll to zoom outside. Hold Shift at the window to look back inside. |
+| R | Toggle steam boost. At full pressure, half throttle gives about 17.5 km/h or 25 km/h with boost. Full throttle gives 35 or 50 km/h. The body tips outward through fast bends and settles as you slow. |
+| Space | Shut the regulator, return to neutral and hold to brake. A tap releases the latched brake wheel. Hard braking can lock the drivers and throw sparks. |
+| C / Hold Shift | Switch between the cab and an exterior orbit. Use Alt + wheel to zoom outside. Hold Shift at the window to look back inside. |
 | H / G | Whistle or ring the bell. |
 | X / T | Open the fire doors or shovel coal while moving. Each shovelful lowers the coal pile and raises fire temperature and steam pressure over time. |
 | V while stopped | Fill water and replenish 12 shovels of coal under the quay spout. Elsewhere, use reserve water to bring a low tank up to 20%. |
 | W / S on the tower ladder | Climb or descend. Use E at the top to refill a lined-up tender. Press F to descend automatically. |
 
 Watch the cylinder drains vent as you pull away. The exhaust thickens under power and hangs over the track on bends. Listen for the change from wheel slip to a steady rumble and the paired strikes at each rail joint.
+
+The large dial reads ground speed in either direction. The regulator window shows throttle percentage. The arrow beneath it shows direction, with N for neutral. The red graduation marks 35 km/h. Opening the boost valve lights the Boost indicator. Clockwise from the top, the four small gauges show steam pressure, water, fire and coal. Low pressure, low water and an empty coal bunker turn their readings red. In Minimal mode, press O to reveal the small gauges and controls.
+
+The sandbox 4×4 uses a nickel speedometer with a 0–100 km/h scale. Its window shows high or low range (4H or 4L), with D, N or R for the direction of travel. Clockwise from the top, the small dials show wheel RPM, steering angle, pitch and roll. Positive pitch means nose up. L and R indicate the direction of steering or lean.
 
 The centre lamp lights the track automatically at night. The flat wagon and open goods wagon follow the tender. Cargo handling is planned. Saves keep coal, heat, pressure, water and the current firing cycle. The engine loads at rest in neutral. Older route saves return to Bellwether Quay.
 

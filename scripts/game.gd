@@ -122,7 +122,13 @@ func _ready():
 	camera.fov=62.
 	camera.attributes=lens
 	add_child(camera)
-	add_child(hud)
+	if sandbox:
+		var layer:=CanvasLayer.new()
+		layer.name="FieldInterface"
+		layer.layer=0
+		add_child(layer)
+		layer.add_child(hud)
+	else:add_child(hud)
 	hud.setup(self,cache)
 	align_car(1.)
 	if session:
@@ -202,7 +208,12 @@ func set_horror(mode:int):
 
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
-	if sandbox and sandbox.handle(event):return
+	var code:=0
+	if event is InputEventKey and event.pressed and not event.echo:code=event.physical_keycode
+	if sandbox and paused:
+		code=sandbox.display.pause_command(event,code)
+		if code not in [KEY_ESCAPE,KEY_Q,KEY_BACKSPACE,KEY_F2]:return
+	elif sandbox and sandbox.handle(event):return
 	if roaming and roaming.reading:
 		if event is InputEventKey and event.pressed and not event.echo:
 			roaming.journal_key(event.physical_keycode)
@@ -217,8 +228,8 @@ func _unhandled_input(event:InputEvent):
 				else:hud.notice("Save failed")
 		return
 	if mercy and not paused and mercy.input(event):return
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
+	if code:
+		match code:
 			KEY_N:
 				if survival or sandbox:return
 				var mode:int=roaming.mode if roaming else 0
@@ -269,7 +280,7 @@ func _unhandled_input(event:InputEvent):
 				if paused:
 					if session:session.quit_game()
 					else:get_tree().quit()
-	if event is InputEventMouseButton and event.pressed:
+	if not code and event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_LEFT:_pause(false)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=maxf(5.6,zoom-.48)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(10.,zoom+.48)

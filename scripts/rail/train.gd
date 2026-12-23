@@ -20,7 +20,9 @@ var foot:=Vector2(.12,4.21)
 var stride:=0.
 var cab_velocity:=Vector2.ZERO
 var cab_facing:=0.
-# The lever stays put when the driver steps away. Never restore power from a save.
+# Both handles stay set when the driver steps away. Never restore power from a save.
+const STEAM_STEP=.1
+var regulator:=0.
 var lever:=0
 var walking:=false
 var hatch_open:=false
@@ -151,6 +153,7 @@ func set_view(inside:bool):
 
 func board():
 	riding=true
+	regulator=0.
 	lever=0
 	cab_facing=0.
 	cab_velocity=Vector2.ZERO
@@ -225,24 +228,33 @@ func aimed_control()->String:
 	if forward.z>-.08:return ""
 	# The enamel grip projects beyond the faceplate, especially at a steep
 	# viewing angle. Pick its actual length before testing the panel behind it.
-	var grip:Node3D=engine.cab.parts.Regulator
-	var start:=grip.transform*Vector3(0,.208,.048)
-	var tip:=grip.transform*Vector3(0,.208,.207)
-	var pair:=Geometry3D.get_closest_points_between_segments(origin,origin+forward*4.,start,tip)
-	if pair[0].distance_to(pair[1])<.055:return "Regulator"
+	for grip in [engine.cab.parts.Regulator,engine.cab.steam_grip]:
+		var start:Vector3=grip.transform*Vector3(0,.208,.048)
+		var tip:Vector3=grip.transform*Vector3(0,.208,.207)
+		var pair:=Geometry3D.get_closest_points_between_segments(origin,origin+forward*4.,start,tip)
+		if pair[0].distance_to(pair[1])<.055:return "Steam" if grip==engine.cab.steam_grip else "Reverser"
 	var p:=origin+forward*((2.52-origin.z)/forward.z)
 	var xy:=Vector2(p.x,p.y)
 	if absf(p.x)<.33 and absf(p.y-1.739)<.17:return "Fire doors"
 	if xy.distance_to(Vector2(.625,1.845))<.2:return "Brake"
 	if xy.distance_to(Vector2(-.799,2.594))<.19:return "Whistle"
-	if xy.distance_to(Vector2(0,2.349))<.096:return "Turbo"
-	if xy.distance_to(Vector2(0,2.081))<.264:return "Regulator"
+	if xy.distance_to(Vector2(0,2.349))<.096:return "Boost"
+	if xy.distance_to(Vector2(0,2.081))<.264:return "Reverser"
 	return ""
 
 func set_lever(setting:int):
 	lever=clampi(setting,-1,1)
 	if throttle*lever<=0.:throttle=0.
 	handbrake=false
+
+func adjust_steam(steps:float):
+	regulator=clampf(regulator+steps*STEAM_STEP,0.,1.)
+	if is_zero_approx(regulator):regulator=0.
+
+func scroll(steps:float,zoom:bool):
+	if zoom:
+		if not cab:orbit_distance=clampf(orbit_distance-.55*steps,5.,14.)
+	else:adjust_steam(steps)
 
 func handle(event:InputEvent,key:int)->bool:
 	if on_ladder:
@@ -270,12 +282,22 @@ func handle(event:InputEvent,key:int)->bool:
 	if event is InputEventMouseMotion:
 		look-=event.relative.x*.003
 		pitch=clampf(pitch-event.relative.y*.003,-1.4,1.16 if cab else .1)
-	if not cab and event is InputEventMouseButton and event.pressed:
-		if event.button_index==MOUSE_BUTTON_WHEEL_UP:orbit_distance=maxf(5.,orbit_distance-.55)
-		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:orbit_distance=minf(14.,orbit_distance+.55)
+	if event is InputEventPanGesture:
+		scroll(-event.delta.y*.25,event.alt_pressed)
+		return true
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		var step:float=event.factor if event.factor>0. else 1.
+		scroll(step if event.button_index==MOUSE_BUTTON_WHEEL_UP else -step,event.alt_pressed)
+		return true
 	if cab and event is InputEventMouseButton and event.pressed:
 		var target:=aimed_control()
-		if target=="Regulator":
+		if target=="Steam":
+			match event.button_index:
+				MOUSE_BUTTON_LEFT:adjust_steam(1.)
+				MOUSE_BUTTON_RIGHT:adjust_steam(-1.)
+				MOUSE_BUTTON_MIDDLE:regulator=0.
+			return true
+		if target=="Reverser":
 			match event.button_index:
 				MOUSE_BUTTON_LEFT:set_lever(0 if lever==1 else 1)
 				MOUSE_BUTTON_RIGHT:set_lever(0 if lever==-1 else -1)
@@ -286,11 +308,14 @@ func handle(event:InputEvent,key:int)->bool:
 			"Fire doors":key=KEY_X
 			"Whistle":key=KEY_H
 			"Brake":
+				regulator=0.
 				lever=0
 				handbrake=not handbrake
-			"Turbo":key=KEY_R
+			"Boost":key=KEY_R
 	match key:
 		KEY_F:leave()
+		KEY_EQUAL,KEY_PLUS,KEY_KP_ADD:adjust_steam(1.)
+		KEY_MINUS,KEY_KP_SUBTRACT:adjust_steam(-1.)
 		KEY_1:set_lever(-1)
 		KEY_2:set_lever(0)
 		KEY_3:set_lever(1)
@@ -311,12 +336,15 @@ func handle(event:InputEvent,key:int)->bool:
 		KEY_X:
 			if stoking==0.:hatch_open=not hatch_open
 		KEY_R:turbo=not turbo
-		KEY_SPACE:set_lever(0)
+		KEY_SPACE:
+			regulator=0.
+			set_lever(0)
 		KEY_V:fill()
 		KEY_ESCAPE,KEY_F2,KEY_F3,KEY_B:return false
 	return true
 
 func park():
+	regulator=0.
 	lever=0
 	cab_velocity=Vector2.ZERO
 	riding=false
@@ -393,13 +421,18 @@ func drive(dt:float,power:float,stop:bool):
 		speed=move_toward(speed,0.,dt*6.4)
 	else:
 		var slope:float=engine.basis.z.normalized().y
-		var acceleration:float=(3.75 if turbo else 2.46) if power!=0. else .63
+		# The regulator meters both tractive effort and attainable speed.
+		# Closing it lets the consist coast. Only the brake stops it quickly.
+		var acceleration:=.63
+		if absf(target)>absf(speed):
+			acceleration=lerpf(.45,1.68 if turbo else 1.36,absf(throttle))
 		speed=move_toward(speed,target,dt*acceleration*(1.-.76*slip))
 		speed+=slope*dt*minf(3.,absf(speed))
 	speed=clampf(speed,-TOP_SPEED,TOP_SPEED)
 	if crossing_blocked(old,speed*dt):
 		speed=0.
 		throttle=0.
+		regulator=0.
 		handbrake=true
 		lever=0
 		island.game.hud.notice("4×4 on the line    /    Move the truck")
@@ -426,7 +459,7 @@ func drive(dt:float,power:float,stop:bool):
 
 func advance(dt:float):
 	var game=island.game
-	var menus:bool=island.pack or game.hud.large
+	var menus:bool=island.menu_open()
 	if on_ladder and not menus:
 		climb_step(dt,-1. if descending else game.key(KEY_W,KEY_UP)-game.key(KEY_S,KEY_DOWN))
 	if riding:
@@ -439,10 +472,11 @@ func advance(dt:float):
 				game.key(KEY_S,KEY_DOWN)-game.key(KEY_W,KEY_UP)))
 		var stop:=handbrake or (not menus and Input.is_physical_key_pressed(KEY_SPACE))
 		if stop:
+			regulator=0.
 			lever=0
 			throttle=0.
 		# A direct reversal brakes to a standstill before admitting steam.
-		drive(dt,lever,stop or speed*lever<0.)
+		drive(dt,lever*regulator,stop or speed*lever<0.)
 	elif stoking>0. or heat>BASE_FIRE:tend_fire(dt)
 	pose(dt)
 
@@ -531,45 +565,6 @@ func camera(cam:Camera3D):
 
 func lever_label()->String:
 	return ["REV","N","FWD"][lever+1]
-
-func hud(ui,m:Vector2):
-	var at:=Vector2(m.x,m.y*2.-36.)
-	if on_ladder:
-		var help:="W / S   Climb     F   Descend"
-		if climb>=1.:help="E   Supply tender     F   Descend" if at_tower() else "Tender away     F   Descend"
-		ui.text(help,at,16,ui.BONE,true)
-		return
-	var status:="STOPPED"
-	if absf(speed)>.05:status="REVERSE" if speed<0. else "FORWARD"
-	if turbo and lever!=0:status="TURBO"
-	if braking:status="SLIDE" if locked else "BRAKE"
-	if slip>.08:status="WHEELSLIP"
-	var line:="1  Reverse    2  Neutral    3  Forward    Space  Brake    C  View"
-	if controls<=0.:
-		line="WASD  Walk    Space  Brake    T  Coal    R  Turbo    C  View" if walking else "Space  Brake    T  Coal    R  Turbo    H  Whistle    G  Bell    C  View"
-	line+="    E  Window" if walking else "    E  Walk"
-	if absf(speed)<.12:
-		line+="    F  Leave"
-		if at_tower():line+="    V  Refill"
-	elif not walking and cab and controls>0.:line+="    Shift  Controls"
-	if water<10.:line="Low water    ·    Stop and press V for reserve water"
-	elif stoking>0.:line="Firing    /    %d shovels left"%coal
-	elif absf(speed)<3. and not at_tower() and absf(wrapf(distance,-route.length*.5,route.length*.5))<7.:
-		var offset:=wrapf(distance,-route.length*.5,route.length*.5)
-		line="Water tower    /    %s %.1f m"%["Reverse" if offset>0. else "Forward",absf(offset)]
-	elif handbrake:line="Space   Release handbrake"
-	elif absf(roll)>.124:line="Hold on     /     Space   Brake"
-	if cab:
-		var target:=aimed_control()
-		ui.h.draw_circle(m,2.,ui.GOLD if target else ui.BONE)
-		if target=="Regulator":
-			var left:="Neutral" if lever==1 else "Forward"
-			var right:="Neutral" if lever==-1 else "Reverse"
-			ui.text("Lever     /     Left click  "+left+"     Right click  "+right,m+Vector2(0,69),14,ui.GOLD,true)
-		elif target:ui.text("Click   "+target,m+Vector2(0,28),14,ui.BONE,true)
-	ui.text(line,at+Vector2(0,15),14,ui.BONE,true)
-	var setting:=lever_label()
-	ui.text("LEVER  %s    /    %s    /    %02d km/h    /    %d psi    /    %d%% water    /    %d%% fire    /    Coal ×%d"%[setting,status,roundi(absf(speed)*3.6),roundi(pressure),ceili(water),roundi(heat*100.),coal],at-Vector2(0,8),15,ui.GOLD,true)
 
 func mute(value:bool):
 	sounds.mute(value)
