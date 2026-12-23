@@ -12,7 +12,7 @@ func location(label:String):
 	t.pose(0.)
 	t.board()
 	game.update_camera(DT)
-	if t.aimed_control()!="Regulator":
+	if t.aimed_control()!="Reverser":
 		push_error(who+" boarding aim "+t.aimed_control())
 		failed=true
 	if who=="finch":
@@ -23,6 +23,7 @@ func location(label:String):
 	await record("boots")
 	t.set_view(true)
 	t.set_lever(1)
+	t.adjust_steam(7.)
 	for i in 25:
 		t.advance(DT)
 		game.update_camera(DT)
