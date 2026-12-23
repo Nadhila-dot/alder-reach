@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="1152" viewBox="-200 -200 400 400">
+<g fill="none" stroke="white" stroke-width=".72">
+<circle r="155"/><circle r="151"/><circle r="161" stroke-width="6" stroke-dasharray=".65 3.565"/><circle r="163" stroke-width="12" stroke-dasharray="1 20.336"/>
+<circle r="148" stroke-dasharray=".8 2.3"/><circle r="141"/><circle r="139"/><circle r="103" stroke-dasharray="2 3"/>
+<circle r="94"/><circle r="91"/><circle r="82" stroke-width="6" stroke-dasharray=".6 2.26"/>
+<path d="M0 -175L151.55 87.5H-151.55ZM0 175L151.55 -87.5H-151.55Z" opacity=".7"/>
+<g id="sector">
+<path d="M0 182L-7 141 -32 104 -79 92 -80 46 -119 20 -182 0 -119 -20 -80 -46 -79 -92 -32 -104 -7 -141 0 -182 7 -141 32 -104 79 -92 80 -46 119 -20 182 0 119 20 80 46 79 92 32 104 7 141Z" opacity=".75"/>
+<path d="M-89 0Q-144 -42 -97 -56Q-65 -84 -44 -77 M-89 0Q-144 42 -97 56Q-65 84 -44 77 M89 0Q144 -42 97 -56Q65 -84 44 -77 M89 0Q144 42 97 56Q65 84 44 77"/>
+<path d="M-124 0L-179 -5 -192 0 -179 5Z M124 0L179 -5 192 0 179 5Z M-97 -56L-124 -85 -131 -76 -129 -65Z M97 -56L124 -85 131 -76 129 -65Z M0 99L-6 138 0 153 6 138Z"/>
+<circle cx="-97" cy="-56" r="9"/><circle cx="97" cy="-56" r="9"/><circle cy="112" r="9"/>
+<circle cx="-97" cy="-56" r="3" fill="white"/><circle cx="97" cy="-56" r="3" fill="white"/><circle cy="112" r="3" fill="white"/>
+</g>
+<path d="M-137 79Q-90 -50 0 -158Q90 -50 137 79Q0 107 -137 79Z M-137 79Q-140 -74 0 -158Q140 -74 137 79Q0 160 -137 79Z" stroke-width="1.2"/>
+<g stroke-width=".55"><ellipse rx="147" ry="92" transform="rotate(30)"/><ellipse rx="147" ry="92" transform="rotate(-30)"/><ellipse rx="147" ry="92" transform="rotate(90)"/></g>
+</g></svg>
