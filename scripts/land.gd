@@ -34,6 +34,7 @@ var canopy := PackedFloat32Array()
 var humus := PackedFloat32Array()
 var shelter:=PackedByteArray()
 var shade_map:ImageTexture
+var ground_materials:Dictionary[bool,ShaderMaterial]={}
 var railway:RefCounted
 var cells := {}
 var noise := FastNoiseLite.new()
@@ -378,12 +379,10 @@ func terrain_lod(step:int)->PackedInt32Array:
 					result.append_array(PackedInt32Array([center,i,i+stride*side[1]]))
 	return result
 
-func make_ground(cache:Resource=null,low_spec:=false) -> Node3D:
-	var data:Array=cache.get_meta("terrain") if cache else mesh_data()
-	if railway and cache:data=railway.update_mesh(data,self)
-	var vertices:PackedVector3Array=data[0]
-	var normals:PackedVector3Array=data[1]
-	var colors:PackedColorArray=data[2]
+# The two materials share textures. Keep a visited preset alive while cycling
+# so going back through Low spec doesn't synchronously upload every map again.
+func ground_material(low_spec:bool)->ShaderMaterial:
+	if ground_materials.has(low_spec):return ground_materials[low_spec]
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ground_lite.gdshader") if low_spec else preload("res://shaders/ground.gdshader")
 	mat.set_shader_parameter("shelter",shade_map)
@@ -393,6 +392,16 @@ func make_ground(cache:Resource=null,low_spec:=false) -> Node3D:
 		mat.set_shader_parameter(channel,load(path+"_Diffuse.jpg"))
 		if channel!="aerial_grass_rock" and (not low_spec or channel in ["rock_face_03","rocky_trail"]):
 			mat.set_shader_parameter(channel+"_n",load(path+"_nor_gl.jpg"))
+	ground_materials[low_spec]=mat
+	return mat
+
+func make_ground(cache:Resource=null,low_spec:=false) -> Node3D:
+	var data:Array=cache.get_meta("terrain") if cache else mesh_data()
+	if railway and cache:data=railway.update_mesh(data,self)
+	var vertices:PackedVector3Array=data[0]
+	var normals:PackedVector3Array=data[1]
+	var colors:PackedColorArray=data[2]
+	var mat:=ground_material(low_spec)
 
 	# Independent patches keep the far peaks out of the local shadow cascades.
 	var terrain := Node3D.new()
@@ -506,6 +515,14 @@ func drive_obstacles(p:Vector2,radius:float)->Array[Vector4]:
 # Each shared vertex is below the minimum of all adjacent source cells,
 # including the coarsest terrain LOD. Never bridge the river or a road cut.
 func occluder()->OccluderInstance3D:
+	var args:=OS.get_cmdline_user_args()
+	if ClassDB.class_exists(&"AlderTerrainOcclusion") and "--script-forest" not in args and "--legacy-occluder" not in args:
+		var solver=ClassDB.instantiate(&"AlderTerrainOcclusion")
+		var surface:Array=solver.surface(heights,N,HALF,STEP)
+		if surface.size()==2:return _occlusion_mesh(surface[0],surface[1])
+	return coarse_occluder()
+
+func coarse_occluder()->OccluderInstance3D:
 	const SPAN=12
 	const COUNT=2*HALF/SPAN
 	var points:=PackedVector3Array()
@@ -523,6 +540,9 @@ func occluder()->OccluderInstance3D:
 			if ix and iz:
 				var a:=k-COUNT-2
 				triangles.append_array(PackedInt32Array([a,a+1,k-1,k-1,a+1,k]))
+	return _occlusion_mesh(points,triangles)
+
+func _occlusion_mesh(points:PackedVector3Array,triangles:PackedInt32Array)->OccluderInstance3D:
 	var occlusion:=ArrayOccluder3D.new()
 	occlusion.set_arrays(points,triangles)
 	var instance:=OccluderInstance3D.new()

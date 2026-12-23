@@ -38,3 +38,10 @@ export_credentials.cfg
 !/previews/forest/current/roots.jpg
 !/previews/forest/current/glade.jpg
 !/previews/forest/current/bracken.jpg
+
+# Optional local GDExtension and generated world data
+/native/forest/target/
+/native/bin/
+/baked/scenery.res
+/baked/rail_light.res
+/baked/track.res

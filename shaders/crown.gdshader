@@ -33,38 +33,42 @@ void vertex(){
 }
 // Blend the two adjacent projections across azimuth boundaries. Use
 // explicit gradients within each atlas frame to keep fine boughs stable.
-void projection(vec2 cell,vec2 uv,vec2 dx,vec2 dy,out vec4 leaf,out vec2 n){
-	vec2 st=(cell+clamp(uv,vec2(.004),vec2(.996)))/vec2(8.,18.);
-	leaf=textureGrad(pigment,st,dx,dy);
+vec2 projection_normal(vec2 st,vec2 dx,vec2 dy){
 	vec2 curve=textureGrad(vectors,st,dx,dy).rg;
 	// RG8 has no sRGB hardware conversion. Decode the two axes together.
-	n=curve*(curve*(curve*.305306+.682171)+.012523)*2.-1.;
+	return curve*(curve*(curve*.305306+.682171)+.012523)*2.-1.;
 }
 void fragment(){
 	float blend=smoothstep(.26,.74,arc);
 	vec2 scale=.61/vec2(8.,18.);
 	vec2 dx=dFdx(UV)*scale,dy=dFdy(UV)*scale;
-	vec4 leaf;
-	vec2 n;
+	// Resolve coverage before fetching and decoding either normal map.
 	float idx=step(.5,blend);
-	projection(vec2(mix(frame.x,frame.y,idx),frame.z),UV,dx,dy,leaf,n);
+	vec2 tile=clamp(UV,vec2(.004),vec2(.996));
+	vec2 st=(vec2(mix(frame.x,frame.y,idx),frame.z)+tile)/vec2(8.,18.);
+	vec4 leaf=textureGrad(pigment,st,dx,dy);
+	float cut=mix(.405,.34,smoothstep(66.,230.,length(VERTEX)));
+	float threshold=mix(1.01,cut,smoothstep(.0,.65,frame.w));
+	vec2 n;
 	if(blend>0. && blend<1.){
-		vec4 other;
-		vec2 axis;
-		projection(vec2(mix(frame.y,frame.x,idx),frame.z),UV,dx,dy,other,axis);
+		vec2 other_st=(vec2(mix(frame.y,frame.x,idx),frame.z)+tile)/vec2(8.,18.);
+		vec4 other=textureGrad(pigment,other_st,dx,dy);
 		float weight=min(blend,1.-blend);
 		float alpha=mix(leaf.a,other.a,weight);
+		if(alpha<threshold) discard;
 		float f=weight*other.a/max(.001,alpha);
 		leaf=vec4(mix(leaf.rgb,other.rgb,f),alpha);
-		n=mix(n,axis,f);
+		n=mix(projection_normal(st,dx,dy),projection_normal(other_st,dx,dy),f);
+	}else{
+		if(leaf.a<threshold) discard;
+		n=projection_normal(st,dx,dy);
 	}
 	vec3 forward=vec3(-side.y,0.,side.x);
 	vec3 world=vec3(side.x,0.,side.y)*n.x+vec3(0.,n.y,0.)+forward*sqrt(max(.025,1.-dot(n,n)));
 	NORMAL=mat3(VIEW_MATRIX)*normalize(world+vec3(0.,.18,0.));
 	float crown=smoothstep(.05,.94,1.-UV.y);
 	ALPHA=leaf.a;
-	float cut=mix(.405,.34,smoothstep(66.,230.,length(VERTEX)));
-	ALPHA_SCISSOR_THRESHOLD=mix(1.01,cut,smoothstep(.0,.65,frame.w));
+	ALPHA_SCISSOR_THRESHOLD=threshold;
 	// A neutral trunk should never glow through a backlit crown.
 	float blade=smoothstep(-.009,.019,leaf.g-leaf.b)*smoothstep(.015,.069,leaf.g);
 	vec3 foliage=leaf.rgb*tone.rgb;

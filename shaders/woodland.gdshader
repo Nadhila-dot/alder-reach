@@ -28,13 +28,18 @@ void vertex(){
 	scatter=leaf_scatter(p-MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 }
 void fragment(){
-	vec3 tint=texture(diff,UV).rgb*COLOR.rgb;
-	vec2 mask=texture(arm,UV).rg;
-	ALPHA=texture(alpha,UV).r;
+	// Preserve mip gradients across cutout edges. Empty card pixels need
+	// only the coverage sample, including in the shadow pass.
+	vec2 dx=dFdx(UV),dy=dFdy(UV);
+	float coverage=texture(alpha,UV).r;
+	if(coverage<threshold)discard;
+	vec3 tint=textureGrad(diff,UV,dx,dy).rgb*COLOR.rgb;
+	vec2 mask=textureGrad(arm,UV,dx,dy).rg;
+	ALPHA=coverage;
 	ALPHA_SCISSOR_THRESHOLD=threshold;
 	ALBEDO=tint*mix(.53,1.16,tip);
 	AO=mask.x*mix(.61,1.,tip);
-	NORMAL_MAP=texture(nor_gl,UV).rgb;
+	NORMAL_MAP=textureGrad(nor_gl,UV,dx,dy).rgb;
 	NORMAL_MAP_DEPTH=.79;
 	SPECULAR=.23;
 	ROUGHNESS=clamp(mask.y,.46,.93);

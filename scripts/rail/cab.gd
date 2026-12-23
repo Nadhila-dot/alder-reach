@@ -9,6 +9,7 @@ const DIALS=[
 	[-.656,2.382,.076,"WATER","%",100],
 	[.371,2.472,.104,"SPEED","KM/H",50],
 	[.639,2.376,.073,"BRAKE","BAR",5]]
+var steam_grip:MeshInstance3D
 var parts:={}
 var finishes:={}
 var pointers:Array[MeshInstance3D]=[]
@@ -57,6 +58,7 @@ func _ready():
 		if not outside:part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in part.mesh.get_surface_count():
 			part.set_surface_override_material(i,finish(part.mesh.surface_get_material(i)))
+	install_regulator()
 	for i in DIALS.size():
 		var design:Array=DIALS[i]
 		var at:=Vector3(design[0],design[1],2.44)
@@ -103,6 +105,29 @@ func _ready():
 	fill.light_energy=.79
 	add_child(fill)
 
+# The original red handle is the reverser. Fit a smaller brass handle on
+# the left of the water glass, using the same turned grip and latch.
+func install_regulator():
+	var spindle:=MeshInstance3D.new()
+	var barrel:=CylinderMesh.new()
+	barrel.top_radius=.045
+	barrel.bottom_radius=.065
+	barrel.height=.36
+	barrel.material=finishes.Gunmetal
+	spindle.mesh=barrel
+	spindle.position=Vector3(-.536,2.022,2.37)
+	spindle.rotation.x=PI*.5
+	spindle.visibility_range_end=24.
+	add_child(spindle)
+	steam_grip=parts.Regulator.duplicate()
+	steam_grip.name="SteamGrip"
+	steam_grip.position=spindle.position+Vector3.BACK*.184
+	steam_grip.scale=Vector3.ONE*.74
+	for i in steam_grip.mesh.get_surface_count():
+		if steam_grip.mesh.surface_get_material(i).resource_name=="Red":
+			steam_grip.set_surface_override_material(i,finishes.Brass)
+	add_child(steam_grip)
+
 func animate(train,dt:float):
 	timer+=dt
 	pull=move_toward(pull,0.,dt*1.72)
@@ -111,6 +136,7 @@ func animate(train,dt:float):
 	parts.Brake.rotation.z=-brake*4.81
 	parts.Manifold.rotation.z=move_toward(parts.Manifold.rotation.z,2.78 if train.turbo else 0.,dt*7.)
 	parts.Regulator.rotation.z=move_toward(parts.Regulator.rotation.z,-1.16*train.lever,dt*6.5)
+	steam_grip.rotation.z=move_toward(steam_grip.rotation.z,lerpf(.83,-.83,train.regulator),dt*5.)
 	var values:=[train.pressure/160.,train.water*.01,absf(train.speed)*.072,brake]
 	for i in 4:pointers[i].rotation.z=-deg_to_rad(137.+262.*values[i])
 	parts.Sight.position=Vector3(-.347,1.946,2.466)

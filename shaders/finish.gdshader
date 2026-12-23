@@ -14,7 +14,8 @@ void fragment(){
 	// This pass supplements the shadowed world fog with fine rays from the canopy.
 	float scatter=0.;
 	float angle_fade=1.-smoothstep(.47,.85,length(sun_uv-.5));
-	if(shafts && angle_fade>.001 && radius<1.24){
+	// The falloff below is exactly zero beyond this radius.
+	if(shafts && angle_fade>.001 && radius<.91){
 		float jitter=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))));
 		float weight=1.;
 		int samples=driving ? 4 : 6;

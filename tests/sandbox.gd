@@ -378,6 +378,12 @@ func run():
 	s.clock=s.DUSK-.1
 	s.advance(.2)
 	check(s.night and s.torch.visible,"Nightfall")
+	press(s,KEY_TAB)
+	press(s,KEY_DOWN)
+	press(s,KEY_RIGHT)
+	press(s,KEY_TAB)
+	var tomorrow:int=s.weather
+	check(s.snapshot().get("sky_at_dawn",false) and world.sky.hour==3 and s.night,"Save the chosen sky without skipping night")
 	var both:Dictionary=s.director.types.duplicate()
 	for id in both:
 		s.director.types={id:both[id]}
@@ -399,6 +405,7 @@ func run():
 	s.clock=s.CYCLE-.05
 	s.advance(.1)
 	check(not s.night and not s.director.active and not s.torch.visible and s.day==2,"Dawn cleanup")
+	check(s.weather==tomorrow and world.sky.hour==tomorrow and not s.sky_at_dawn,"Apply the chosen sky at dawn")
 	check(not cache.taken and s.cases[0].taken,"Only food regenerates")
 	s.player.hunger=0.
 	s.player.health=1.

@@ -34,24 +34,42 @@ func beam(a:Vector3,b:Vector3,w:float):
 	var up:=Vector3.RIGHT if absf(dir.y)>.97 else Vector3.UP
 	piece("oak",Transform3D(Basis.looking_at(dir,up),(a+b)*.5),Vector3.ZERO,Vector3(w,w,a.distance_to(b)))
 
+const CACHE:="res://baked/track.res"
+const VERSION:=1
+var cached:=false
+
 func flush():
 	for id in groups:
-		var mesh:Mesh=profiles.get(id)
-		if not mesh:
-			mesh=BoxMesh.new()
-			mesh.material=materials[id]
-		var batch:=MultiMesh.new()
-		batch.transform_format=MultiMesh.TRANSFORM_3D
-		batch.mesh=mesh
-		batch.instance_count=groups[id].size()
-		for i in batch.instance_count:batch.set_instance_transform(i,groups[id][i])
-		var node:=MultiMeshInstance3D.new()
-		node.multimesh=batch
-		node.visibility_range_end=57. if id in ["plates","joint"] else 149.
-		if id in ["steel","plates","joint","rail","sleeper"]:
-			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+		place_batch(id,groups[id])
 	groups.clear()
+
+func place_batch(id:String,poses:Array,buffer:=PackedFloat32Array()):
+	var mesh:Mesh=profiles.get(id)
+	if not mesh:
+		mesh=BoxMesh.new()
+		mesh.material=materials[id]
+	var batch:=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.mesh=mesh
+	if buffer.is_empty():
+		batch.instance_count=poses.size()
+		for i in batch.instance_count:batch.set_instance_transform(i,poses[i])
+	else:
+		batch.instance_count=buffer.size()/12
+		batch.buffer=buffer
+	var node:=MultiMeshInstance3D.new()
+	node.multimesh=batch
+	node.visibility_range_end=57. if id in ["plates","joint"] else 149.
+	if id in ["steel","plates","joint","rail","sleeper"]:
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+func place_bed(bed:Mesh):
+	var bank:=MeshInstance3D.new()
+	bank.mesh=bed
+	bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bank.visibility_range_end=149.
+	add_child(bank)
 
 func build(route,land):
 	material("oak","b48a63",preload("res://assets/surface/rough_wood_Diffuse.jpg"))
@@ -62,6 +80,75 @@ func build(route,land):
 	material("steel","a3a29b")
 	material("paint","16483e")
 	route.prepare_track(land)
+	cached=restore_track(route,land)
+	if not cached:build_chunks(route,land,false)
+	# Timber station board on the inland side of the beach crossing.
+	build_tower(route.frame(-route.HATCH),land)
+	var stop:Transform3D=route.frame(3.3)
+	for x in [-1.,1.]:
+		piece("oak",stop,Vector3(-3.35,1.,x),Vector3(.132,3.5,.132))
+	piece("oak",stop,Vector3(-3.27,2.1,0),Vector3(.16,.78,3.47))
+	piece("paint",stop,Vector3(-3.17,2.1,0),Vector3(.055,.67,3.34))
+	var board:=Label3D.new()
+	board.text="B E L L W E T H E R   •   Q U A Y"
+	board.font_size=52
+	board.pixel_size=.0035
+	board.outline_size=0
+	board.modulate=Color("ffe7b2")
+	board.transform=stop.translated_local(Vector3(-3.13,2.1,0)).rotated_local(Vector3.UP,PI/2.)
+	add_child(board)
+	flush()
+
+# Keep train state, track contact queries, tower and moving parts live.
+# Only the static ballast and transforms depend on the final graded terrain.
+func fingerprint(route,land)->String:
+	var hash_data:=HashingContext.new()
+	hash_data.start(HashingContext.HASH_SHA256)
+	hash_data.update(var_to_bytes([VERSION,CHUNK,route.closed,route.spacing,route.RAIL_CENTRE,
+		route.joint_spacing(),route.ties,route.trestle,route.curve.get_baked_points()]))
+	hash_data.update(land.heights.to_byte_array())
+	return hash_data.finish().hex_encode()
+
+func generators()->String:
+	var stamp:=""
+	for file in ["permanent_way","route","track_mesh"]:
+		stamp+=FileAccess.get_md5("res://scripts/rail/"+file+".gd")
+	return stamp
+
+func bake(route,land)->Error:
+	var data:=Resource.new()
+	data.set_meta("world",fingerprint(route,land))
+	data.set_meta("sources",generators())
+	data.set_meta("chunks",build_chunks(route,land,true))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://baked"))
+	return ResourceSaver.save(data,CACHE,ResourceSaver.FLAG_COMPRESS)
+
+func restore_track(route,land)->bool:
+	if "--live-scenery" in OS.get_cmdline_user_args() or not ResourceLoader.exists(CACHE):return false
+	var data:=ResourceLoader.load(CACHE,"",ResourceLoader.CACHE_MODE_IGNORE)
+	if not data or data.get_meta("world","")!=fingerprint(route,land):return false
+	if OS.has_feature("editor") and data.get_meta("sources","")!=generators():return false
+	var chunks:Array=data.get_meta("chunks",[])
+	# Validate the entire cache before adding any nodes. A partial load
+	# followed by regeneration would draw overlapping rails.
+	var sleepers:=0
+	for part in chunks:
+		if part is ArrayMesh:continue
+		if not part is Dictionary or not part.has_all(["sleeper","plates","rail"]):return false
+		for id in part:
+			if id not in profiles and id!="oak":return false
+			if not part[id] is PackedFloat32Array or part[id].size()%12!=0:return false
+		if part.sleeper.size()!=part.plates.size() or part.rail.size()!=part.sleeper.size()*2:return false
+		sleepers+=part.sleeper.size()/12
+	if sleepers!=route.trestle.size():return false
+	for part in chunks:
+		if part is ArrayMesh:place_bed(part)
+		else:
+			for id in part:place_batch(id,[],part[id])
+	return true
+
+func build_chunks(route,land,baking:bool)->Array:
+	var chunks:=[]
 	var count:int=route.trestle.size()
 	var step:float=route.spacing
 	var next_joint:=0.
@@ -70,11 +157,8 @@ func build(route,land):
 		if i%CHUNK==0:
 			var bed:=meshes.bed(route,land,i,mini(i+CHUNK,count))
 			if bed:
-				var bank:=MeshInstance3D.new()
-				bank.mesh=bed
-				bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				bank.visibility_range_end=149.
-				add_child(bank)
+				if baking:chunks.append(bed)
+				else:place_bed(bed)
 		var t:Transform3D=route.frame(i*step)
 		var bridge:bool=route.trestle[i]>0
 		var tie:=t.rotated_local(Vector3.UP,PI*.5+.014*sin(i*3.5))
@@ -104,24 +188,23 @@ func build(route,land):
 				beam(top,bottom,.24)
 				beam(top,Vector3(bottom.x-s*t.basis.x.x*2.16,bottom.y,bottom.z-s*t.basis.x.z*2.16),.127)
 				if s>0:piece("oak",t,Vector3(0,-.62,0),Vector3(3.6,.23,.24))
-		if i%CHUNK==CHUNK-1:flush()
-	flush()
-	# Timber station board on the inland side of the beach crossing.
-	build_tower(route.frame(-route.HATCH),land)
-	var stop:Transform3D=route.frame(3.3)
-	for x in [-1.,1.]:
-		piece("oak",stop,Vector3(-3.35,1.,x),Vector3(.132,3.5,.132))
-	piece("oak",stop,Vector3(-3.27,2.1,0),Vector3(.16,.78,3.47))
-	piece("paint",stop,Vector3(-3.17,2.1,0),Vector3(.055,.67,3.34))
-	var board:=Label3D.new()
-	board.text="B E L L W E T H E R   •   Q U A Y"
-	board.font_size=52
-	board.pixel_size=.0035
-	board.outline_size=0
-	board.modulate=Color("ffe7b2")
-	board.transform=stop.translated_local(Vector3(-3.13,2.1,0)).rotated_local(Vector3.UP,PI/2.)
-	add_child(board)
-	flush()
+		if i%CHUNK==CHUNK-1 or i==count-1:
+			if baking:
+				var buffers:={}
+				for id in groups:
+					var rows:=PackedFloat32Array()
+					for tform:Transform3D in groups[id]:
+						var basis:=tform.basis
+						var p:=tform.origin
+						rows.append_array(PackedFloat32Array([
+							basis.x.x,basis.y.x,basis.z.x,p.x,
+							basis.x.y,basis.y.y,basis.z.y,p.y,
+							basis.x.z,basis.y.z,basis.z.z,p.z]))
+					buffers[id]=rows
+				chunks.append(buffers)
+				groups.clear()
+			else:flush()
+	return chunks
 
 func blocks(p:Vector2,margin:float)->bool:
 	return tower.distance_squared_to(p)<pow(1.52+margin,2.)

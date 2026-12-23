@@ -1,4 +1,5 @@
 extends Node3D
+const Graphics=preload("res://scripts/game_state.gd").Graphics
 const Land=preload("res://scripts/land.gd")
 const Forest=preload("res://scripts/forest.gd")
 const Atmosphere=preload("res://scripts/atmosphere.gd")
@@ -48,9 +49,12 @@ var inspecting:=false
 signal world_ready
 var report_loading:Callable
 var loaded_land:Resource
+var loaded_scenery:Resource
+const Scenery=preload("res://scripts/scenery_cache.gd")
 var session
 var adaptive:="--adaptive" in OS.get_cmdline_user_args()
 var low_spec:="--low-spec" in OS.get_cmdline_user_args()
+var native_resolution:="--native-3d" in OS.get_cmdline_user_args()
 var pressure:=0.
 var headroom:=0.
 var resolution_step:=2
@@ -78,24 +82,27 @@ func _ready():
 	if report_loading.is_valid():
 		session=get_node("/root/GameState")
 		session.restore(self)
-		adaptive=session.quality==0
-		low_spec=low_spec or session.quality==session.LOW_SPEC
-		sky.indirect=session.quality==3 and not low_spec
-	if sky.compatibility and DisplayServer.get_name()!="headless":
-		low_spec=true
-		adaptive=false
+		_select_graphics(session.quality)
+	elif graphics_locked():
+		_select_graphics(Graphics.LOW_SPEC)
 	if adaptive:resolution_step=1
-	economy=low_spec or "--economy" in OS.get_cmdline_user_args() or (session!=null and session.quality==2)
+	economy=low_spec or economy or "--economy" in OS.get_cmdline_user_args()
 	sky.low_spec=low_spec
 	forest.low_spec=low_spec
-	RenderingServer.global_shader_parameter_set("low_spec",low_spec)
+	_update_graphics_budget()
 	if DisplayServer.get_name()!="headless":
-		RenderingServer.directional_shadow_atlas_set_size(1024 if low_spec else 2048,true)
 		get_viewport().size_changed.connect(_scale_scene)
 		_scale_scene()
 	const BAKED="res://baked/bellwether.res"
 	if not cache and (not OS.has_feature("editor") or "--baked" in OS.get_cmdline_user_args()) and ResourceLoader.exists(BAKED):
 		cache=ResourceLoader.load(BAKED)
+	if cache and not session and Scenery.available():
+		# Direct previews skip the threaded loading scene.
+		loaded_scenery=ResourceLoader.load(Scenery.PATH,"",ResourceLoader.CACHE_MODE_IGNORE)
+	if Scenery.valid(loaded_scenery):
+		sky.scenery=loaded_scenery
+		forest.trees=loaded_scenery.get_meta("trees")
+	loaded_scenery=null
 	land=Land.new(cache)
 	add_child(sky)
 	var crossing:=Crossing.new()
@@ -110,6 +117,7 @@ func _ready():
 		report_loading.call(78, "Laying the trail")
 		await RenderingServer.frame_post_draw
 	add_child(land.make_ground(cache,low_spec))
+	if land.railway and DisplayServer.get_name()!="headless":sky.partition_water(land)
 	if DisplayServer.get_name()!="headless" and "--no-occlusion" not in OS.get_cmdline_user_args():
 		get_viewport().use_occlusion_culling=true
 		add_child(land.occluder())
@@ -122,7 +130,13 @@ func _ready():
 	camera.fov=62.
 	camera.attributes=lens
 	add_child(camera)
-	add_child(hud)
+	if sandbox:
+		var layer:=CanvasLayer.new()
+		layer.name="FieldInterface"
+		layer.layer=0
+		add_child(layer)
+		layer.add_child(hud)
+	else:add_child(hud)
 	hud.setup(self,cache)
 	align_car(1.)
 	if session:
@@ -146,12 +160,62 @@ func _ready():
 		sound.mute(true)
 		if haunting:haunting.mute(true)
 	if session:
+		var warmup:Node
+		if DisplayServer.get_name()!="headless" and not sky.compatibility and "--skip-warmup" not in OS.get_cmdline_user_args():
+			report_loading.call(98,"Preparing shaders")
+			warmup=preload("res://scripts/render_warmup.gd").new()
+			add_child(warmup)
+			warmup.prepare(forest,sandbox.display if sandbox else null)
+		if sandbox and sky.forward_plus and "--hybrid-light" in OS.get_cmdline_user_args() and DisplayServer.get_name()!="headless":
+			var probes:=preload("res://scripts/light_cache.gd").read(land,sandbox.SITES)
+			if probes:sky.prepare_light(probes)
+			else:push_warning("Missing or stale rail lighting. Keeping SDFGI.")
 		await RenderingServer.frame_post_draw
+		if sky.probe_light:sky.activate_light(camera)
+		if warmup:warmup.queue_free()
 		report_loading=Callable()
 		world_ready.emit()
 	if not inspecting and DisplayServer.get_name()!="headless":
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	print("Alder Reach ready in ",Time.get_ticks_msec()-start," ms")
+
+func graphics_locked()->bool:
+	return "--low-spec" in OS.get_cmdline_user_args() or (sky.compatibility and DisplayServer.get_name()!="headless")
+
+func graphics_preset()->int:
+	if low_spec:return Graphics.LOW_SPEC
+	if economy:return Graphics.PERFORMANCE
+	if sky.indirect:return Graphics.CINEMATIC
+	return Graphics.ADAPTIVE if adaptive else Graphics.FULL
+
+func _select_graphics(preset:int):
+	low_spec=graphics_locked() or preset==Graphics.LOW_SPEC
+	adaptive=preset==Graphics.ADAPTIVE and not low_spec
+	economy=low_spec or preset==Graphics.PERFORMANCE
+	sky.indirect=preset==Graphics.CINEMATIC and not low_spec
+
+func _update_graphics_budget():
+	RenderingServer.global_shader_parameter_set("low_spec",low_spec)
+	if DisplayServer.get_name()!="headless":
+		RenderingServer.directional_shadow_atlas_set_size(1024 if low_spec else 2048,true)
+
+func apply_graphics(preset:int):
+	var was_low:=low_spec
+	_select_graphics(preset)
+	pressure=0.
+	headroom=0.
+	resolution_step=1 if adaptive else 2
+	if was_low!=low_spec:
+		_update_graphics_budget()
+		sky.set_low_spec(low_spec)
+		forest.set_low_spec(low_spec)
+		var material:=land.ground_material(low_spec)
+		for tile:MeshInstance3D in $Moraine.get_children():
+			tile.material_override=material
+	# Full and Cinematic share a camera mode but use different lighting and AA.
+	sky.current_mode=-1
+	_scale_scene()
+	update_camera(0.)
 
 # Scale 3D alone. The map, menus and text always use the output resolution.
 func _scale_scene():
@@ -162,7 +226,7 @@ func _scale_scene():
 	elif economy:step=1
 	elif sky.indirect:step=4
 	var budget:float=HEIGHTS[step]*HEIGHTS[step]*16./9.
-	var scale_3d:=minf(1.,sqrt(budget/maxi(1,pixels.x*pixels.y)))
+	var scale_3d:=1. if native_resolution else minf(1.,sqrt(budget/maxi(1,pixels.x*pixels.y)))
 	if not is_equal_approx(viewport.scaling_3d_scale,scale_3d):
 		viewport.scaling_3d_scale=scale_3d
 	if sky.forward_plus:
@@ -202,7 +266,12 @@ func set_horror(mode:int):
 
 func _unhandled_input(event:InputEvent):
 	if inspecting:return
-	if sandbox and sandbox.handle(event):return
+	var code:=0
+	if event is InputEventKey and event.pressed and not event.echo:code=event.physical_keycode
+	if sandbox and paused:
+		code=sandbox.display.pause_command(event,code)
+		if code not in [KEY_ESCAPE,KEY_Q,KEY_BACKSPACE,KEY_F2]:return
+	elif sandbox and sandbox.handle(event):return
 	if roaming and roaming.reading:
 		if event is InputEventKey and event.pressed and not event.echo:
 			roaming.journal_key(event.physical_keycode)
@@ -217,8 +286,8 @@ func _unhandled_input(event:InputEvent):
 				else:hud.notice("Save failed")
 		return
 	if mercy and not paused and mercy.input(event):return
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
+	if code:
+		match code:
 			KEY_N:
 				if survival or sandbox:return
 				var mode:int=roaming.mode if roaming else 0
@@ -269,7 +338,7 @@ func _unhandled_input(event:InputEvent):
 				if paused:
 					if session:session.quit_game()
 					else:get_tree().quit()
-	if event is InputEventMouseButton and event.pressed:
+	if not code and event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_LEFT:_pause(false)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:zoom=maxf(5.6,zoom-.48)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:zoom=minf(10.,zoom+.48)
@@ -373,7 +442,7 @@ func _process(dt:float):
 		if autosave>=60.:
 			autosave=0.
 			if not session.checkpoint(self):hud.notice("Save failed")
-	if not inspecting and not economy and not sky.indirect:
+	if not inspecting and not native_resolution and not economy and not sky.indirect:
 		_track_frame_time(dt)
 	if mercy and mercy.indoor:
 		mercy.camera()

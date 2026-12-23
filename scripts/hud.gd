@@ -14,6 +14,8 @@ func setup(owner_game,cache:Resource=null):
 	game=owner_game
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	# The sandbox displays its own illustrated chart. Keep the atlas for legacy saves.
+	if game.sandbox:return
 	var atlas:Image=cache.get_meta("atlas") if cache else draw_atlas(game.land)
 	map=ImageTexture.create_from_image(atlas)
 
@@ -38,7 +40,7 @@ func notice(s:String):
 
 func _process(dt:float):
 	timer-=dt
-	queue_redraw()
+	if map:queue_redraw()
 
 func label(s:String,at:Vector2,px:int,color:=PAPER,alignment:=HORIZONTAL_ALIGNMENT_CENTER):
 	var width:=font.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
@@ -68,9 +70,7 @@ func draw_limits(circle:PackedVector2Array,origin:Vector2,extent:float):
 
 func _draw():
 	if not is_instance_valid(game) or not map:return
-	if game.sandbox:
-		game.sandbox.display.paint(self)
-		return
+	if game.sandbox:return
 	if game.mercy and not game.paused and not game.survival.dead:
 		if game.mercy.indoor or game.mercy.panel!="":
 			if game.mercy.panel=="":

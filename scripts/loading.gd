@@ -1,6 +1,7 @@
 extends Node2D
 
 const CAMPAIGN = "res://valley.tscn"
+const Scenery=preload("res://scripts/scenery_cache.gd")
 const LAND = "res://baked/bellwether.res"
 @onready var subtitle: Label = $UI/Controller/Footer/Stage
 @onready var bar: ProgressBar = $UI/Controller/Footer/Progress
@@ -41,6 +42,10 @@ func _ready() -> void:
 		if ResourceLoader.load_threaded_request(path) != OK:
 			_error()
 			return
+	# Ignore the resource cache so each scene gets its own bark materials.
+	var requested:=Scenery.available()
+	if requested:
+		requested=ResourceLoader.load_threaded_request(Scenery.PATH,"",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
 	var cache: Resource
 	var scene: PackedScene
 	# Reserve the last 60% for constructing the world on the main thread.
@@ -67,6 +72,10 @@ func _ready() -> void:
 	var game = scene.instantiate()
 	game.report_loading = _progress
 	game.loaded_land = cache
+	if requested:
+		while ResourceLoader.load_threaded_get_status(Scenery.PATH)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		game.loaded_scenery=ResourceLoader.load_threaded_get(Scenery.PATH)
 	game.process_mode = Node.PROCESS_MODE_DISABLED
 	get_tree().root.add_child(game)
 	await game.world_ready

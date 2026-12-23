@@ -46,7 +46,8 @@ void fragment(){
 	// in view when the close three-axis normal detail falls away.
 	vec2 bed=vec2(p.x-.58*p.z,p.y+.171*p.x-.103*p.z);
 	vec3 chips=texture(grain_tex,bed*.61+p.xz*.28).rgb;
-	float split=bed.y+.13*chips.g+.23*field(p.xz*.56);
+	float grain_field=field(p.xz*.56);
+	float split=bed.y+.13*chips.g+.23*grain_field;
 	float joint=(1.-smoothstep(.014,.086,abs(fract(split*1.64)-.5)))*smoothstep(.13,.72,1.-axis.y);
 	float plane_grit=clamp(.47+4.73*chips.r,.49,1.64);
 	float exposed=smoothstep(.21,.73,.58*axis.y+chips.g*1.64+.36*mineral.g+.07*damp);
@@ -54,9 +55,10 @@ void fragment(){
 	mineral=mix(mineral*vec3(.93,.97,1.04),vec3(.192,.183,.103)*(.58+value),.43*crust);
 	mineral*=plane_grit*(1.-.36*joint);
 	float gorge=(1.-smoothstep(5.,12.,abs(p.z+126.)))*smoothstep(39.,47.,p.x);
-	float seep=gorge*smoothstep(.19,.76,field(vec2(p.x+p.z,p.y*.27)*1.26)+.42*damp);
+	float seep=0.;
 	if(gorge>.0){
-		float stratum=p.y+.14*p.z-.06*p.x+.23*field(p.xz*.56);
+		seep=gorge*smoothstep(.19,.76,field(vec2(p.x+p.z,p.y*.27)*1.26)+.42*damp);
+		float stratum=p.y+.14*p.z-.06*p.x+.23*grain_field;
 		float cracks=1.-smoothstep(.013,.087,abs(fract(stratum*.73)-.5));
 		mineral=mix(mineral,value*vec3(.82,.87,.92),gorge*.81);
 		mineral*=1.-.34*cracks*gorge;

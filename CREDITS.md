@@ -94,3 +94,11 @@ The cast, ferryman masks, ferry shrines, interior fittings and bell mechanism ar
 ## Finch head and clay study
 
 The independent bust in `art/characters/atlas` uses the head and neck from `GEO-body_female_realistic` in [Blender Human Base Meshes 1.4.1](https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip), released under CC0 as documented in the bundle. The reconstruction refits the face, ears and neck. Playable Finch uses the adapted bust with new skin weights, rest-space charts, orbital surfaces and facial details. The outfit, hair and hands retain their existing credits.
+
+### Bellwether field interface
+
+- [EB Garamond](https://github.com/octaviopardo/EBGaramond12) © 2017 The EB Garamond Project Authors and [Barlow Condensed Medium](https://github.com/jpt/barlow) © 2017 The Barlow Project Authors. SIL Open Font License 1.1. See [EB Garamond license](fonts/ebgaramond-OFL.txt) and [Barlow license](fonts/barlowcondensed-OFL.txt).
+- [Source Sans 3](https://github.com/adobe-fonts/source-sans) © 2010–2020 Adobe. [SIL Open Font License 1.1](fonts/sourcesans3-OFL.txt).
+- OpenAI image generation produced the field illustrations in `assets/field/`. Inventory uses `inventory_cuts.png` for its four category icons, `tide_locket.png` for the Tide locket and `specimens.png` for the other inspection images. The print, rubbed pigment and slate sheets, ward drawing and night landscape supply the menu and HUD layers. The selection sound reuses the credited railway joint recording.
+- `art/instruments.py` models and renders the brass train instruments and nickel 4×4 instruments in Blender with Barlow Condensed lettering. Regenerate `assets/field/steam_dial.png` and `assets/field/truck_dial.png` with `uv run --no-project --python 3.11 --with bpy==4.5.3 python art/instruments.py`. Godot draws the moving hands, live readings and reverser.
+- The map draws relief and contours from the sandbox’s graded height field and forest cover. `art/field_survey.gd` bakes the distance to shore, paper grain and scroll rollers from code. Map symbols reuse the field icon sheet. `art/compass.py` uses the instrument materials and EB Garamond lettering for the brass compass. Regenerate `assets/field/compass.png` with `uv run --no-project --python 3.11 --with bpy==4.5.3 python art/compass.py`. Godot draws the moving needle.

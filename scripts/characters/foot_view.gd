@@ -1,6 +1,7 @@
 extends RefCounted
 
-var actor:=preload("res://scripts/characters/returnee.gd").new()
+const Returnee=preload("res://scripts/characters/returnee.gd")
+var actor:=Returnee.new()
 var crouch:=0.
 var support_y:=-INF
 var on_deck:=false
@@ -18,14 +19,24 @@ var in_cab:=false
 var cab_first_person:=false
 
 func setup(island):
-	if island.get_node("/root/GameState").survivor=="rowan":
-		actor.model=actor.ROWAN
-	island.add_child(actor)
-	actor.name="Returnee"
-	actor.floor_sample=boot_height.bind(island.game)
+	select_survivor(island)
 	island.game.camera.add_child(glove)
 	glove.add_child(island.hand)
 	facing=island.game.view_yaw
+
+func select_survivor(island):
+	var model:=Returnee.ROWAN if island.get_node("/root/GameState").survivor=="rowan" else Returnee.BASE
+	if actor.get_parent():
+		if actor.model==model:return
+		island.remove_child(actor)
+		actor.queue_free()
+		actor=Returnee.new()
+	actor.model=model
+	actor.name="Returnee"
+	actor.floor_sample=boot_height.bind(island.game)
+	island.add_child(actor)
+	cab_first_person=false
+	last=Vector3.INF
 
 func boot_height(p:Vector2,game)->float:
 	# Sample only the supporting plane. A boot next to a case must not

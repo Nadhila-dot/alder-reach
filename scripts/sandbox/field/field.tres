@@ -1,0 +1,28 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://fonts/barlowcondensed.ttf" id="1"]
+[ext_resource type="FontFile" path="res://fonts/JimNightshade-Regular.ttf" id="2"]
+
+[ext_resource type="FontFile" path="res://fonts/sourcesans3.ttf" id="3"]
+
+[ext_resource type="FontFile" path="res://fonts/ebgaramond.ttf" id="4"]
+
+[sub_resource type="FontVariation" id="print"]
+base_font = ExtResource("4")
+variation_opentype = {2003265652: 650.0}
+
+[sub_resource type="FontVariation" id="body"]
+base_font = ExtResource("3")
+variation_opentype = {2003265652: 555.0}
+
+[resource]
+Field/fonts/print = SubResource("print")
+Field/fonts/heading = ExtResource("1")
+default_font = SubResource("body")
+default_font_size = 18
+Field/fonts/title = ExtResource("2")
+Field/colors/ink = Color(0.063, 0.082, 0.082, 1)
+Field/colors/ivory = Color(0.94, 0.89, 0.79, 1)
+Field/colors/brass = Color(1, 0.81, 0.53, 1)
+Field/colors/verdigris = Color(0.783, 0.783, 0.76, 1)
+Field/colors/alert = Color(0.918, 0.510, 0.424, 1)

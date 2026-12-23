@@ -19,7 +19,7 @@ const NAMES={"Tide":"Tide locket","Ember":"Ember seal","Pearl":"Pearl star","Rat
 var game
 var player:=Survivor.new()
 var director:=preload("res://scripts/sandbox/director.gd").new()
-var display:=preload("res://scripts/sandbox/display.gd").new()
+var display=preload("res://scripts/sandbox/field/field.tscn").instantiate()
 var foot_view:=preload("res://scripts/characters/foot_view.gd").new()
 var hand:=preload("res://scripts/sandbox/reach.gd").new()
 var cases:Array[Cache]=[]
@@ -33,6 +33,7 @@ var clock:=0.
 var night:bool:
 	get:return clock>=DUSK
 var weather:=0
+var sky_at_dawn:=false
 var intro:=0.
 var pack:=false
 var chill:=0.
@@ -48,6 +49,7 @@ var ready_to_play:=false
 func setup(world,data:Dictionary):
 	game=world
 	display.island=self
+	game.hud.add_child(display)
 	var rng:=RandomNumberGenerator.new()
 	rng.randomize()
 	director.rng.randomize()
@@ -71,6 +73,7 @@ func setup(world,data:Dictionary):
 	day=data.get("day",1)
 	clock=fposmod(data.get("clock",0.),CYCLE)
 	weather=data.get("weather",game.session.weather if game.session else 0)
+	sky_at_dawn=data.get("sky_at_dawn",false)
 	player.restore(data.get("player",{}))
 	var loot:Array=data.get("loot",[])
 	var states:Array=data.get("states",[])
@@ -148,8 +151,10 @@ func snapshot()->Dictionary:
 		loot.append(c.kind)
 	var dropped:=[]
 	for c in drops:dropped.append([c.kind,c.point])
-	return {"train":train.snapshot(),"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
+	var data:={"train":train.snapshot(),"drops":dropped,"day":day,"clock":clock,"player":player.snapshot(),"loot":loot,
 		"states":states,"weather":weather}
+	if sky_at_dawn:data["sky_at_dawn"]=true
+	return data
 
 func spawn_drop(id:String,p:Vector2):
 	var c:=Cache.new()
@@ -192,8 +197,11 @@ func nearest()->Cache:
 		distance=d
 	return best
 
+func menu_open()->bool:
+	return pack or game.hud.large or display.settings
+
 func blocked()->bool:
-	return train.riding or train.on_ladder or player.health<=0. or hand.visible or pack or game.hud.large
+	return train.riding or train.on_ladder or player.health<=0. or hand.visible or menu_open()
 
 func handle(event:InputEvent)->bool:
 	var key:=0
@@ -210,31 +218,15 @@ func handle(event:InputEvent)->bool:
 			save()
 		return key!=KEY_ESCAPE
 	if hand.visible:return key!=KEY_ESCAPE
-	if key==KEY_ESCAPE and (pack or game.hud.large):
-		pack=false
-		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-		game.hud.large=false
-		return true
-	if key==KEY_I or key==KEY_M:
-		game.hud.visible=true
-		pack=key==KEY_I and not pack
-		game.hud.large=key==KEY_M and not game.hud.large
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if pack else Input.MOUSE_MODE_CAPTURED
-		display.open_time=0.
-		display.feedback=""
-		display.hot=-1
-		intro=0.
-		return true
-	if pack:
-		display.manage(event,key)
-		return true
+	key=display.command(event,key)
+	if key<0:return true
 	if game.jumping and key in [KEY_F,KEY_E]:return true
 	if not game.hud.large and train.handle(event,key):return true
 	if not game.driving and not game.hud.large and foot_view.handle(event,key):return true
 	if key==KEY_B:
 		game.hud.notice("Ate a ration" if player.eat() else ("Already full" if player.food else "No rations"))
 		return true
-	if pack or game.hud.large:return true
+	if menu_open():return true
 	if key==KEY_SPACE and not game.driving:
 		game.jump()
 		return true
@@ -254,9 +246,9 @@ func handle(event:InputEvent)->bool:
 			intro=0.
 		return true
 	if key==KEY_F3:
-		weather=(weather+1)%4
-		game.sky.weather(weather)
-		game.hud.notice("Sky   ·   "+preload("res://scripts/game_state.gd").WEATHER[weather])
+		const Skies=preload("res://scripts/game_state.gd").WEATHER
+		set_day_sky((weather+1)%Skies.size())
+		game.hud.notice(("Next dawn" if sky_at_dawn else "Sky")+"   ·   "+Skies[weather])
 		return true
 	return key in [KEY_N,KEY_J,KEY_G]
 
@@ -293,6 +285,12 @@ func hurt(amount:float):
 	impact=1.
 	player.health=maxf(0.,player.health-amount*(.2+.008*player.curse))
 
+func set_day_sky(mode:int):
+	weather=mode
+	# The sunset and night lighting take priority until the next dawn.
+	sky_at_dawn=clock>=DUSK-60.
+	light_cycle()
+
 func light_cycle():
 	var dusk:=smoothstep(DUSK-60.,DUSK,clock)
 	var darkness:=dusk*(1.-smoothstep(CYCLE-45.,CYCLE,clock))
@@ -305,7 +303,8 @@ func light_cycle():
 func dawn():
 	day+=1
 	clock=0.
-	weather=director.rng.randi_range(0,2)
+	if not sky_at_dawn:weather=director.rng.randi_range(0,2)
+	sky_at_dawn=false
 	director.clear()
 	chime.stop()
 	quiet=false
@@ -355,6 +354,8 @@ func advance(dt:float):
 		if hand.visible:hand.advance(1.)
 		director.clear()
 		pack=false
+		display.settings=false
+		display.prefs.listening=false
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		game.hud.large=false
 		game.hud.visible=true

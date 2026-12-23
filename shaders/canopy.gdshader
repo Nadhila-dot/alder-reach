@@ -57,11 +57,25 @@ void fragment(){
 	// The eye sees individual blades and needle clusters at short range.
 	float distance_to_eye=length(foliage_position);
 	if(deciduous && distance_to_eye<leaf_range*.63) discard;
+	// Thin out grazing angles where a whole twig would project to one streak.
+	vec3 face=cross(dFdx(VERTEX),dFdy(VERTEX));
+	float facing=abs(dot(face,VIEW))*inversesqrt(max(1e-18,dot(face,face)));
+	float edge=(1.-smoothstep(.014,.156,facing))*(1.-smoothstep(5.,21.,-VERTEX.z));
+	// Preserve the woody twig and needle silhouette as 3D needles grow
+	// into it. Only separate, fully modelled broad leaves replace a spray.
+	float replace=deciduous && leaf_range>.0 ? 1.-smoothstep(leaf_range*.63,leaf_range*.975,distance_to_eye) : 0.;
+	if (!deciduous) replace=.19*(1.-smoothstep(.5,4.6,distance_to_eye)) + 1.-smoothstep(.36,1.37,distance_to_eye);
+	float clearance=distance_to_eye<13. ? 1.-sight_clearance(foliage_position+CAMERA_POSITION_WORLD,CAMERA_POSITION_WORLD) : 0.;
+	// Recede along actual needle and leaf edges, never a screen-door grid.
+	float extra=fine ? .31*smoothstep(5.,13.,distance_to_eye) : 0.;
+	float threshold=mix(cutoff,1.01,smoothstep(.29,1.,coverage))+edge*.72+extra+max(replace,clearance);
+	// Reject empty texels before fetching leaf slopes and computing lighting.
 	vec4 tex;
 	vec3 base;
 	vec3 n=normalize(outward);
 	if (deciduous) {
 		vec4 light_map=textureGrad(leaf_light,UV,dx,dy);
+		if (light_map.a<threshold) discard;
 		tex=textureGrad(leaves,UV,dx,dy);
 		tex.a=light_map.a;
 		// The twig texture stores slopes for separate leaves, allowing each
@@ -87,6 +101,7 @@ void fragment(){
 		BACKLIGHT=base*vec3(1.54,1.39,.76)*thin*access*(.86+scattering*1.84);
 	} else {
 		tex=textureGrad(needles,UV,dx,dy);
+		if (tex.a<threshold) discard;
 		base=fir_surface(tex.rgb,n)*tint;
 		NORMAL=mat3(VIEW_MATRIX)*n;
 		ROUGHNESS=.845;
@@ -95,18 +110,7 @@ void fragment(){
 		EMISSION=base*(vec3(.096,.122,.159)+vec3(.49,.318,.092)*fine_tips*scattering);
 	}
 	ALPHA=tex.a;
-	// Thin out grazing angles where a whole twig would project to one streak.
-	vec3 face=cross(dFdx(VERTEX),dFdy(VERTEX));
-	float facing=abs(dot(face,VIEW))*inversesqrt(max(1e-18,dot(face,face)));
-	float edge=(1.-smoothstep(.014,.156,facing))*(1.-smoothstep(5.,21.,-VERTEX.z));
-	// Preserve the woody twig and needle silhouette as 3D needles grow
-	// into it. Only separate, fully modelled broad leaves replace a spray.
-	float replace=deciduous && leaf_range>.0 ? 1.-smoothstep(leaf_range*.63,leaf_range*.975,distance_to_eye) : 0.;
-	if (!deciduous) replace=.19*(1.-smoothstep(.5,4.6,distance_to_eye)) + 1.-smoothstep(.36,1.37,distance_to_eye);
-	float clearance=distance_to_eye<13. ? 1.-sight_clearance(foliage_position+CAMERA_POSITION_WORLD,CAMERA_POSITION_WORLD) : 0.;
-	// Recede along actual needle and leaf edges, never a screen-door grid.
-	float extra=fine ? .31*smoothstep(5.,13.,distance_to_eye) : 0.;
-	ALPHA_SCISSOR_THRESHOLD=mix(cutoff,1.01,smoothstep(.29,1.,coverage))+edge*.72+extra+max(replace,clearance);
+	ALPHA_SCISSOR_THRESHOLD=threshold;
 	ALBEDO=base;
 	if(!deciduous) BACKLIGHT=base*vec3(.87,.92,.56)*(.74+1.43*scattering);
 }
